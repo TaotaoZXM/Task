@@ -1,0 +1,18 @@
+[Unit]
+Description=C02 fitness helper
+After=network.target
+
+[Service]
+Type=simple
+User=c02
+Group=c02
+WorkingDirectory=/opt/c02-fitness-helper
+EnvironmentFile=/etc/c02-fitness-helper.env
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
