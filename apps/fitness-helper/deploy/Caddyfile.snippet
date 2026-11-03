@@ -1,7 +1,0 @@
-# 示例，不要写进别人的站点文件。需要时单独 include，或另开一个 Caddy 片段。
-# 只反代 C02 自己的端口。不要改轻舟已有的站点块。
-
-c02.example.com {
-	encode gzip
-	reverse_proxy 127.0.0.1:3920
-}
