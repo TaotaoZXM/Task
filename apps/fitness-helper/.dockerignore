@@ -1,7 +1,0 @@
-node_modules
-web/dist
-data
-.git
-uploads
-*.log
-.env

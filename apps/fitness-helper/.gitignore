@@ -1,9 +1,0 @@
-node_modules
-web/dist
-data/*.sqlite
-data/*.sqlite-*
-data/*.sqlite-journal
-.env
-uploads
-*.log
-.DS_Store
