@@ -1,19 +1,17 @@
 # C03 BOAT
 
-C03 BOAT 把轻舟和健康（Wellness，目录仍为健身助手）放在同一个仓库里。健康模块按 A10 v1.0 收成记录：饮食、运动、喝水、睡眠时长。专业咨询、冥想和助眠音频已关闭。生理数据只留空接口。
+这个仓库里有两个应用。
 
-原先的仓库已经冻结。之后的改动只在这个仓库里进行。
+| 应用 | 目录 | 这一期 |
+|---|---|---|
+| BOAT 壳（原轻舟） | `apps/qingzhou/` | 底部导航、按当下能量的任务、记账流水、生活秩序 Routine。健康只是入口占位 |
+| 健康 Wellness | `apps/fitness-helper/` | 只记饮食热量、运动、喝水和睡眠时长。专业咨询、冥想和助眠音频已关闭。生理数据只留空接口 |
 
-| 应用 | 目录 |
-|---|---|
-| 轻舟 | `apps/qingzhou/` |
-| 健康 Wellness | `apps/fitness-helper/` |
+原先的仓库已经冻结。之后的改动只在这个仓库里进行。来源、提交和打包方式记在 [`docs/MERGE.md`](docs/MERGE.md)。
 
-来源、提交和打包方式记在 [`docs/MERGE.md`](docs/MERGE.md)。
+## 轻舟（BOAT 壳）
 
-## 轻舟
-
-收录自 GitHub [TaotaoZXM/qingzhou](https://github.com/TaotaoZXM/qingzhou) 的分支 `cursor/self-hosted-backend-4203`，提交 `af3b0193f6664c7964939c92903fd283d862a7a5`。应用自己的说明在 [`apps/qingzhou/README.md`](apps/qingzhou/README.md)，部署在 [`apps/qingzhou/deploy/README.md`](apps/qingzhou/deploy/README.md)。
+收录自 GitHub [TaotaoZXM/qingzhou](https://github.com/TaotaoZXM/qingzhou) 的分支 `cursor/self-hosted-backend-4203`，提交 `af3b0193f6664c7964939c92903fd283d862a7a5`，之后在本仓加上壳层。应用自己的说明在 [`apps/qingzhou/README.md`](apps/qingzhou/README.md)，部署在 [`apps/qingzhou/deploy/README.md`](apps/qingzhou/deploy/README.md)。
 
 本地需要一套 MySQL，并在 `apps/qingzhou/server/.env` 写好连接信息。变量说明见 [`apps/qingzhou/deploy/.env.example`](apps/qingzhou/deploy/.env.example)。Node.js 18 或更高。`SERVE_STATIC` 留空或设为 `1`，`HOST` 使用 `127.0.0.1` 时，API 同时提供页面。
 
