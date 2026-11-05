@@ -1,0 +1,22 @@
+[Unit]
+# BOAT is a standalone application. This unit must never point at qingzhou's
+# directory, user or env file: qingzhou is a separate app with its own service,
+# database and release cycle.
+Description=BOAT API (Express + TypeScript + PostgreSQL)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=boat
+Group=boat
+WorkingDirectory=/opt/boat
+EnvironmentFile=/etc/boat.env
+ExecStart=/usr/bin/node --import tsx server/src/index.ts
+Restart=on-failure
+RestartSec=3
+# tsx is a production dependency, so `npm ci --omit=dev` still installs it.
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

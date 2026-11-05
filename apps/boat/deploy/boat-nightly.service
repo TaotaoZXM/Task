@@ -1,0 +1,12 @@
+[Unit]
+Description=BOAT nightly memory/day-summary rebuild (WP3.2)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=boat
+Group=boat
+WorkingDirectory=/opt/boat
+EnvironmentFile=/etc/boat.env
+ExecStart=/usr/bin/node --import tsx server/scripts/nightly.ts
+NoNewPrivileges=true

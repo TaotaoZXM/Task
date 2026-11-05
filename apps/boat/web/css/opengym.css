@@ -1,0 +1,108 @@
+/* Unified light theme for the whole app (user request 2026-11-05).
+   The former openGym dark interpretation (纯黑底 / 电绿) was dropped so the
+   Wellness records page matches the dock, Task hub, Expense, Routine, Today
+   and Me screens. Colors come from the global tokens in index.html:
+   --surface / --soft / --line / --muted / --quiet / --accent / --accent-soft.
+   The openGym layout language is kept: 2x2 cards, big tabular numbers,
+   week strip, day toolbar. */
+#calScreen.og-enabled {
+  border-radius: 18px;
+}
+
+#boatHealth .og-section-label {
+  font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted); margin: 18px 2px 10px;
+}
+#boatHealth .og-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+#boatHealth .og-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 14px 12px; min-height: 96px; cursor: pointer; text-align: left;
+  transition: border-color .15s ease, background .15s ease;
+}
+#boatHealth .og-card.active { border-color: var(--accent); background: var(--accent-soft); }
+#boatHealth .og-card-label { font-size: 12px; color: var(--muted); }
+#boatHealth .og-value {
+  display: block; margin-top: 8px; font-size: 30px; line-height: 1.1;
+  font-weight: 650; letter-spacing: -.03em; color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+#boatHealth .og-value small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+#boatHealth .og-sub { margin-top: 6px; font-size: 11px; color: var(--quiet); }
+#boatHealth .og-week { display: flex; gap: 6px; margin-top: 12px; }
+#boatHealth .og-week button {
+  flex: 1; min-width: 0; padding: 8px 2px; border-radius: 10px;
+  background: var(--soft); border: 1px solid var(--line); color: var(--muted);
+  font-size: 11px; line-height: 1.5;
+}
+#boatHealth .og-week button.og-active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+#boatHealth .og-week button strong { display: block; font-size: 14px; color: var(--text); }
+#boatHealth .og-toolbar { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; }
+#boatHealth .og-toolbar button,
+#boatHealth .og-action {
+  background: var(--surface); color: var(--muted); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 12px; font-size: 12px;
+}
+#boatHealth .og-toolbar button.og-primary,
+#boatHealth .og-action.og-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+#boatHealth .og-toolbar input[type="date"] {
+  flex: 1; min-width: 0; background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; font-size: 12px;
+}
+#boatHealth .og-hint { margin: 10px 2px 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+#boatHealth .og-suggestion {
+  margin-top: 10px; padding: 12px; border: 1px dashed var(--accent);
+  border-radius: 12px; font-size: 12px; color: var(--text); background: var(--accent-soft);
+}
+#boatHealth .og-entries { margin-top: 14px; }
+#boatHealth .og-entry {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 12px;
+  margin-bottom: 8px; font-size: 12px;
+}
+#boatHealth .og-entry span { flex: 1; min-width: 0; }
+#boatHealth .og-entry input { width: 62px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px; }
+#boatHealth .og-entry button { background: transparent; border: 0; color: var(--quiet); font-size: 12px; }
+#boatHealth .og-form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+#boatHealth .og-form input, #boatHealth .og-form select {
+  background: var(--surface); color: var(--text); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px; font-size: 12px; min-width: 0;
+}
+#boatHealth .og-empty { color: var(--quiet); font-size: 12px; margin: 10px 2px; }
+
+/* Other new modules keep BOAT's light theme. */
+.boat-chat { margin-top: 18px; border-top: 1px solid #e5e8e3; padding-top: 14px; }
+.boat-chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+.boat-msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.boat-msg.user { background: #e8f1ee; align-self: flex-end; max-width: 88%; }
+.boat-msg.assistant { background: #f4f5f2; align-self: flex-start; max-width: 92%; }
+.boat-msg small { display: block; margin-top: 6px; color: #7e887f; font-size: 11px; }
+.boat-chat-form { display: flex; gap: 8px; margin-top: 12px; position: sticky; bottom: 0; background: #fff; padding: 8px 0; }
+.boat-chat-form input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #e5e8e3; border-radius: 10px; font: inherit; font-size: 13px; }
+.boat-chat-form button { padding: 10px 16px; border: 0; border-radius: 10px; background: #367769; color: #fff; font: inherit; font-size: 13px; }
+.boat-card { margin-top: 6px; padding: 8px 10px; border-left: 3px solid #367769; background: #f4f5f2; font-size: 12px; border-radius: 6px; }
+.boat-onboarding { position: fixed; inset: 0; z-index: 9999; background: #eef0ed; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.boat-onboarding-card { width: min(100%, 400px); background: #fff; border-radius: 14px; padding: 24px 20px; box-shadow: 0 16px 40px rgba(37,42,38,.16); }
+.boat-onboarding-card h2 { margin: 8px 0 4px; font-size: 21px; }
+.boat-onboarding-card p { color: #7e887f; font-size: 13px; line-height: 1.6; }
+.boat-onboarding-card label { display: grid; gap: 6px; margin-top: 14px; color: #7e887f; font-size: 13px; }
+.boat-onboarding-card input, .boat-onboarding-card select { padding: 9px 0; border: 0; border-bottom: 1px solid #e5e8e3; font: inherit; outline: 0; }
+.boat-onboarding-choices { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.boat-onboarding-choices button { flex: 1; padding: 10px; border: 1px solid #e5e8e3; background: #fff; border-radius: 10px; font: inherit; font-size: 13px; }
+.boat-onboarding-choices button.active { border-color: #367769; background: #e8f1ee; }
+.boat-onboarding-next { width: 100%; margin-top: 20px; padding: 11px; border: 0; border-radius: 8px; background: #367769; color: #fff; font: inherit; }
+.boat-onboarding-error { color: #9a5f5d; font-size: 12px; min-height: 16px; margin-top: 8px; }
+.boat-panel { margin-top: 12px; padding: 12px; border: 1px solid #e5e8e3; border-radius: 12px; background: #fff; }
+.boat-panel h3 { margin: 0 0 8px; font-size: 14px; }
+.boat-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f2ee; font-size: 13px; }
+.boat-row span { flex: 1; min-width: 0; }
+.boat-row input[type="checkbox"] { accent-color: #367769; }
+.boat-row button { border: 0; background: transparent; color: #9a5f5d; font-size: 12px; }
+.boat-panel input, .boat-panel select, .boat-panel textarea { padding: 8px; border: 1px solid #e5e8e3; border-radius: 8px; font: inherit; font-size: 13px; }
+.boat-panel button.boat-primary { background: #367769; color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 13px; }
+.boat-muted { color: #7e887f; font-size: 12px; }
+.boat-focus-overlay { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.boat-focus-card { width: min(100%, 380px); border-radius: 18px; padding: 28px 20px; text-align: center; color: #fff; }
+.boat-focus-time { font-size: 54px; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.boat-focus-actions { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+.boat-focus-actions button, .boat-focus-bg { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 13px; }
+.boat-focus-bg { padding: 6px 10px; font-size: 11px; }

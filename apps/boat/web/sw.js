@@ -1,0 +1,39 @@
+// WP1.5: bump the cache name on every front-end release so old PWA caches
+// cannot shadow new files. Buckets use the "boat-" prefix only: CacheStorage
+// is shared per origin, and qingzhou runs on the same host under /taskmanager/,
+// so a blanket "delete every bucket" would wipe the other app's offline cache.
+const CACHE = "boat-v2";
+const PREFIX = "boat-";
+// Resolved from the script URL, so this is "/boat/" in production and "/" in dev.
+const BASE = new URL("./", self.location.href).pathname;
+const PRECACHE = [
+  "./", "./index.html", "./manifest.json",
+  "./css/opengym.css", "./css/dock.css", "./css/task-hub.css", "./css/subpages.css",
+  "./js/onboarding.js", "./js/chat.js", "./js/wellness.js", "./js/focus.js", "./js/records.js",
+  "./js/expense-subpages.js", "./js/task-hub.js", "./js/dock.js",
+  "./icon.svg", "./favicon-32.png", "./apple-touch-icon.png",
+  "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
+];
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING") self.skipWaiting();
+});
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(PREFIX) && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  // API responses are never cached; the prefix keeps this correct under /boat/.
+  if (url.origin === self.location.origin && (url.pathname.startsWith(BASE + "api/") || url.pathname.startsWith(BASE + "v1/"))) return;
+  event.respondWith(fetch(event.request).then((response) => {
+    if (response.ok) {
+      const copy = response.clone();
+      caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+    }
+    return response;
+  }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html"))));
+});

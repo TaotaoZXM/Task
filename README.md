@@ -1,68 +1,60 @@
 # C03 BOAT
 
-这个仓库里有两个应用。
+这个仓库只有一个应用：[`apps/boat/`](apps/boat/README.md)。
 
-| 应用 | 目录 | 这一期 |
+BOAT 是一个**独立应用**：它把「轻舟」的任务／记账／生活秩序、Wellness 健康记录等能力重新实现了一遍，运行在同一个 **Express + TypeScript + PostgreSQL** 进程和同一份前端页面里。实现依据为《C03 BOAT 代码优化方案 v4》，产品依据为《A10 PRD v1.0（已确认）》。
+
+> **qingzhou 与 BOAT 是两个独立应用。** qingzhou 有自己的代码、部署（`/opt/qingzhou`、MySQL、`127.0.0.1:3000`）与线上服务；BOAT 有自己的目录 `/opt/boat`、用户 `boat`、PostgreSQL 库 `boat`、端口 `3100`、`boat.service`、会话 Cookie（`boat_session`）和 PWA 缓存桶（`boat-*`）。两者只共用 `www.myqingzhou.com` 一个主机名与证书：BOAT 挂在 **`/boat/`** 下，qingzhou 继续占用 `/taskmanager/` 与 `/api/`。本仓库的任何操作都不影响 qingzhou 的运行。
+
+## 目录结构
+
+```
+C03-BOAT/
+  README.md                 本文件
+  docs/MERGE.md             历史收录记录
+  docs/ROADMAP.md           按 PRD 排的开发计划
+  docs/UI-INVENTORY.md      界面清单与截图索引
+  apps/
+    boat/                   ← 唯一应用
+      server/               运行时后端（src/ scripts/ test/）
+      web/                  运行时前端（无构建：index.html + js/ + css/）
+      deploy/               BOAT 部署配置（systemd / Nginx 片段 / 环境变量模板）
+      legacy/               历史代码快照，非运行时（见下）
+      package.json / tsconfig.json / README.md
+```
+
+方案 §5 目标架构的运行时目录 `server/`、`web/` 严格保持原样；`deploy/` 为部署配置；`legacy/` 是额外的一层归档，**不参与构建、启动、测试、PWA 与部署**。
+
+## 快速开始
+
+需要 Node ≥ 22 与一个 PostgreSQL 实例。
+
+```bash
+cd apps/boat
+npm ci
+npm run migrate          # 默认只到 001_init.sql
+npm start                # http://127.0.0.1:3100/（本地默认无前缀）
+npm run typecheck
+npm test                 # 87 项，用假数据层，不需要真实数据库
+```
+
+线上地址是 `https://www.myqingzhou.com/boat/`，由 `BASE_PATH=/boat` 控制。想在本机验证子路径行为：
+
+```bash
+BASE_PATH=/boat PORT=8878 npm run demo   # http://127.0.0.1:8878/boat/demo
+```
+
+环境变量见 [`apps/boat/deploy/.env.example`](apps/boat/deploy/.env.example)，独立部署步骤见 [`apps/boat/deploy/README.md`](apps/boat/deploy/README.md)。
+
+## 归档快照
+
+[`apps/boat/legacy/`](apps/boat/legacy/README.md) 是历史代码快照，内容**一行未改**，用于行为对照与回归参考：
+
+| 归档 | 原路径 | 说明 |
 |---|---|---|
-| BOAT 壳（原轻舟） | `apps/qingzhou/` | 底部导航、按当下能量的任务、记账流水、生活秩序 Routine。健康只是入口占位 |
-| 健康 Wellness | `apps/fitness-helper/` | 只记饮食热量、运动、喝水和睡眠时长。专业咨询、冥想和助眠音频已关闭。生理数据只留空接口 |
+| `legacy/qingzhou/` | `apps/qingzhou/` | 轻舟壳（Express + MySQL）。qingzhou 仍是独立应用，有自己的仓库与部署，不以此快照运行 |
+| `legacy/fitness-helper/` | `apps/fitness-helper/` | 原 Wellness（Fastify + Vite + SQLite），未上线 |
 
-原先的仓库已经冻结。之后的改动只在这个仓库里进行。来源、提交和打包方式记在 [`docs/MERGE.md`](docs/MERGE.md)。
+**归档不是 BOAT 的回滚基线**：BOAT 的回滚是回到上一版 BOAT 代码。按方案 §11.7，fitness-helper 的部署文件保留一个版本周期后删除；BOAT 上线稳定后可整体删除 `legacy/`。归档内文档写的旧路径属历史快照，以本文件为准。
 
-## 轻舟（BOAT 壳）
-
-收录自 GitHub [TaotaoZXM/qingzhou](https://github.com/TaotaoZXM/qingzhou) 的分支 `cursor/self-hosted-backend-4203`，提交 `af3b0193f6664c7964939c92903fd283d862a7a5`，之后在本仓加上壳层。应用自己的说明在 [`apps/qingzhou/README.md`](apps/qingzhou/README.md)，部署在 [`apps/qingzhou/deploy/README.md`](apps/qingzhou/deploy/README.md)。
-
-本地需要一套 MySQL，并在 `apps/qingzhou/server/.env` 写好连接信息。变量说明见 [`apps/qingzhou/deploy/.env.example`](apps/qingzhou/deploy/.env.example)。Node.js 18 或更高。`SERVE_STATIC` 留空或设为 `1`，`HOST` 使用 `127.0.0.1` 时，API 同时提供页面。
-
-```bash
-cd apps/qingzhou/server
-npm install
-npm start
-```
-
-然后访问 <http://127.0.0.1:3000/>。同一进程也提供 <http://127.0.0.1:3000/taskmanager/>。
-
-只看静态页面、不连接数据库时：
-
-```bash
-cd apps/qingzhou
-python3 -m http.server 8765
-```
-
-这时没有 `/api`，账户登录不可用，数据只留在本机。
-
-## 健康 Wellness
-
-来自 C02 现场目录，与提交 `1a6377f` 对齐，再按 A10 v1.0 改成记录向。目录名仍是 `apps/fitness-helper`。说明在 [`apps/fitness-helper/README.md`](apps/fitness-helper/README.md)。
-
-需要 Node.js 22 或更高。先复制环境文件，再启动开发进程：
-
-```bash
-cd apps/fitness-helper
-cp .env.example .env
-npm install
-npm run dev
-```
-
-- 网页：<http://127.0.0.1:3921>
-- 接口：<http://127.0.0.1:3920>
-
-`npm run dev` 会同时启动接口和 Vite。Vite 把 `/api` 和 `/v1` 转到 3920。
-
-正式单进程：
-
-```bash
-cd apps/fitness-helper
-npm run build
-npm start
-```
-
-这时网页和接口都在 `PORT`（默认 3920）。
-
-Docker（只用本应用自己的卷 `c02-data`）：
-
-```bash
-cd apps/fitness-helper
-SECRET=换一串长随机字符串 DEEPSEEK_API_KEY=你的密钥 docker compose up --build
-```
+来源、提交与打包方式记在 [`docs/MERGE.md`](docs/MERGE.md)。

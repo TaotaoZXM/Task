@@ -1,0 +1,193 @@
+/* F-S4 floating dock — reference layout: a separate AI orb on the left and a
+   five-slot glass capsule on the right. Self-contained: no rule outside this
+   file touches .bottom-nav, so the legacy four-tab markup stays intact (and
+   the inline navs object keeps working) while the new dock is on screen. */
+
+.boat-dock {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 18px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-family: inherit;
+  pointer-events: none;
+}
+.boat-dock > * { pointer-events: auto; }
+
+/* The legacy four-tab bar is hidden, not removed: showScreen() still toggles
+   .active on those buttons, and the archived slice tests read their markup. */
+.boat-dock-on .bottom-nav { display: none !important; }
+
+/* ---------- left: AI orb ---------- */
+.boat-dock-ai {
+  position: relative;
+  flex: none;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 18%, #ffffff 0%, #f7f9ff 48%, #e7edfb 100%);
+  box-shadow:
+    0 8px 22px rgba(38, 62, 110, .16),
+    0 0 0 3px rgba(255, 255, 255, .92),
+    inset 0 0 0 1px rgba(255, 255, 255, .85);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.boat-dock-ai::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(
+    from 205deg,
+    rgba(112, 186, 255, .30), rgba(186, 148, 255, .26),
+    rgba(120, 240, 214, .24), rgba(255, 196, 150, .22),
+    rgba(112, 186, 255, .30)
+  );
+  filter: blur(12px);
+  opacity: .8;
+  pointer-events: none;
+}
+.boat-dock-ai-face {
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  z-index: 1;
+  width: 68px;
+  height: 68px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.boat-dock-ai-label {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  left: 0;
+  z-index: 2;
+  color: #2f6df0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 1px 3px #fff, 0 0 6px #fff;
+}
+.boat-dock-ai.active {
+  box-shadow:
+    0 8px 22px rgba(47, 109, 240, .26),
+    0 0 0 3px rgba(255, 255, 255, .95),
+    0 0 0 5px rgba(47, 124, 246, .42);
+}
+.boat-dock-ai:hover { box-shadow: 0 10px 26px rgba(38, 62, 110, .22), 0 0 0 3px rgba(255, 255, 255, .95); }
+.boat-dock-ai:active { transform: scale(.95); }
+.boat-dock-ai:focus-visible { outline: 2px solid #2f7cf6; outline-offset: 3px; }
+
+/* ---------- right: five-slot capsule ---------- */
+.boat-dock-pill {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  height: 74px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, .92);
+  border-radius: 999px;
+  background: rgba(243, 246, 252, .88);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow:
+    0 8px 24px rgba(38, 62, 110, .13),
+    inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+.boat-dock-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2b4382;
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.boat-dock-ico {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 12px;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.boat-dock-ico svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.boat-dock-item:hover .boat-dock-ico { transform: translateY(-1px); }
+.boat-dock-item.active { color: #1c3170; font-weight: 700; }
+.boat-dock-item.active .boat-dock-ico {
+  background: linear-gradient(145deg, #4a90ff 0%, #2f6df0 100%);
+  color: #fff;
+  box-shadow: 0 4px 11px rgba(47, 109, 240, .38);
+}
+.boat-dock-item:focus-visible { outline: 2px solid #2f7cf6; outline-offset: -2px; border-radius: 14px; }
+
+/* Optional notification badge, same style as the reference image. */
+.boat-dock-badge {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 8px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #f5433b;
+  box-shadow: 0 0 0 2px rgba(243, 246, 252, .95);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.boat-dock-badge.dot {
+  top: 11px;
+  left: calc(50% + 9px);
+  width: 9px;
+  min-width: 9px;
+  height: 9px;
+  padding: 0;
+}
+.boat-dock-badge[hidden] { display: none; }
+
+/* Narrow phones: shrink the orb a little so five labels still fit. */
+@media (max-width: 360px) {
+  .boat-dock { left: 8px; right: 8px; gap: 7px; }
+  .boat-dock-ai { width: 66px; height: 66px; }
+  .boat-dock-ai-face { width: 62px; height: 62px; }
+  .boat-dock-pill { height: 68px; padding: 0 2px; }
+  .boat-dock-item { font-size: 8.5px; }
+  .boat-dock-ico { width: 29px; height: 29px; }
+  .boat-dock-ico svg { width: 21px; height: 21px; }
+}

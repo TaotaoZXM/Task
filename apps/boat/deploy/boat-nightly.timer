@@ -1,0 +1,10 @@
+[Unit]
+Description=Run BOAT nightly rebuild at 02:30 Asia/Shanghai
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Shanghai
+Persistent=true
+Unit=boat-nightly.service
+
+[Install]
+WantedBy=timers.target
