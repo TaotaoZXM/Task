@@ -5,7 +5,7 @@
 
 #boatTaskGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   margin: 4px 0 18px;
   padding: 17px 8px 15px;

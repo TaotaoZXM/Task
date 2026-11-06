@@ -84,7 +84,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
   });
 
   it("new modules load as deferred scripts, with no build step", () => {
-    for (const file of ["onboarding.js", "chat.js", "wellness.js", "focus.js", "records.js", "expense-subpages.js", "task-hub.js", "dock.js"]) {
+    for (const file of ["onboarding.js", "chat.js", "wellness.js", "focus.js", "records.js", "task-hub.js", "dock.js"]) {
       assert.ok(webIndex.includes(`<script defer src="./js/${file}"></script>`));
       assert.ok(readFileSync(join(root, "web", "js", file), "utf8").length > 0);
     }
@@ -97,11 +97,11 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "boat-v10"/);
+    assert.match(sw, /const CACHE = "boat-v11"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
-    for (const file of ["chat.js", "wellness.js", "focus.js", "onboarding.js", "records.js", "expense-subpages.js", "task-hub.js", "dock.js", "opengym.css", "dock.css", "task-hub.css", "subpages.css"]) {
+    for (const file of ["chat.js", "wellness.js", "focus.js", "onboarding.js", "records.js", "task-hub.js", "dock.js", "opengym.css", "dock.css", "task-hub.css", "subpages.css"]) {
       assert.ok(sw.includes(file));
     }
     // API bypass must follow the mount prefix, not assume the host root.
@@ -115,11 +115,14 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     const dock = readFileSync(join(root, "web", "js", "dock.js"), "utf8");
     assert.ok(dock.includes('id="boatDockAi"'));
     for (const [label, screen] of [
-      ["Task", "todo"], ["Wellness", "cal"], ["Expense", "ledger"],
+      ["Task", "todo"], ["Idea", "idea"], ["Wellness", "cal"],
       ["Routine", "routine"], ["Today", "today"],
     ] as const) {
       assert.ok(dock.includes(`label: "${label}", screen: "${screen}"`), `${label} -> ${screen}`);
     }
+    assert.equal(dock.includes('label: "Expense"'), false);
+    assert.ok(webIndex.includes('id="ideaScreen"'));
+    assert.equal(webIndex.includes('<script defer src="./js/expense-subpages.js"></script>'), false);
     // The legacy bar must stay in the DOM: showScreen() still toggles its buttons.
     for (const id of ["chatNav", "recordsNav", "modulesNav", "meNav"]) {
       assert.ok(webIndex.includes(`id="${id}"`));
@@ -128,9 +131,10 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("M01: Task grid sits at the very top of the open sub-page; default is To-do; no 今天 card", () => {
     const taskHub = readFileSync(join(root, "web", "js", "task-hub.js"), "utf8");
-    for (const label of ["To-do", "Done", "灵感", "正反馈"]) {
+    for (const label of ["To-do", "Done", "正反馈"]) {
       assert.ok(taskHub.includes(`label: "${label}"`), label);
     }
+    assert.equal(taskHub.includes('key: "ideas", label:'), false);
     assert.ok(taskHub.includes('data-hub="'));
     // No standalone hub screen and no "今天" summary card.
     assert.equal(taskHub.includes("taskHubScreen"), false);
@@ -299,7 +303,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
   });
 
   it("F-S5: no quota/usage amounts on any application surface", () => {
-    const surfaces = [webIndex, ...["onboarding.js", "chat.js", "wellness.js", "focus.js", "records.js", "expense-subpages.js", "task-hub.js", "dock.js"]
+    const surfaces = [webIndex, ...["onboarding.js", "chat.js", "wellness.js", "focus.js", "records.js", "task-hub.js", "dock.js"]
       .map((f) => readFileSync(join(root, "web", "js", f), "utf8"))];
     for (const surface of surfaces) {
       // PRD forbids RMB symbols and quota/usage NUMBERS; a sentence stating

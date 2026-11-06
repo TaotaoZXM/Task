@@ -12,7 +12,7 @@
       row.classList.toggle('boat-date-hidden', Boolean(deadline) && dateKey(deadline) !== selected);
     });
     if (typeof window.applyDoneFilters === 'function') window.applyDoneFilters();
-    document.querySelectorAll('#ideaList .idea-row, #feedbackList .feedback-row').forEach(row => {
+    document.querySelectorAll('#feedbackList .feedback-row').forEach(row => {
       row.classList.toggle('boat-date-hidden', dateKey(row.dataset.createdAt) !== selected);
     });
     document.querySelectorAll('#reviewsView [data-review-id]').forEach(row => {
@@ -38,7 +38,16 @@
     D.mount(taskPicker,'task','任务');
     taskFilter();
   }
+  function ideaFilter() {
+    document.querySelectorAll('#ideaList .idea-row').forEach(row => {
+      row.classList.toggle('boat-date-hidden', dateKey(row.dataset.createdAt) !== D.get('idea'));
+    });
+  }
   function init() {
+    const ideaPicker = document.getElementById('boatIdeaDate');
+    if (ideaPicker) D.mount(ideaPicker,'idea','灵感');
+    D.subscribe('idea', ideaFilter);
+    ideaFilter();
     const screen = document.getElementById('todayScreen');
     if (screen) {
       const picker=document.createElement('div');picker.id='boatTodayDate';
@@ -55,7 +64,7 @@
     let queued=false;
     const observer=new MutationObserver(()=>{
       if (queued) return; queued=true;
-      queueMicrotask(()=>{queued=false; if(B.taskHub?.current())taskFilter();});
+      queueMicrotask(()=>{queued=false; ideaFilter(); if(B.taskHub?.current())taskFilter();});
     });
     ['todoTasksView','doneList','ideaList','feedbackList','pendingReviews','reviewedList'].forEach(id=>{
       const element=document.getElementById(id);if(element)observer.observe(element,{childList:true,subtree:true});

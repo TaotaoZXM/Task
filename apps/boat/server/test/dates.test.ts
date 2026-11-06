@@ -19,10 +19,10 @@ it('shared date picker handles Monday/Sunday, month and year boundaries',()=>{
 });
 it('all five modules own independent dates and notify only their subscribers',()=>{
   const d=model(),events:string[]=[];
-  for(const m of ['task','wellness','expense','routine','today'])d.set(m,'2026-11-06');
-  d.subscribe('expense',value=>events.push(value));
-  d.set('expense','2026-10-12');
+  for(const m of ['task','wellness','idea','routine','today'])d.set(m,'2026-11-06');
+  d.subscribe('idea',value=>events.push(value));
+  d.set('idea','2026-10-12');
   for(const m of ['task','wellness','routine','today'])assert.equal(d.get(m),'2026-11-06');
-  assert.equal(d.get('expense'),'2026-10-12');assert.deepEqual(events,['2026-10-12']);
-  d.set('expense','2026-02-30');assert.equal(d.get('expense'),'2026-10-12');
+  assert.equal(d.get('idea'),'2026-10-12');assert.deepEqual(events,['2026-10-12']);
+  d.set('idea','2026-02-30');assert.equal(d.get('idea'),'2026-10-12');
 });

@@ -140,7 +140,7 @@
     wrap.className = "boat-chat";
     wrap.id = "boatChat";
     wrap.innerHTML = '<div class="section-label">和 BOAT 说一句</div><div class="boat-chat-list" id="boatChatList"></div>' +
-      '<form class="boat-chat-form" id="boatChatForm"><input id="boatChatInput" maxlength="2000" autocomplete="off" placeholder="吃了什么、花了多少，或「现在做什么」"><button type="submit">发送</button></form>';
+      '<form class="boat-chat-form" id="boatChatForm"><input id="boatChatInput" maxlength="2000" autocomplete="off" placeholder="记录生活，或问「现在做什么」"><button type="submit">发送</button></form>';
     start.appendChild(wrap);
     list = document.getElementById("boatChatList");
     input = document.getElementById("boatChatInput");

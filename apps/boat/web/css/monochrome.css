@@ -417,3 +417,11 @@ input::placeholder, textarea::placeholder { color: #737373; opacity: 1; }
 #todoTasksView .group:not(:has(.task-row:not(.hidden):not(.boat-date-hidden):not(.is-settled))) { display: none; }
 @media (max-width:360px) { .boat-week-nav { grid-template-columns:20px minmax(0,1fr) 20px; } .boat-week-days { gap: 1px; } .boat-week-days button { border-radius: 9px; } }
 .phone #startScreen.screen.start.boat-subpage-feedback > .boat-date-picker:not([hidden]) { display: block !important; }
+
+/* Idea is a first-level destination. Ledger DOM remains inert for old state compatibility. */
+#ledgerScreen, #openLedger, #todoIdeasTab { display: none !important; }
+#ideaScreen .ideas { margin-top: 24px; }
+#ideaScreen .ideas-intro { margin-bottom: 20px; }
+#ideaScreen .ideas-intro h2 { font-size: 19px; line-height: 1.5; }
+#ideaScreen .idea-input { margin-top: 0; }
+#ideaScreen .work-head { margin-bottom: 24px; }

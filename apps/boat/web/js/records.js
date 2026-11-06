@@ -368,28 +368,24 @@
 
   function init() {
     if (B.dates) {
-      B.dates.subscribe("expense", function (value) { expenseDay=value;renderExpenses();if(B.expenseSubs?.current()==="categories")B.expenseSubs.activate("categories"); });
       B.dates.subscribe("routine", function (value) { routineDay=value;renderRoutines(); });
       B.dates.subscribe("today", renderReport);
     }
     hide("expenseForm"); hide("expenseList"); hide("expenseEmpty");
     hide("routineForm"); hide("routineList"); hide("routineEmpty");
-    const ledger = panel("ledgerScreen", "boatLedger", "开销流水 · 按日回看");
-    if (ledger) ledger.id = "boatLedgerBody";
     const routine = panel("routineScreen", "boatRoutine", "生活秩序 · 今日完成");
     if (routine) routine.id = "boatRoutineBody";
     const report = panel("todayScreen", "boatReport", "今日战报与日记");
     if (report) report.id = "boatReportBody";
     const account = panel("meScreen", "boatAccount", "数据与账号");
     if (account) account.id = "boatAccountBody";
-    renderExpenses();
     renderRoutines();
     renderReport();
     renderAccount();
     if (B.event) {
-      B.event.addEventListener("boat-record", function () { renderExpenses(); renderRoutines(); });
-      B.event.addEventListener("auth", function () { diaryDraft = undefined; diaryDrafts.clear(); renderExpenses(); renderRoutines(); renderReport(); });
-      B.event.addEventListener("onboarded", function () { renderExpenses(); renderRoutines(); renderReport(); });
+      B.event.addEventListener("boat-record", function () { renderRoutines(); });
+      B.event.addEventListener("auth", function () { diaryDraft = undefined; diaryDrafts.clear(); renderRoutines(); renderReport(); });
+      B.event.addEventListener("onboarded", function () { renderRoutines(); renderReport(); });
     }
   }
 

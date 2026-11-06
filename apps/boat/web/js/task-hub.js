@@ -1,4 +1,4 @@
-/* Task hub: a four-cell grid (To-do / Done / 灵感 / 正反馈) that stays mounted
+/* Task hub: a three-cell grid (To-do / Done / 正反馈) that stays mounted
    at the top of whichever sub-page is open, mirroring the reference layout of
    "grid card + content below". The requested default when tapping Task in the
    dock is the FIRST sub-page (To-do); the old standalone hub screen and the
@@ -19,7 +19,6 @@
   var SUBS = [
     { key: "todo", label: "To-do", tone: "green", screen: "todoScreen" },
     { key: "done", label: "Done", tone: "blue", screen: "doneScreen" },
-    { key: "ideas", label: "灵感", tone: "amber", screen: "todoScreen" },
     { key: "feedback", label: "正反馈", tone: "violet", screen: "startScreen" }
   ];
 
@@ -166,7 +165,8 @@
     };
     bind("openDoneFromTodo", "done");
     bind("todoTasksTab", "todo");
-    bind("todoIdeasTab", "ideas");
+    var ideasLink = document.getElementById("todoIdeasTab");
+    if (ideasLink) ideasLink.onclick = function () { go("idea"); };
     bind("feedbackTile", "feedback");
 
     // Counts come from the real DOM, so imported/local state stays in sync.

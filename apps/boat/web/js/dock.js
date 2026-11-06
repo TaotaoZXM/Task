@@ -33,22 +33,22 @@
   var ICONS = {
     task: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h3.5"/><path d="M16 16.4l1.3 1.3 2.4-2.5"/>',
     wellness: '<path d="M12 3.2c3.4 4.1 5.4 6.7 5.4 9.3a5.4 5.4 0 0 1-10.8 0c0-2.6 2-5.2 5.4-9.3z"/><path d="M9.4 13.4h1.4l1-1.9 1.3 2.9 1-1.7h1.5"/>',
-    expense: '<circle cx="12" cy="12" r="8.5"/><path d="M9 8.2l3 3.6 3-3.6M9.3 13h5.4M9.3 15.6h5.4M12 11.8v4.2"/>',
+    idea: '<path d="M9 17h6M9.8 20h4.4"/><path d="M12 3.2a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.7v.2h5.4v-.2c0-.7.3-1.3.8-1.7A6 6 0 0 0 12 3.2z"/>',
     routine: '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/><path d="M8.6 15l2 2 4-4"/>',
     today: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>'
   };
 
   var SLOTS = [
     { key: "task", label: "Task", screen: "todo" },
+    { key: "idea", label: "Idea", screen: "idea" },
     { key: "wellness", label: "Wellness", screen: "cal" },
-    { key: "expense", label: "Expense", screen: "ledger" },
     { key: "routine", label: "Routine", screen: "routine" },
     { key: "today", label: "Today", screen: "today" }
   ];
 
   var SCREEN_TO_SLOT = {
     start: "ai", todo: "task", taskHub: "task", cal: "wellness",
-    ledger: "expense", routine: "routine", today: "today",
+    idea: "idea", routine: "routine", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
     done: "task"
   };
@@ -112,7 +112,6 @@
           return;
         }
         if (slot.key === "wellness" && B.wellness) B.wellness.enter();
-        if (slot.key === "expense" && B.expenseSubs) B.expenseSubs.activate("ledger");
         if (slot.key === "today") {
           // Calendar dates are owned by the existing inline application.
           calViewDate = new Date();

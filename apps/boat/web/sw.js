@@ -2,7 +2,7 @@
 // cannot shadow new files. Buckets use the "boat-" prefix only: CacheStorage
 // is shared per origin, and qingzhou runs on the same host under /taskmanager/,
 // so a blanket "delete every bucket" would wipe the other app's offline cache.
-const CACHE = "boat-v10";
+const CACHE = "boat-v11";
 const PREFIX = "boat-";
 // Resolved from the script URL, so this is "/boat/" in production and "/" in dev.
 const BASE = new URL("./", self.location.href).pathname;
@@ -10,7 +10,7 @@ const PRECACHE = [
   "./", "./index.html", "./manifest.json",
   "./css/opengym.css", "./css/dock.css", "./css/task-hub.css", "./css/subpages.css", "./css/monochrome.css",
   "./js/date-picker.js", "./js/date-views.js", "./js/onboarding.js", "./js/chat.js", "./js/wellness.js", "./js/focus.js", "./js/records.js",
-  "./js/expense-subpages.js", "./js/task-hub.js", "./js/dock.js", "./js/voice.js",
+  "./js/task-hub.js", "./js/dock.js", "./js/voice.js",
   "./icon.svg", "./favicon-32.png", "./apple-touch-icon.png",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
 ];

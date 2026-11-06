@@ -234,12 +234,12 @@ describe("PRD v1.2 frontend regressions", () => {
     assert.match(total.innerHTML, /收入 100.00 · 支出 32.00/);
   });
 
-  it("dock entries reset Wellness, Expense and Today while Task uses its own entry", () => {
+  it("dock entries open independent Idea, reset Wellness and Today while Task uses its own entry", () => {
     const f = fixture(async () => ({}));
     const phone = f.element();
     const legacy = f.element();
     const ai = f.element();
-    const items = ["task", "wellness", "expense", "today"].map(key => {
+    const items = ["task", "idea", "wellness", "today"].map(key => {
       const item = f.element(); item.dataset.dock = key; return item;
     });
     const calls: string[] = [];
@@ -259,7 +259,7 @@ describe("PRD v1.2 frontend regressions", () => {
     doc.readyState = "complete";
     f.load("js/dock.js");
     for (const item of items) item.handlers.click();
-    assert.deepEqual(calls, ["todo", "exercise", "cal", "ledger", "ledger", "today"]);
+    assert.deepEqual(calls, ["todo", "idea", "exercise", "cal", "today"]);
     assert.equal((f.context.calViewDate as Date).getFullYear(), new Date().getFullYear());
     assert.equal((f.context.calSelectedDate as Date).toDateString(), new Date().toDateString());
   });

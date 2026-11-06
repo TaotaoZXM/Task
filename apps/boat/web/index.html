@@ -458,7 +458,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="filters"><div class="filter-set"><div class="filter-control" id="todoProjectFilter" data-value=""><button class="filter-trigger" type="button">项目</button><div class="filter-menu hidden"></div></div><div class="filter-control" id="todoDifficultyFilter" data-value=""><button class="filter-trigger" type="button">难易程度</button><div class="filter-menu hidden"><button class="filter-option" type="button" data-value="easy">简单</button><button class="filter-option" type="button" data-value="medium">适中</button><button class="filter-option" type="button" data-value="hard">困难</button></div></div></div></div>
       <div id="todoGroups" class="groups"><section class="group"><div class="group-title">重要且紧急 <small>0</small></div></section><section class="group"><div class="group-title">重要不紧急 <small>0</small></div></section><section class="group"><div class="group-title">紧急不重要 <small>0</small></div></section><section class="group"><div class="group-title">其他 <small>0</small></div></section></div><div id="todoSettled" class="todo-settled"></div><div id="todoEmptyState" class="todo-empty-state hidden"><button type="button" class="todo-empty-add" id="todoEmptyAdd" aria-label="新任务">＋</button><strong>当前没有要完成的任务</strong></div>
     </div>
-    <div id="todoIdeasView" class="ideas hidden"><div class="ideas-intro"><span>✦</span><div><h2>先记下来，之后再安排</h2></div></div><form class="idea-input" id="ideaForm"><input id="ideaInput" placeholder="刚刚想到什么？"><button type="submit" aria-label="保存灵感">→</button></form><div class="idea-list" id="ideaList"></div></div>
+
+  </section>
+
+  <section id="ideaScreen" class="screen work hidden">
+    <div class="work-head"><div><div class="eyebrow">IDEAS</div><h1>Idea</h1></div></div>
+    <div id="boatIdeaDate"></div>
+    <div id="todoIdeasView" class="ideas"><div class="ideas-intro"><span>✦</span><div><h2>先记下来，之后再安排</h2></div></div><form class="idea-input" id="ideaForm"><input id="ideaInput" placeholder="刚刚想到什么？"><button type="submit" aria-label="保存灵感">→</button></form><div class="idea-list" id="ideaList"></div></div>
   </section>
 
   <section id="doneScreen" class="screen work hidden">
@@ -483,9 +489,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="work-head"><div><div class="eyebrow">MODULES</div><h1>模块</h1></div></div>
     <p class="module-lead">从这里进入四件事。默认仍停在对话里的轻启动。</p>
     <div class="module-grid">
-      <button type="button" class="module-card" id="openTasks"><span>01</span><strong>任务</strong><small>轻启动、待办、Done、灵感。每天最多 10 件。</small></button>
+      <button type="button" class="module-card" id="openTasks"><span>01</span><strong>任务</strong><small>轻启动、待办、Done、正反馈。每天最多 10 件。</small></button>
       <button type="button" class="module-card" id="openWellness"><span>02</span><strong>健康</strong><small>健康四卡与当日明细，就在「记录」页。</small></button>
-      <button type="button" class="module-card" id="openLedger"><span>03</span><strong>记账</strong><small>记一笔开销，列表里可以回看。</small></button>
+      <button type="button" class="module-card" id="openLedger" hidden inert><span>03</span><strong>记账</strong><small>记一笔开销，列表里可以回看。</small></button>
       <button type="button" class="module-card" id="openRoutine"><span>04</span><strong>生活秩序</strong><small>Routine 清单，勾完即可。</small></button>
     </div>
   </section>
@@ -496,7 +502,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <p class="module-lead">血氧、心率、压力只保留空接口，不写入、不进入任何建议；轻启动仍只看你选的能量。</p>
   </section>
 
-  <section id="ledgerScreen" class="screen work hidden">
+  <section id="ledgerScreen" class="screen work hidden" hidden inert>
     <div class="work-head"><div><div class="eyebrow">M04</div><h1>记账</h1></div><button class="add" id="ledgerBack" type="button">返回模块</button></div>
     <p class="module-lead">记一笔就够。金额和备注会跟任务一起同步。</p>
     <form class="entry-form" id="expenseForm"><input class="amount" id="expenseAmount" inputmode="decimal" placeholder="金额" autocomplete="off"><input id="expenseNote" maxlength="80" placeholder="买了什么" autocomplete="off"><button type="submit">记下</button></form>
@@ -533,7 +539,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="capacityAlert" class="review-dialog capacity-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">CAPACITY</div><h2>任务分配尚未达到最优解</h2></div><button class="close" data-close="capacityAlert" type="button" aria-label="关闭">×</button></div><p>请重新对任务进行合并或拆解。当前难度容量已经达到上限，这项任务暂时无法加入 To-do</p><div class="review-footer capacity-actions"><button class="review-done" id="closeCapacityAlert" type="button">知道了</button></div></div></div>
   <div id="authDialog" class="auth-dialog hidden"><div class="auth-card"><button id="authClose" class="auth-close" type="button" aria-label="关闭账户弹窗">×</button><div class="eyebrow">ACCOUNT</div><h2 id="authTitle">登录 BOAT</h2><p id="authDescription">登录后，任务会在不同浏览器和设备间保持同步</p><form id="authForm" class="auth-form"><label>邮箱<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>密码<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="至少 8 位"></label><button id="authSubmit" class="auth-primary" type="submit">登录</button></form><form id="usernameForm" class="auth-form hidden"><label>用户名<input id="authUsername" type="text" maxlength="20" required placeholder="怎么称呼你" autocomplete="nickname"></label><button id="usernameSubmit" class="auth-primary" type="submit">完成</button></form><div id="authActions" class="auth-actions"><button id="authModeToggle" class="auth-secondary" type="button">创建新账号</button><button id="resetPassword" class="auth-secondary" type="button">发送密码重置邮件</button></div><p id="authLink" class="auth-link hidden"></p><p id="authStatus" class="auth-status"></p></div></div></div>
 <script>
-const screens={start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
+const screens={start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
 const navs={chat:document.getElementById('chatNav'),records:document.getElementById('recordsNav'),modules:document.getElementById('modulesNav'),me:document.getElementById('meNav')};
 let expenses=[];
 let routines=[];
@@ -1286,6 +1292,8 @@ function shellNavFor(name){
   return 'modules';
 }
 function showScreen(name){
+  if(name==='ledger')name='start';
+  if(name==='idea'&&window.BOAT?.taskHub)window.BOAT.taskHub.leave();
   if(name!=='start'&&!requireAccount())return;
   Object.keys(screens).forEach(key=>screens[key].classList.toggle('hidden',key!==name));
   const active=shellNavFor(name);
@@ -1742,12 +1750,11 @@ document.getElementById('refreshRecommendations').onclick=()=>{
 };
 
 function showTodoTab(tab){
-  const ideas=tab==='ideas';
-  document.getElementById('todoTasksTab').classList.toggle('active',!ideas);
-  document.getElementById('todoIdeasTab').classList.toggle('active',ideas);
-  document.getElementById('todoTasksView').classList.toggle('hidden',ideas);
-  document.getElementById('todoIdeasView').classList.toggle('hidden',!ideas);
-  document.getElementById('newTodo').classList.toggle('hidden',ideas);
+  if(tab==='ideas'){showScreen('idea');return;}
+  document.getElementById('todoTasksTab').classList.add('active');
+  document.getElementById('todoIdeasTab').classList.remove('active');
+  document.getElementById('todoTasksView').classList.remove('hidden');
+  document.getElementById('newTodo').classList.remove('hidden');
 }
 document.getElementById('todoTasksTab').onclick=()=>showTodoTab('tasks');
 document.getElementById('todoIdeasTab').onclick=()=>showTodoTab('ideas');
@@ -1934,8 +1941,7 @@ document.getElementById('newEvent').onclick=()=>{
 document.getElementById('goIdeasFromLimit').onclick=()=>{
   if(!requireAccount())return;
   document.getElementById('taskLimitAlert').classList.add('hidden');
-  showScreen('todo');
-  showTodoTab('ideas');
+  showScreen('idea');
   document.getElementById('ideaInput').focus();
 };
 document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>document.getElementById(button.dataset.close).classList.add('hidden'));
@@ -2012,6 +2018,7 @@ document.getElementById('ideaForm').onsubmit=event=>{
   if(!value)return;
   document.getElementById('ideaList').prepend(makeIdeaRow(value,new Date().toISOString()));
   input.value='';
+  if(window.BOAT?.dates)window.BOAT.dates.set('idea',dateKey(new Date()));
   document.querySelector('#todoIdeasTab span').textContent=document.querySelectorAll('#ideaList .idea-row').length;
   persistAppState();
 };
@@ -2390,7 +2397,6 @@ initAuth();
 <script defer src="./js/wellness.js"></script>
 <script defer src="./js/focus.js"></script>
 <script defer src="./js/records.js"></script>
-<script defer src="./js/expense-subpages.js"></script>
 <script defer src="./js/task-hub.js"></script>
 <script defer src="./js/date-views.js"></script>
 <script defer src="./js/dock.js"></script>
