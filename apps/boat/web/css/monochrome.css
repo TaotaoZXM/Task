@@ -425,3 +425,17 @@ input::placeholder, textarea::placeholder { color: #737373; opacity: 1; }
 #ideaScreen .ideas-intro h2 { font-size: 19px; line-height: 1.5; }
 #ideaScreen .idea-input { margin-top: 0; }
 #ideaScreen .work-head { margin-bottom: 24px; }
+
+/* Task and Wellness share the same two-by-two metric cards. */
+#boatTaskGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+#boatTaskGrid .boat-task-cell { display: block; text-align: left; min-height: 108px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #fafafa; transition: border-color .15s ease, background .15s ease; }
+#boatTaskGrid .boat-task-cell.active { border-color: #a3a3a3; background: #f0f0f0; box-shadow: 0 2px 5px rgba(0,0,0,.025); }
+#boatTaskGrid .boat-task-cell:hover { background: #fafafa; border-color: #a3a3a3; }
+#boatTaskGrid .boat-task-cell.active:hover { background: #f0f0f0; }
+#boatTaskGrid .og-card-label { font-size: 13px; color: #737373; }
+#boatTaskGrid .active .og-card-label { color: #404040; }
+#boatTaskGrid .og-value { display: block; margin-top: 8px; font-size: 28px; font-weight: 550; line-height: 1.1; letter-spacing: -.04em; color: #262626; font-variant-numeric: tabular-nums; }
+#boatTaskGrid .og-value small { margin-left: 3px; font-size: 12px; font-weight: 500; color: #737373; letter-spacing: normal; }
+#boatTaskGrid .og-sub { display: block; margin-top: 6px; font-size: 11px; color: #737373; line-height: 1.5; }
+#doneScreen .done-tabs { display: none; }
+#doneScreen:has(#reviewsView:not(.hidden)) .done-intro { display: none; }

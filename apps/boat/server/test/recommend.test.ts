@@ -97,7 +97,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "boat-v11"/);
+    assert.match(sw, /const CACHE = "boat-v12"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -131,7 +131,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("M01: Task grid sits at the very top of the open sub-page; default is To-do; no 今天 card", () => {
     const taskHub = readFileSync(join(root, "web", "js", "task-hub.js"), "utf8");
-    for (const label of ["To-do", "Done", "正反馈"]) {
+    for (const label of ["To-do", "Done", "任务复盘", "正反馈"]) {
       assert.ok(taskHub.includes(`label: "${label}"`), label);
     }
     assert.equal(taskHub.includes('key: "ideas", label:'), false);

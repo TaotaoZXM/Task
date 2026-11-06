@@ -12,7 +12,7 @@ BOAT 的唯一运行时应用：Web/PWA 前端 + Express / TypeScript API + Post
 | --- | --- | --- |
 | 登录与引导 | 邮箱注册、验证、登录、密码重置；性别 → 水量 → 出生年月 → 云端同意，无目标步 | `server/src/auth/`、`profile/`、`web/js/onboarding.js` |
 | AI 对话 | 规则优先、模型意图兜底、同句多意图处理；问候语触发轻启动；文字输入及共享语音面板（Fun-ASR + DeepSeek，需配置） | `server/src/chat/`、`web/js/chat.js` |
-| Task | 顶部常驻三项：To-do / Done / 正反馈；任务上限、补记、灵感转任务、正反馈聚焦视图 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
+| Task | 顶部常驻四张卡片：To-do / Done / 任务复盘 / 正反馈；与 Wellness 共用两列卡片格式；任务上限、补记、灵感转任务、正反馈聚焦视图 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
 | Wellness | 四卡顺序为运动 / 饮食 / 睡眠 / 喝水；周条、切日、记录与明细；记录边界、医疗拒答和估算逻辑 | `server/src/wellness/`、`web/js/wellness.js` |
 | Idea | 独立灵感页、独立周日期选择、记录与转任务；原有灵感数据沿用 | `web/index.html`、`web/js/date-views.js` |
 | Routine | 自建、按日勾选；可选有序步骤，最多 10 步、每步最多 60 字，完成后分行展开 | `server/src/routine/`、`web/js/records.js` |
@@ -25,7 +25,7 @@ BOAT 的唯一运行时应用：Web/PWA 前端 + Express / TypeScript API + Post
 
 PRD 要求进入模块总是重置到第一个子页、模块内切换不增加导航层级、返回回到对话。Task 已有默认 To-do 的入口逻辑；Wellness 入口会重置为运动，Today 重置为当月今天。全局采用白灰黑浅色主题，Wellness 继承 openGym 的版式语言。大面积卡片与宽按钮只用白 / 浅灰底，深色填充仅用于小面积操作。最终字号、留白、选中态与响应布局集中在 `web/css/monochrome.css`。
 
-2026-11-06 导航调整：Expense 的导航、模块入口与前端初始化已移除，旧 DOM 为状态兼容保持不可见且不可交互；不删除历史账目，后端及导出兼容暂留。Idea 不再属于 Task，新增灵感后回到今天以显示刚保存的内容。
+2026-11-06 导航调整：Expense 的导航、模块入口与前端初始化已移除，旧 DOM 为状态兼容保持不可见且不可交互；不删除历史账目，后端及导出兼容暂留。Done 的已完成列表与任务复盘拆为同级入口，不再显示 Done 内层子页切换。Idea 不再属于 Task，新增灵感后回到今天以显示刚保存的内容。
 
 ## 代码结构与关键约定
 
@@ -175,7 +175,7 @@ MySQL 仅用于可选的 qingzhou 历史数据只读导入，BOAT 正常运行�
 配置的生产入口为 [BOAT](https://www.myqingzhou.com/boat/)。运行目录 `/opt/boat`，配置 `/etc/boat.env`，服务 `boat.service`，端口 `127.0.0.1:3100`，数据库 PostgreSQL `boat`。独立运行的 qingzhou 保持自己的进程、数据库、端口与发布周期。
 
 - Nginx 使用 [配置片段](deploy/nginx-boat.conf) 反代整个 `/boat/`，与 qingzhou 共用主机名与证书；不要让 Nginx 直接读盘返回 `index.html`。
-- 会话名为 `boat_session`，生产 Path 为 `/boat`；PWA 只清理 `boat-*` 桶，当前缓存名是 `boat-v11`。
+- 会话名为 `boat_session`，生产 Path 为 `/boat`；PWA 只清理 `boat-*` 桶，当前缓存名是 `boat-v12`。
 - 只部署 `apps/boat/` 运行时，排除 `legacy/`；BOAT 回滚到上一版 BOAT 代码，不用旧 qingzhou 快照回滚。涉及数据库结构变更时需另评估迁移兼容性。
 - 前端资源发布时递增 `sw.js` 缓存版本；只改 README 不需要升级 PWA 缓存。
 
