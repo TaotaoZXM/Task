@@ -30,7 +30,7 @@ BOAT 的访问地址是 **https://www.myqingzhou.com/boat/**。它与 qingzhou �
 
 ## 1. 服务器准备
 
-```bash
+```bash +code
 # 1) 系统用户（与 qingzhou 的 qingzhou 用户完全分开）
 sudo useradd --system --home /opt/boat --shell /usr/sbin/nologin boat || true
 
@@ -44,13 +44,13 @@ sudo mkdir -p /opt/boat /opt/boat/data
 sudo chown boat:boat /opt/boat /opt/boat/data
 ```
 
-Node 20+ 即可；`tsx` 是生产依赖，`npm ci --omit=dev` 会装上。
+Node ≥ 22（以 `package.json` 为准）；`tsx` 是生产依赖，`npm ci --omit=dev` 会装上。
 
 ## 2. 部署代码
 
 **只同步 `apps/boat/`，排除 `legacy/` 与 `node_modules`**（`legacy/` 是历史快照，不参与运行）：
 
-```bash
+```bash +code
 sudo rsync -a --delete --exclude legacy --exclude node_modules \
   /opt/boat-src/apps/boat/ /opt/boat/
 sudo -u boat npm ci --prefix /opt/boat --omit=dev
@@ -58,7 +58,7 @@ sudo -u boat npm ci --prefix /opt/boat --omit=dev
 
 `/opt/boat/` 的结构：
 
-```
+```bash +code
 /opt/boat/
   server/     后端（src/ scripts/ test/）
   web/        前端（index.html + js/ + css/ + sw.js）—— 由 Node 提供，不交给 Nginx
@@ -74,7 +74,7 @@ sudo -u boat npm ci --prefix /opt/boat --omit=dev
 
 用阿里云 RDS PostgreSQL 或自建实例，**单独建库建号**，不要复用 qingzhou 的 MySQL：
 
-```sql
+```sql +code
 CREATE DATABASE boat;
 CREATE USER boat WITH PASSWORD '<强密码>';
 GRANT ALL PRIVILEGES ON DATABASE boat TO boat;
@@ -85,7 +85,7 @@ GRANT ALL PRIVILEGES ON DATABASE boat TO boat;
 
 ## 4. 环境变量
 
-```bash
+```bash +code
 sudo cp /opt/boat/deploy/.env.example /etc/boat.env
 sudo chmod 600 /etc/boat.env
 sudoedit /etc/boat.env
@@ -107,7 +107,7 @@ sudoedit /etc/boat.env
 
 `002_memory.sql` 依赖 `ltree` 扩展：
 
-```sql
+```sql +code
 SELECT * FROM pg_available_extensions WHERE name = 'ltree';
 ```
 
@@ -115,7 +115,7 @@ SELECT * FROM pg_available_extensions WHERE name = 'ltree';
 
 ## 5. systemd
 
-```bash
+```bash +code
 sudo cp /opt/boat/deploy/boat.service /etc/systemd/system/boat.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now boat
@@ -129,7 +129,7 @@ sudo systemctl enable --now boat-nightly.timer
 
 本机自检（注意带前缀，后端按 `BASE_PATH` 挂载）：
 
-```bash
+```bash +code
 curl -sS http://127.0.0.1:3100/boat/api/health
 ```
 
@@ -139,20 +139,20 @@ BOAT 与 qingzhou 同域名，**不能再声明一个 `listen 443 + server_name
 www.myqingzhou.com` 的 server block**（nginx 会因重复 server_name 告警并以先加载的
 为准）。正确做法是把 BOAT 的 location 片段 include 进 qingzhou 已有的 HTTPS block：
 
-```bash
+```bash +code
 # 1) 安装片段（只写 /etc/nginx/snippets/boat.conf，不碰 qingzhou 的配置）
 sudo bash /opt/boat/deploy/install-nginx.sh
 ```
 
 脚本会打印一行提示，例如：
 
-```
+```bash +code
 在 /etc/nginx/conf.d/qingzhou.conf 的 HTTPS server block 里，location / { 之前加入：
 
     include /etc/nginx/snippets/boat.conf;
 ```
 
-```bash
+```bash +code
 # 2) 手动加这一行（只此一行），然后校验并重载
 sudo nginx -t && sudo systemctl reload nginx
 ```
@@ -172,7 +172,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## 7. 升级
 
-```bash
+```bash +code
 cd /opt/boat-src
 sudo -u "$USER" git pull
 sudo rsync -a --delete --exclude legacy --exclude node_modules \
@@ -207,7 +207,7 @@ sudo systemctl restart boat
 如果希望 BOAT 带上 qingzhou 的历史任务/记账数据，可以跑一次性导入（只读访问
 qingzhou 的 MySQL，写入 BOAT 的 PostgreSQL）：
 
-```bash
+```bash +code
 sudo -u boat env MYSQL_DATABASE_URL='mysql://<只读账号>:<密码>@<host>:3306/qingzhou' \
   npm run migrate:mysql --prefix /opt/boat
 ```

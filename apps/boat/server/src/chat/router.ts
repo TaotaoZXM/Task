@@ -47,6 +47,7 @@ export type ChatInput = {
   text: string;
   day?: string;
   source?: string;
+  persistMessages?: boolean;
 };
 
 const CLARIFY_REPLY = "我在的。可以直接说吃了什么、运动多久、喝了多少水、花了多少钱，或者说「现在做什么」。";
@@ -128,16 +129,18 @@ async function runHandler(
     }
     case "expense": {
       const draft = parseExpense(text);
-      if (!draft) return { reply: "这笔开销没读到金额，可以说「花了 12 块 买咖啡」。", intent: "expense", cards: [], model: "rules" };
+      if (!draft) return { reply: "这笔收支没读到金额，可以说「午饭 32」或「工资到账 8000」。", intent: "expense", cards: [], model: "rules" };
       const expense = await createExpense(db, userId, {
         amount: draft.amount,
+        kind: draft.kind,
+        day,
         note: draft.note,
         category: draft.category,
         source: input.source === "device" ? "device" : "chat",
       });
       const suffix = draft.category ? ` · ${draft.category}` : "";
       return {
-        reply: `记下了这笔开销 ${expense?.amount} 元${draft.note ? `（${draft.note}）` : ""}${suffix}。`,
+        reply: `记下了这笔${draft.kind === "income" ? "收入" : "开销"} ${expense?.amount} 元${draft.note ? `（${draft.note}）` : ""}${suffix}。`,
         intent: "expense",
         cards: [{ type: "expense", text: `${expense?.amount} 元`, ...(expense ? { entry_id: expense.id } : {}) } as ChatCard],
         model: "rules",
@@ -203,6 +206,7 @@ export async function handleChat(deps: AppDeps, input: ChatInput): Promise<ChatR
   const source = input.source || "web";
 
   const persist = async (result: HandlerResult) => {
+    if (input.persistMessages === false) return;
     await saveMessage(db, input.userId, "user", text, day, { source });
     await saveMessage(db, input.userId, "assistant", result.reply, day, {
       intent: result.intent, cards: result.cards, model: result.model, source,

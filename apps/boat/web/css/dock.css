@@ -32,9 +32,9 @@
   overflow: hidden;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 18%, #ffffff 0%, #f7f9ff 48%, #e7edfb 100%);
+  background: radial-gradient(circle at 32% 18%, #ffffff 0%, #f9f9f9 48%, #ededed 100%);
   box-shadow:
-    0 8px 22px rgba(38, 62, 110, .16),
+    0 8px 22px rgba(60, 60, 60, .16),
     0 0 0 3px rgba(255, 255, 255, .92),
     inset 0 0 0 1px rgba(255, 255, 255, .85);
   cursor: pointer;
@@ -47,9 +47,9 @@
   inset: -30%;
   background: conic-gradient(
     from 205deg,
-    rgba(112, 186, 255, .30), rgba(186, 148, 255, .26),
-    rgba(120, 240, 214, .24), rgba(255, 196, 150, .22),
-    rgba(112, 186, 255, .30)
+    rgba(175, 175, 175, .30), rgba(164, 164, 164, .26),
+    rgba(213, 213, 213, .24), rgba(205, 205, 205, .22),
+    rgba(175, 175, 175, .30)
   );
   filter: blur(12px);
   opacity: .8;
@@ -71,7 +71,7 @@
   bottom: 3px;
   left: 0;
   z-index: 2;
-  color: #2f6df0;
+  color: #696969;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .1em;
@@ -81,13 +81,13 @@
 }
 .boat-dock-ai.active {
   box-shadow:
-    0 8px 22px rgba(47, 109, 240, .26),
+    0 8px 22px rgba(105, 105, 105, .26),
     0 0 0 3px rgba(255, 255, 255, .95),
-    0 0 0 5px rgba(47, 124, 246, .42);
+    0 0 0 5px rgba(116, 116, 116, .42);
 }
-.boat-dock-ai:hover { box-shadow: 0 10px 26px rgba(38, 62, 110, .22), 0 0 0 3px rgba(255, 255, 255, .95); }
+.boat-dock-ai:hover { box-shadow: 0 10px 26px rgba(60, 60, 60, .22), 0 0 0 3px rgba(255, 255, 255, .95); }
 .boat-dock-ai:active { transform: scale(.95); }
-.boat-dock-ai:focus-visible { outline: 2px solid #2f7cf6; outline-offset: 3px; }
+.boat-dock-ai:focus-visible { outline: 2px solid #747474; outline-offset: 3px; }
 
 /* ---------- right: five-slot capsule ---------- */
 .boat-dock-pill {
@@ -100,11 +100,11 @@
   padding: 0 5px;
   border: 1px solid rgba(255, 255, 255, .92);
   border-radius: 999px;
-  background: rgba(243, 246, 252, .88);
+  background: rgba(246, 246, 246, .88);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
   box-shadow:
-    0 8px 24px rgba(38, 62, 110, .13),
+    0 8px 24px rgba(60, 60, 60, .13),
     inset 0 1px 0 rgba(255, 255, 255, .95);
 }
 .boat-dock-item {
@@ -118,7 +118,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #2b4382;
+  color: #424242;
   font-family: inherit;
   font-size: 9.5px;
   font-weight: 600;
@@ -146,13 +146,13 @@
   stroke-linejoin: round;
 }
 .boat-dock-item:hover .boat-dock-ico { transform: translateY(-1px); }
-.boat-dock-item.active { color: #1c3170; font-weight: 700; }
+.boat-dock-item.active { color: #313131; font-weight: 700; }
 .boat-dock-item.active .boat-dock-ico {
-  background: linear-gradient(145deg, #4a90ff 0%, #2f6df0 100%);
+  background: linear-gradient(145deg, #898989 0%, #696969 100%);
   color: #fff;
-  box-shadow: 0 4px 11px rgba(47, 109, 240, .38);
+  box-shadow: 0 4px 11px rgba(105, 105, 105, .38);
 }
-.boat-dock-item:focus-visible { outline: 2px solid #2f7cf6; outline-offset: -2px; border-radius: 14px; }
+.boat-dock-item:focus-visible { outline: 2px solid #747474; outline-offset: -2px; border-radius: 14px; }
 
 /* Optional notification badge, same style as the reference image. */
 .boat-dock-badge {
@@ -163,8 +163,8 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 9px;
-  background: #f5433b;
-  box-shadow: 0 0 0 2px rgba(243, 246, 252, .95);
+  background: #686868;
+  box-shadow: 0 0 0 2px rgba(246, 246, 246, .95);
   color: #fff;
   font-size: 9px;
   font-weight: 700;

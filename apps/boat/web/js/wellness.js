@@ -84,6 +84,20 @@
     }).join("");
   }
 
+  function recordForm(kind) {
+    if (kind === "food") return '<div class="boat-food-entry"><p>吃了什么，说一句就能记。</p>' +
+      '<small>例如：午饭吃了一碗米饭、150 克鸡胸肉</small><button type="button" class="og-action" data-open-chat>去 AI 记录饮食</button></div>';
+    const water = kind === "water";
+    const sleep = kind === "sleep";
+    const amountLabel = water ? "水量（毫升）" : sleep ? "睡眠时长（分钟）" : "运动时长（分钟）";
+    return '<div class="og-form"><input id="boatEntryKind" type="hidden" value="' + kind + '">' +
+      '<label>' + amountLabel + '<input id="boatEntryAmount" type="number" inputmode="numeric" min="1"' +
+      (sleep ? ' max="1200"' : '') + ' placeholder="' + (water ? '例如 250' : sleep ? '例如 480' : '例如 30') + '"></label>' +
+      (sleep ? '<input id="boatEntryNote" type="hidden" value=""><p class="boat-muted">也可以在 AI 对话里说“昨晚 11 点睡，早上 7 点醒”。</p>'
+        : '<label>' + (water ? '饮品' : '运动类型') + '<input id="boatEntryNote" maxlength="40" placeholder="' + (water ? '白水、茶或咖啡' : '散步、跑步或攀岩') + '"></label>') +
+      '<button type="button" class="og-action og-primary" id="boatEntryAdd">保存' + subLabel(kind) + '</button></div>';
+  }
+
   function render(data) {
     if (!host) return;
     current = data;
@@ -91,23 +105,19 @@
     const summary = data.summary || {};
     const week = data.week || [];
     host.innerHTML = cardsHtml(data) +
-      '<div class="og-week">' + week.map(function (w) {
-        return '<button type="button" data-day="' + escape(w.day) + '" class="' + (w.selected ? "og-active" : "") + '">' + escape(w.weekday) + "<strong>" + escape(w.date) + "</strong></button>";
-      }).join("") + "</div>" +
-      '<div class="og-toolbar"><button type="button" data-shift="-1">‹ 前一天</button><input type="date" id="boatHealthDay" value="' + escape(day) + '"><button type="button" data-shift="1">后一天 ›</button></div>' +
-      (data.suggestion ? '<div class="og-suggestion">运动后可以多喝 ' + escape(data.suggestion.add_ml) + ' ml，' + escape(data.suggestion.label) + '。<button type="button" class="og-action og-primary" id="boatApplySuggestion">应用建议</button></div>' : "") +
-      '<div class="og-hint">喝水提醒只在这里出现，不推送。记录只做记录，不给建议。</div>' +
-      '<div class="og-section-label">' + subLabel(activeKind) + " · 记一笔</div>" +
-      (activeKind === "food"
-        ? '<div class="og-hint">饮食走对话：说一句「午饭吃了米饭和鸡胸」就能记，估算的热量会回到上面的饮食卡。</div>'
-        : '<div class="og-form"><select id="boatEntryKind">' +
-            '<option value="exercise"' + (activeKind === "exercise" ? " selected" : "") + ">运动</option>" +
-            '<option value="sleep"' + (activeKind === "sleep" ? " selected" : "") + ">睡眠</option>" +
-            '<option value="water"' + (activeKind === "water" ? " selected" : "") + ">喝水</option>" +
-          "</select>" +
-          '<input id="boatEntryAmount" type="number" min="1" placeholder="毫升 / 分钟"><input id="boatEntryNote" maxlength="40" placeholder="白水 / 散步 / 时长"><button type="button" class="og-action og-primary" id="boatEntryAdd">记下</button></div>') +
-      '<div class="og-section-label">' + subLabel(activeKind) + " · 这一天的记录</div>" +
+      '<div id="boatHealthDate"></div>' +
+      (activeKind === "water"
+        ? '<div class="boat-water-progress"><div><strong>已喝 ' + escape(summary.water_ml || 0) + ' ml</strong><span>目标 ' + escape(summary.water_goal_ml || 1500) + ' ml</span></div>' +
+          '<progress value="' + Math.max(0, Number(summary.water_ml || 0)) + '" max="' + Math.max(1, Number(summary.water_goal_ml || 1500)) + '" aria-label="喝水进度"></progress></div>'
+        : '') +
+      (activeKind === "water" && data.suggestion ? '<div class="og-suggestion">运动后可增加 ' + escape(data.suggestion.add_ml) + ' ml 水量目标。<button type="button" class="og-action" id="boatApplySuggestion">调整目标</button></div>' : "") +
+      '<div class="boat-section-heading"><h3>记一笔' + subLabel(activeKind) + '</h3></div>' + recordForm(activeKind) +
+      '<div id="boatHealthStatus" class="boat-inline-status" role="status"></div>' +
+      '<div class="boat-section-heading boat-history-heading"><h3>当日' + subLabel(activeKind) + '记录</h3><span>' +
+        escape((data.entries || []).filter(function (entry) { return entry.kind === activeKind; }).length) + ' 条</span></div>' +
       '<div class="og-entries">' + entriesHtml(data.entries || [], activeKind) + "</div>";
+
+    if (B.dates) B.dates.mount(document.getElementById("boatHealthDate"), "wellness", "健康");
 
     host.querySelectorAll("[data-kind]").forEach(function (card) {
       card.addEventListener("click", function () {
@@ -127,6 +137,14 @@
     if (apply) apply.addEventListener("click", function () {
       api("/api/wellness/days/" + encodeURIComponent(day) + "/water-goal", { method: "POST", body: JSON.stringify({ apply_suggestion: true }) })
         .then(refresh).catch(function () {});
+    });
+    host.querySelectorAll("[data-open-chat]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (B.taskHub && B.taskHub.leave) B.taskHub.leave();
+        if (typeof window.showScreen === "function") window.showScreen("start");
+        const input = document.getElementById("boatChatInput");
+        if (input) input.focus();
+      });
     });
     const add = document.getElementById("boatEntryAdd");
     if (add) add.addEventListener("click", addManual);
@@ -151,7 +169,12 @@
     const kind = document.getElementById("boatEntryKind").value;
     const amount = Number(document.getElementById("boatEntryAmount").value);
     const note = document.getElementById("boatEntryNote").value.trim();
-    if (!Number.isFinite(amount) || amount <= 0) return;
+    const status = document.getElementById("boatHealthStatus");
+    const add = document.getElementById("boatEntryAdd");
+    if (!Number.isFinite(amount) || amount <= 0) { status.textContent = "请填写大于 0 的数量"; return; }
+    if (kind === "sleep" && amount > 1200) { status.textContent = "睡眠时长请填写 1200 分钟以内"; return; }
+    add.disabled = true;
+    status.textContent = "正在保存…";
     const body = kind === "water"
       ? { kind: "water", day: day, ml: amount, beverage: note || "白水" }
       : kind === "sleep"
@@ -162,7 +185,8 @@
       await refresh();
     } catch (error) {
       if (error.code === "onboarding_required" && B.emit) B.emit("onboarding-required");
-    }
+      status.textContent = error.message || "没有保存成功，内容已保留，请重试";
+    } finally { add.disabled = false; }
   }
 
   async function refresh() {
@@ -177,6 +201,7 @@
   }
 
   function init() {
+    if (B.dates) B.dates.subscribe("wellness", function (value) { day = value; refresh(); });
     const cal = document.getElementById("calScreen");
     if (!cal) return;
     cal.classList.add("og-enabled");
@@ -191,7 +216,14 @@
     }
   }
 
-  B.wellness = { init: init, refresh: refresh, shiftDay: shiftDay, render: render };
+  function enter() {
+    activeKind = "exercise";
+    // Render cached data immediately, then refresh from the server.
+    if (current) render(current);
+    refresh();
+  }
+
+  B.wellness = { recordForm: recordForm, enter: enter, init: init, refresh: refresh, shiftDay: shiftDay, render: render };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

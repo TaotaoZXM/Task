@@ -16,6 +16,7 @@
   var panels = {};
   var lead = null;
   var ledger = null;
+  var categoryRequest = 0;
 
   function escape(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -52,14 +53,17 @@
   }
 
   function renderCategories() {
-    var today = dayKey();
+    var request = ++categoryRequest;
+    var today = B.records ? B.records.expenseDay() : dayKey();
     panels.categories.innerHTML =
-      "<h3>收支分类</h3>" +
-      '<p class="boat-subnote">按当天流水汇总，收入与支出都来自云端记录。分类只做回看，不改原有记账方式。</p>' +
+      '<div id="boatCategoryDate"></div><h3>收支分类</h3>' +
+      '<p class="boat-subnote">按所选日期 ' + escape(today) + ' 的流水汇总，收入与支出都来自云端记录。</p>' +
       '<div class="boat-subtotal">统计中…</div>' +
       '<div id="boatCategoryBody"><div class="boat-cat-empty">正在读取当天流水…</div></div>';
 
+    if (B.dates) B.dates.mount(document.getElementById("boatCategoryDate"), "expense", "收支");
     api("/api/expenses?day=" + encodeURIComponent(today)).then(function (data) {
+      if (request !== categoryRequest) return;
       var maps = { expense: {}, income: {} };
       var totals = { expense: 0, income: 0 };
       (data.items || []).forEach(function (item) {
@@ -81,6 +85,7 @@
         '<div class="og-section-label" style="margin:16px 2px 6px;color:var(--muted);font-size:11px;letter-spacing:.1em">收入分类</div>' +
         categoryBars(maps.income, totals.income, "income", "这一天还没有收入。");
     }).catch(function () {
+      if (request !== categoryRequest) return;
       var body = document.getElementById("boatCategoryBody");
       if (body) body.innerHTML = '<div class="boat-cat-empty">流水暂时读不出来，稍后再试。</div>';
     });
@@ -99,8 +104,8 @@
     panels.categories.style.display = key === "categories" ? "" : "none";
     if (lead) {
       lead.textContent = key === "categories"
-        ? "按分类回看当天的收入与支出。"
-        : "记一笔就够，收入和支出都在这条流水里。";
+        ? "看看钱花在哪里，也看看收入来源。"
+        : "收入与支出，一起记清楚。";
     }
     if (key === "categories") renderCategories();
   }

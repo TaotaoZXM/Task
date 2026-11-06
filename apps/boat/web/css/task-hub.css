@@ -12,7 +12,7 @@
   border: 1px solid var(--line);
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 5px 18px rgba(37, 42, 38, .06);
+  box-shadow: 0 5px 18px rgba(41, 41, 41, .06);
 }
 .boat-task-cell {
   position: relative;
@@ -35,10 +35,10 @@
   place-items: center;
   border-radius: 15px;
   color: #fff;
-  box-shadow: 0 5px 12px rgba(37, 42, 38, .16), inset 0 1px 0 rgba(255, 255, 255, .28);
+  box-shadow: 0 5px 12px rgba(41, 41, 41, .16), inset 0 1px 0 rgba(255, 255, 255, .28);
   transition: transform .16s ease, box-shadow .16s ease;
 }
-.boat-task-cell:hover .boat-task-ico { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(37, 42, 38, .2); }
+.boat-task-cell:hover .boat-task-ico { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(41, 41, 41, .2); }
 .boat-task-cell:active .boat-task-ico { transform: scale(.94); }
 .boat-task-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 14px; }
 .boat-task-ico svg {
@@ -50,16 +50,16 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.boat-task-ico.tone-green  { background: linear-gradient(145deg, #5aa48d 0%, #367769 100%); }
-.boat-task-ico.tone-blue   { background: linear-gradient(145deg, #5899ff 0%, #2f6df0 100%); }
-.boat-task-ico.tone-amber  { background: linear-gradient(145deg, #d8ab6d 0%, #a9763f 100%); }
-.boat-task-ico.tone-violet { background: linear-gradient(145deg, #b493dd 0%, #8258b8 100%); }
-.boat-task-label { color: #353c37; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.boat-task-ico.tone-green  { background: linear-gradient(145deg, #939393 0%, #686868 100%); }
+.boat-task-ico.tone-blue   { background: linear-gradient(145deg, #939393 0%, #696969 100%); }
+.boat-task-ico.tone-amber  { background: linear-gradient(145deg, #b0b0b0 0%, #7d7d7d 100%); }
+.boat-task-ico.tone-violet { background: linear-gradient(145deg, #9f9f9f 0%, #686868 100%); }
+.boat-task-label { color: #3a3a3a; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .boat-task-cell.active .boat-task-ico {
   box-shadow:
     0 0 0 2px #fff,
     0 0 0 4px var(--accent),
-    0 5px 12px rgba(37, 42, 38, .16);
+    0 5px 12px rgba(41, 41, 41, .16);
 }
 .boat-task-cell.active .boat-task-label { color: var(--accent); font-weight: 700; }
 .boat-task-count {
@@ -70,7 +70,7 @@
   height: 17px;
   padding: 0 4px;
   border-radius: 9px;
-  background: #f5433b;
+  background: #686868;
   box-shadow: 0 0 0 2px #fff;
   color: #fff;
   font-size: 9px;

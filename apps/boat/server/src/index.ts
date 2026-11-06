@@ -10,6 +10,7 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
+import { createVoiceService } from "./voice/routes.js";
 import { createAccountRouter } from "./account/routes.js";
 import { ensureAdminUser } from "./auth/admin.js";
 import { assertDirectMailEnv } from "./auth/mail.js";
@@ -88,6 +89,8 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
     next();
   });
   app.use("/v1", v1Cors);
+  const voice = createVoiceService(deps);
+  app.use(voice.publicRouter);
 
   app.get("/api/health", async (_req, res) => {
     try {
@@ -111,6 +114,8 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   app.use("/api", requireUser(db));
   app.use("/v1", requireUser(db));
 
+  app.use("/api/voice", voice.router);
+  app.use("/v1/voice", voice.router);
   app.use("/api", createStateRouter(deps));
   app.use("/api", createProfileRouter(deps));
 
@@ -171,6 +176,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   }
 
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if ((error as { type?: string })?.type === "entity.too.large") return res.status(413).json({ error: "payload_too_large", message: _req.is("audio/wav") ? "录音过长，请控制在60秒以内" : "请求数据过大，请缩短内容" });
     if ((error as { type?: string })?.type === "entity.parse.failed") {
       return res.status(400).json({ error: "invalid_json", message: "请求格式不正确" });
     }

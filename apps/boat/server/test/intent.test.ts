@@ -87,6 +87,7 @@ describe("PRD W1-W6 Wellness recording rules", () => {
   });
 
   it("W5: sleep only stores times / duration", () => {
+    assert.deepEqual(detectIntents("23:10睡07:10醒"), ["wellness"]);
     const parsed = parseLog("23:10睡07:10醒");
     assert.equal(parsed.kind, "sleep");
     if (parsed.kind === "sleep") {

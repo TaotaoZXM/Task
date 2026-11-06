@@ -1,60 +1,93 @@
 # C03 BOAT
 
-这个仓库只有一个应用：[`apps/boat/`](apps/boat/README.md)。
+BOAT 是面向拖延、启动困难和生活节奏管理的 AI 生活搭子，也是桌面陪伴机器人项目的应用端。通过对话记录任务、饮食、运动、喝水、睡眠和收支，用 Done List、战报与日记帮助用户看见“做到了什么”。产品包含应用与硬件小方屏；当前仓库交付 Web/PWA 应用和设备侧共用后端，小方屏实机尚未在本轮验证。
 
-BOAT 是一个**独立应用**：它把「轻舟」的任务／记账／生活秩序、Wellness 健康记录等能力重新实现了一遍，运行在同一个 **Express + TypeScript + PostgreSQL** 进程和同一份前端页面里。实现依据为《C03 BOAT 代码优化方案 v4》，产品依据为《A10 PRD v1.0（已确认）》。
+## 产品依据与文档更新
 
-> **qingzhou 与 BOAT 是两个独立应用。** qingzhou 有自己的代码、部署（`/opt/qingzhou`、MySQL、`127.0.0.1:3000`）与线上服务；BOAT 有自己的目录 `/opt/boat`、用户 `boat`、PostgreSQL 库 `boat`、端口 `3100`、`boat.service`、会话 Cookie（`boat_session`）和 PWA 缓存桶（`boat-*`）。两者只共用 `www.myqingzhou.com` 一个主机名与证书：BOAT 挂在 **`/boat/`** 下，qingzhou 继续占用 `/taskmanager/` 与 `/api/`。本仓库的任何操作都不影响 qingzhou 的运行。
+当前需求基线为 **《A10 PRD v1.2（已确认）》**，确认日期为 **2026-11-05**。PRD 本机位置：[A10 PRD v1.2（已确认）](</Users/xiaoming/Library/Mobile Documents/iCloud~md~obsidian/Documents/06.C组团队/02.项目/C03 BOAT/3.产品方案（A03 A07 A09 A10 A11）/A10 PRD v1.2（已确认）.md>)（Obsidian 外部文件，不随仓库分发）。
 
-## 目录结构
+PRD 定义需求和验收标准；README 记录代码现状、运行方法和已知差距，不能以文档描述替代功能验收。后续生成新 PRD 时，以最新已确认版本为需求依据，并在同步 README 时更新版本、确认日期、来源和实现差距；待确认稿单独标注，不提前宣称实现完成。
 
-```
+## 产品结构
+
+三层结构：全局壳 → 模块屏 → 模块内子页，无模块首页中转。冷启动进入 AI 对话，顶部账户菜单承载“我的”和退出登录；底部为独立 AI 圆形入口与五栏导航。
+
+| 入口 | 内容 / 子页 | PRD 规定的默认落点 |
+| --- | --- | --- |
+| AI | 问候与轻启动、消息流、文字输入 | 对话 |
+| Task | To-do、Done、灵感、正反馈；专注倒计时挂靠任务 | To-do |
+| Wellness | 运动、饮食、睡眠、喝水 | 运动 |
+| Expense | 收支记录、收支分类 | 收支记录 |
+| Routine | 用户自建清单、有序步骤、按日完成态 | 清单 |
+| Today | Cal 月历回看 → 今日战报 → 日记 | 当月与今天 |
+
+健康模块只做记录与估算，不做专业咨询；语音已接入 Fun-ASR（需服务端配置），支持普通话、英语和粤语转写后自动显示并录入 AI 对话；生理 / 可穿戴接口仅留空 stub，不进入推荐。当前验证范围与剩余事项见 [应用 README](apps/boat/README.md#已知差距与待验证事项)。
+
+## 仓库与技术结构
+
+仓库只有一个运行时应用 `apps/boat`：原生 HTML/CSS/JavaScript 前端（无构建步骤），Express + TypeScript 后端，PostgreSQL 数据库。`legacy/` 仅供历史对照，不参与构建、启动、测试或部署。
+
+```bash +code
 C03-BOAT/
-  README.md                 本文件
-  docs/MERGE.md             历史收录记录
-  docs/ROADMAP.md           按 PRD 排的开发计划
-  docs/UI-INVENTORY.md      界面清单与截图索引
-  apps/
-    boat/                   ← 唯一应用
-      server/               运行时后端（src/ scripts/ test/）
-      web/                  运行时前端（无构建：index.html + js/ + css/）
-      deploy/               BOAT 部署配置（systemd / Nginx 片段 / 环境变量模板）
-      legacy/               历史代码快照，非运行时（见下）
-      package.json / tsconfig.json / README.md
+  README.md                     项目入口与需求基线
+  apps/boat/
+    README.md                   实现现状、运行、配置、验证与差距
+    server/src/                 后端、数据库迁移、业务路由
+    server/scripts/             演示、夜间摘要、可选数据导入
+    server/test/                当前应用测试
+    web/                        页面、JS、CSS、PWA 资源
+    deploy/                     systemd、Nginx、环境变量示例
+    legacy/                     qingzhou / fitness-helper 历史快照
+  docs/
+    IMPLEMENTATION-HISTORY.md   从旧 README 移出的历史决策
+    MERGE.md                    合仓来源记录
+    ROADMAP.md                  历史开发路线图（仍引用 PRD v1.0）
+    UI-INVENTORY.md              历史截图索引（含已被替代的界面说明）
 ```
 
-方案 §5 目标架构的运行时目录 `server/`、`web/` 严格保持原样；`deploy/` 为部署配置；`legacy/` 是额外的一层归档，**不参与构建、启动、测试、PWA 与部署**。
+`ROADMAP.md` 和 `UI-INVENTORY.md` 尚未按 v1.2 全面重核，本轮保留为历史参考，不作为当前验收完成证明。
 
-## 快速开始
+## 本地启动与验证
 
-需要 Node ≥ 22 与一个 PostgreSQL 实例。
+需要 **Node.js ≥ 22**。先进入应用目录安装依赖；演示使用进程内假数据，不需要 PostgreSQL，重启后恢复种子数据。
 
-```bash
+```bash +code
 cd apps/boat
 npm ci
-npm run migrate          # 默认只到 001_init.sql
-npm start                # http://127.0.0.1:3100/（本地默认无前缀）
+npm run demo
+```
+
+打开 [本地演示](http://127.0.0.1:8877/demo) 可自动登录演示账号；演示环境不用于生产数据。验证子路径时另行使用 `BASE_PATH=/boat PORT=8878 npm run demo`，打开 [子路径演示](http://127.0.0.1:8878/boat/demo)。
+
+真实数据库运行需先配置 `.env`，再执行迁移与启动，详见 [应用 README](apps/boat/README.md#真实数据库运行)。迁移按数字版本选择，默认 `MIGRATE_MAX=001` 会执行基础表及收入 / Routine 步骤兼容迁移，记忆层仍需显式启用 002。
+
+```bash +code
 npm run typecheck
-npm test                 # 87 项，用假数据层，不需要真实数据库
+npm test
 ```
 
-线上地址是 `https://www.myqingzhou.com/boat/`，由 `BASE_PATH=/boat` 控制。想在本机验证子路径行为：
+2026-11-06 本地复核：TypeScript 检查通过，测试 **111/111 通过**。测试使用假数据层及源码断言，不代表真实数据库、模型、线上或小方屏已验收。
 
-```bash
-BASE_PATH=/boat PORT=8878 npm run demo   # http://127.0.0.1:8878/boat/demo
-```
+## 界面风格
 
-环境变量见 [`apps/boat/deploy/.env.example`](apps/boat/deploy/.env.example)，独立部署步骤见 [`apps/boat/deploy/README.md`](apps/boat/deploy/README.md)。
+默认采用白、灰、黑的浅色界面，参考 Codex 的克制布局：白色页面、浅灰选中态、细边界和轻阴影。大面积卡片及宽按钮保持白色 / 浅灰底，仅发送等小按钮允许深色填充；不再使用深绿色或彩色渐变。统一视觉层位于 `web/css/monochrome.css`，覆盖六个模块、登录 / 引导、录音和专注弹层；PWA 图标与启动配色同步为灰阶。
 
-## 归档快照
+## 语音录入
 
-[`apps/boat/legacy/`](apps/boat/legacy/README.md) 是历史代码快照，内容**一行未改**，用于行为对照与回归参考：
+语音入口统一为长按左下 AI 小人儿：轻点进入对话，长按说话、松开发送。各模块及输入栏不再显示独立语音按钮。语音流程为录音 → Fun-ASR 转写 → AI 对话自动显示原文并发送 → DeepSeek 多语言理解 → 统一记录。打字和语音共用对话入口，聊天历史保留用户原文及一条汇总回复。覆盖任务新建 / 完成、健康四类与收入支出；同句可含多项记录。录音最长 60 秒，不长期保存。
 
-| 归档 | 原路径 | 说明 |
-|---|---|---|
-| `legacy/qingzhou/` | `apps/qingzhou/` | 轻舟壳（Express + MySQL）。qingzhou 仍是独立应用，有自己的仓库与部署，不以此快照运行 |
-| `legacy/fitness-helper/` | `apps/fitness-helper/` | 原 Wellness（Fastify + Vite + SQLite），未上线 |
+开通后配置 `DASHSCOPE_API_KEY`、现有 `DEEPSEEK_API_KEY`、公网 `APP_PUBLIC_URL`，并运行基础迁移。完整操作、接口、费用及验证范围见 [语音配置手册](apps/boat/deploy/VOICE.md)。真实普通话 / 英语 / 粤语效果仍需开通后真人录音验收。
 
-**归档不是 BOAT 的回滚基线**：BOAT 的回滚是回到上一版 BOAT 代码。按方案 §11.7，fitness-helper 的部署文件保留一个版本周期后删除；BOAT 上线稳定后可整体删除 `legacy/`。归档内文档写的旧路径属历史快照，以本文件为准。
+## 部署与 qingzhou 隔离
 
-来源、提交与打包方式记在 [`docs/MERGE.md`](docs/MERGE.md)。
+配置的线上入口为 [BOAT](https://www.myqingzhou.com/boat/)。BOAT 与独立运行的 qingzhou 共用主机名和证书，各自使用独立进程、数据库、密钥、会话与缓存。
+
+| 资源 | BOAT | qingzhou |
+| --- | --- | --- |
+| 运行目录 / 服务 | `/opt/boat` / `boat.service` | `/opt/qingzhou` / `qingzhou.service` |
+| 数据库 | PostgreSQL `boat` | MySQL `qingzhou` |
+| 监听端口 | `127.0.0.1:3100` | `127.0.0.1:3000` |
+| URL 前缀 | `/boat/` | `/taskmanager/`、`/api/` |
+| 会话 / PWA 缓存 | `boat_session`（Path=`/boat`）/ `boat-*` | qingzhou 自有 |
+
+生产必须设置 `BASE_PATH=/boat`、`SERVE_STATIC=1`，由 Node 注入页面前缀，Nginx 全量反代 `/boat/`，不单独签发同域名证书。操作步骤见 [部署手册](apps/boat/deploy/README.md)；本轮没有访问或修改线上环境。

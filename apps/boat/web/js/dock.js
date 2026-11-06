@@ -9,24 +9,24 @@
   var AI_FACE = [
     '<svg class="boat-dock-ai-face" viewBox="0 0 72 72" aria-hidden="true">',
     '<defs>',
-    '<linearGradient id="boatDockHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3a58"/><stop offset="1" stop-color="#1e2440"/></linearGradient>',
-    '<linearGradient id="boatDockShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db8ff"/><stop offset="1" stop-color="#3f7ff0"/></linearGradient>',
+    '<linearGradient id="boatDockHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#252525"/></linearGradient>',
+    '<linearGradient id="boatDockShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b1b1b1"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>',
     '</defs>',
     '<path d="M10 72c1-13 10-19 26-19s25 6 26 19z" fill="url(#boatDockShirt)"/>',
-    '<path d="M28 54c2 5 5 7 8 7s6-2 8-7" fill="#ffd9c2"/>',
+    '<path d="M28 54c2 5 5 7 8 7s6-2 8-7" fill="#dfdfdf"/>',
     '<path d="M17 34c0-14 8-23 19-23s19 9 19 23c0 12-2 19-6 24H23c-4-5-6-12-6-24z" fill="url(#boatDockHair)"/>',
-    '<ellipse cx="36" cy="34" rx="15.5" ry="17" fill="#ffe0cc"/>',
+    '<ellipse cx="36" cy="34" rx="15.5" ry="17" fill="#e5e5e5"/>',
     '<path d="M20.5 30c1-13 8-19 15.5-19s14.5 6 15.5 19c-3-4-6-6-8-6-3 4-9 6-15 6-3 0-5 1-8 0z" fill="url(#boatDockHair)"/>',
-    '<path d="M20.5 27c-2 8-1 17 1 23-5-3-7-11-6-18z" fill="#252a48"/>',
-    '<path d="M51.5 27c2 8 1 17-1 23 5-3 7-11 6-18z" fill="#252a48"/>',
-    '<ellipse cx="30" cy="35" rx="1.9" ry="2.5" fill="#2b2b46"/>',
-    '<ellipse cx="42" cy="35" rx="1.9" ry="2.5" fill="#2b2b46"/>',
+    '<path d="M20.5 27c-2 8-1 17 1 23-5-3-7-11-6-18z" fill="#2b2b2b"/>',
+    '<path d="M51.5 27c2 8 1 17-1 23 5-3 7-11 6-18z" fill="#2b2b2b"/>',
+    '<ellipse cx="30" cy="35" rx="1.9" ry="2.5" fill="#2d2d2d"/>',
+    '<ellipse cx="42" cy="35" rx="1.9" ry="2.5" fill="#2d2d2d"/>',
     '<circle cx="30.6" cy="34.2" r=".7" fill="#fff"/>',
     '<circle cx="42.6" cy="34.2" r=".7" fill="#fff"/>',
-    '<ellipse cx="25.5" cy="40" rx="3" ry="1.6" fill="#ff9fa8" opacity=".55"/>',
-    '<ellipse cx="46.5" cy="40" rx="3" ry="1.6" fill="#ff9fa8" opacity=".55"/>',
-    '<path d="M32.5 42.5c1.6 1.8 5.4 1.8 7 0" stroke="#c96a68" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
-    '<path d="M27 53l9 8 9-8" stroke="#e8f1ff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    '<ellipse cx="25.5" cy="40" rx="3" ry="1.6" fill="#b4b4b4" opacity=".55"/>',
+    '<ellipse cx="46.5" cy="40" rx="3" ry="1.6" fill="#b4b4b4" opacity=".55"/>',
+    '<path d="M32.5 42.5c1.6 1.8 5.4 1.8 7 0" stroke="#7e7e7e" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+    '<path d="M27 53l9 8 9-8" stroke="#f0f0f0" stroke-width="2" fill="none" stroke-linecap="round"/>',
     '</svg>'
   ].join("");
 
@@ -106,10 +106,17 @@
       item.addEventListener("click", function () {
         var slot = SLOTS.filter(function (s) { return s.key === item.dataset.dock; })[0];
         if (!slot) return;
-        // Task opens the four-cell grid home instead of jumping straight to To-do.
+        // Each dock entry resets its module to the PRD default sub-page.
         if (slot.key === "task" && B.taskHub && typeof B.taskHub.open === "function") {
           B.taskHub.open();
           return;
+        }
+        if (slot.key === "wellness" && B.wellness) B.wellness.enter();
+        if (slot.key === "expense" && B.expenseSubs) B.expenseSubs.activate("ledger");
+        if (slot.key === "today") {
+          // Calendar dates are owned by the existing inline application.
+          calViewDate = new Date();
+          calSelectedDate = new Date();
         }
         go(slot.screen);
         if (slot.key === "task" && typeof window.showTodoTab === "function") window.showTodoTab("tasks");

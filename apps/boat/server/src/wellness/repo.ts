@@ -518,7 +518,7 @@ export async function saveMessage(db: Db, userId: string, role: string, content:
   const id = randomUUID();
   await db.query(
     `INSERT INTO chat_messages (id, user_id, role, content, day, meta, created_at)
-     VALUES ($1,$2,$3,$4,$5,$6::jsonb,now())`,
+     VALUES ($1,$2,$3,$4,$5,$6::jsonb,clock_timestamp())`,
     [id, userId, role, content, day, json(meta)],
   );
   return id;

@@ -1,6 +1,5 @@
 /* WP2.1 / F-S3: keep the existing 轻启动 block, add a message stream + fixed
-   input below it. VOICE/microphone is intentionally absent (PRD: hidden until
-   implemented). No usage / quota / RMB text anywhere in this file. */
+   input below it. Voice capture is provided by the shared voice.js module. No usage / quota / RMB text anywhere in this file. */
 (function () {
   "use strict";
   const B = (window.BOAT = window.BOAT || {});
@@ -16,7 +15,9 @@
 
   let list = null;
   let input = null;
-  let busy = false;
+  let pendingCount = 0;
+  let historyRequest = 0;
+  let sendQueue = Promise.resolve();
 
   function cardText(card) {
     const type = card && card.type;
@@ -24,7 +25,7 @@
     if (type === "water") return "喝水 · " + escape(card.water_ml) + " ml";
     if (type === "sleep") return "睡眠 · " + escape(card.minutes == null ? "已记录" : card.minutes + " 分钟");
     if (type === "exercise") return "运动 · " + escape(card.text || "") + " · " + escape(card.kcal) + " kcal" + (card.estimated ? " · 估算" : "");
-    if (type === "expense") return "开销 · " + escape(card.text || "");
+    if (type === "expense") return "收支 · " + escape(card.text || "");
     if (type === "tasks") return "可以先从这些里挑一件：" + escape(card.text || "");
     if (type === "focus") return "专注 · " + escape(card.text || "");
     if (type === "routine") return "Routine · " + escape(card.text || "");
@@ -59,14 +60,18 @@
     }
     list.appendChild(row);
     list.scrollTop = list.scrollHeight;
+    return row;
   }
 
   async function loadHistory() {
+    const request = ++historyRequest;
     try {
       const data = await api("/api/messages");
+      if (request !== historyRequest || pendingCount || !list) return;
+      list.replaceChildren();
       (data.messages || []).forEach(function (message) {
         const cards = message.meta && message.meta.cards ? message.meta.cards : [];
-        appendMessage(message.role, message.content, cards);
+        appendMessage(message.role, message.content, cards, message.role === "user" && message.meta?.source === "voice" ? "语音转写" : undefined);
       });
     } catch (error) {
       if (error.status === 401) return;
@@ -85,25 +90,47 @@
     } catch (error) { /* reminder is optional */ }
   }
 
+  function sendText(value, source) {
+    const text = String(value || "").trim();
+    if (!text) return Promise.resolve(false);
+    if (typeof window.requireAccount === "function" && !window.requireAccount()) return Promise.resolve(false);
+    const payload = { text, source: source === "voice" ? "voice" : "web", requestId: crypto.randomUUID() };
+    historyRequest++;
+    const row = appendMessage("user", text, []);
+    const status = document.createElement("small"); status.textContent = (payload.source === "voice" ? "语音转写 · " : "") + "等待发送…"; row?.appendChild(status);
+    const deliver = async () => {
+      status.textContent = "正在记录…";
+      try {
+        const result = await api("/api/chat", { method: "POST", body: JSON.stringify(payload) });
+        status.textContent = payload.source === "voice" ? "语音转写" : "";
+        appendMessage("assistant", result.reply || "记下了。", result.cards || []);
+        emit("boat-record", result);
+        if (typeof window.loadCloudAppState === "function") await window.loadCloudAppState().catch(() => {});
+        return true;
+      } catch (error) {
+        if (error.code === "onboarding_required" || error.code === "cloud_consent_required") emit("onboarding-required");
+        status.textContent = error.message || "这句话没记上，请重试。";
+        const retry = document.createElement("button"); retry.type = "button"; retry.textContent = "重试发送";
+        retry.onclick = () => { retry.remove(); enqueue(); };
+        row?.appendChild(retry);
+        return false;
+      }
+    };
+    const enqueue = () => {
+      pendingCount++;
+      const result = sendQueue.then(deliver, deliver).finally(() => { pendingCount--; });
+      sendQueue = result.catch(() => {});
+      return result;
+    };
+    return enqueue();
+  }
+
   async function send() {
-    if (busy || !input) return;
-    const text = input.value.trim();
-    if (!text) return;
+    if (!input || !input.value.trim()) return;
     if (typeof window.requireAccount === "function" && !window.requireAccount()) return;
-    busy = true;
-    input.value = "";
-    appendMessage("user", text, []);
-    try {
-      const result = await api("/api/chat", { method: "POST", body: JSON.stringify({ text: text }) });
-      appendMessage("assistant", result.reply || "记下了。", result.cards || []);
-      emit("boat-record", result);
-    } catch (error) {
-      if (error.code === "onboarding_required" || error.code === "cloud_consent_required") emit("onboarding-required");
-      appendMessage("assistant", error.message || "这句话没记上，稍后再试一次。", []);
-    } finally {
-      busy = false;
-      input.focus();
-    }
+    const text = input.value; input.value = "";
+    await sendText(text, "web");
+    input.focus();
   }
 
   function init() {
@@ -119,9 +146,8 @@
     input = document.getElementById("boatChatInput");
     const form = document.getElementById("boatChatForm");
     form.addEventListener("submit", function (event) { event.preventDefault(); send(); });
-    input.addEventListener("focus", function () {
-      if (typeof window.requireAccount === "function") window.requireAccount();
-    });
+    // Typing/focus alone must not reopen a dismissed login dialog.
+    // Authentication is requested only on an explicit send or protected action.
     loadHistory().then(maybeRemind);
     if (B.event) {
       B.event.addEventListener("onboarded", loadHistory);
@@ -130,7 +156,7 @@
     }
   }
 
-  B.chat = { init: init, send: send, appendMessage: appendMessage, cardText: cardText };
+  B.chat = { init: init, send: send, sendText: sendText, loadHistory: loadHistory, appendMessage: appendMessage, cardText: cardText };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

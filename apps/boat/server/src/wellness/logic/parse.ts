@@ -396,5 +396,5 @@ export function looksLikeLog(raw: string) {
   if (/[?？]/.test(raw)) return false;
   if (/怎么|为什么|要不要|能不能|出处|依据|有用吗|是不是|可不可以/.test(text)) return false;
   if (/吗$/.test(text)) return false;
-  return /吃了|喝了|睡了|睡眠|醒了|起床|跑步|慢跑|散步|力量|骑行|瑜伽|攀岩|抱石|分钟|小时|碗|杯|克|毫升/.test(text);
+  return /吃了|喝了|睡了|睡眠|醒了|起床|跑步|慢跑|散步|力量|骑行|瑜伽|攀岩|抱石|分钟|小时|碗|杯|克|毫升|\d{1,2}[:：]\d{2}睡\d{1,2}[:：]\d{2}醒/.test(text);
 }

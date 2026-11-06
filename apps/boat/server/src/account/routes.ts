@@ -17,6 +17,7 @@ import type { AppDeps } from "../types.js";
  * can iterate them and catch a future table that forgets ON DELETE CASCADE.
  */
 export const PRIVACY_CHECKS: Array<{ table: string; sql: string }> = [
+  { table: "voice_requests", sql: "SELECT COUNT(*)::int AS n FROM voice_requests WHERE user_id = $1" },
   { table: "users", sql: "SELECT COUNT(*)::int AS n FROM users WHERE id = $1" },
   { table: "password_reset_tokens", sql: "SELECT COUNT(*)::int AS n FROM password_reset_tokens WHERE user_id = $1" },
   { table: "email_verification_tokens", sql: "SELECT COUNT(*)::int AS n FROM email_verification_tokens WHERE user_id = $1" },
@@ -44,20 +45,21 @@ export async function buildExport(db: AppDeps["db"], userId: string) {
     [userId],
   );
   const query = async (sql: string) => db.rows<Record<string, unknown>>(sql, [userId]);
-  const [profile, state, wellness, messages, expenses, routines, checks, focus, reports, personal, facts, lifeEvents] =
+  const [profile, state, wellness, messages, expenses, routines, checks, focus, reports, personal, facts, lifeEvents, voiceRequests] =
     await Promise.all([
       query("SELECT * FROM user_profile WHERE user_id = $1"),
       query("SELECT state, updated_at FROM user_app_state WHERE user_id = $1"),
       query("SELECT * FROM wellness_entries WHERE user_id = $1 ORDER BY occurred_at"),
       query("SELECT id, role, content, day, meta, created_at FROM chat_messages WHERE user_id = $1 ORDER BY created_at"),
       query("SELECT id, amount_cents, kind, note, category, spent_at, day, source FROM expenses WHERE user_id = $1 ORDER BY spent_at"),
-      query("SELECT id, title, sort_order, created_at FROM routines WHERE user_id = $1 ORDER BY sort_order"),
+      query("SELECT id, title, steps, sort_order, created_at FROM routines WHERE user_id = $1 ORDER BY sort_order"),
       query("SELECT c.routine_id, c.day, c.checked_at FROM routine_checks c JOIN routines r ON r.id = c.routine_id WHERE r.user_id = $1"),
       query("SELECT id, task_ref, planned_sec, started_at, ended_at, status, elapsed_sec, source FROM focus_sessions WHERE user_id = $1"),
       query("SELECT day, stats, narrative, diary, created_at FROM daily_reports WHERE user_id = $1"),
       query("SELECT name, alias, correction_factor, typical_portion_g, confirmations FROM personal_foods WHERE user_id = $1"),
       isMemoryEnabled() ? query("SELECT category, statement, confidence, status, first_seen, last_confirmed FROM profile_facts WHERE user_id = $1") : Promise.resolve([]),
       isMemoryEnabled() ? query("SELECT type, day, payload, is_sensitive FROM life_events WHERE user_id = $1") : Promise.resolve([]),
+      query("SELECT request_id, result, created_at FROM voice_requests WHERE user_id = $1 ORDER BY created_at"),
     ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -78,6 +80,7 @@ export async function buildExport(db: AppDeps["db"], userId: string) {
     personalFoods: personal,
     profileFacts: facts,
     lifeEvents,
+    voiceRequests,
   };
 }
 

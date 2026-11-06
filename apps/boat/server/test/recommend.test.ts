@@ -97,7 +97,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "boat-v2"/);
+    assert.match(sw, /const CACHE = "boat-v10"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -308,9 +308,12 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     }
   });
 
-  it("VOICE stays hidden until implemented", () => {
-    assert.equal(/麦克风|SpeechRecognition|microphone/i.test(webIndex), false);
-    assert.equal(/麦克风|SpeechRecognition/i.test(readFileSync(join(root, "web", "js", "chat.js"), "utf8")), false);
+  it("VOICE uses the AI avatar hold gesture and shared chat delivery", () => {
+    assert.ok(webIndex.includes('<script defer src="./js/voice.js"></script>'));
+    const voice = readFileSync(join(root, "web", "js", "voice.js"), "utf8");
+    assert.match(voice, /B\.chat\.sendText/);
+    assert.match(voice, /pointerdown/);
+    assert.match(voice, /MediaRecorder/);
   });
 });
 

@@ -23,10 +23,17 @@ export async function migrate(db: Db, maxVersion = env.migrateMax) {
     applied_at timestamptz NOT NULL DEFAULT now()
   )`);
   const applied = new Set((await db.rows<{ version: string }>("SELECT version FROM schema_migrations")).map((r) => r.version));
+  // A cap selects a numbered release, including compatibility migrations in it.
+  // Accept both "001" and the legacy full name "001_init".
+  const cap = /^(\d+)(?:_[a-z0-9_]+)?$/i.exec(maxVersion);
+  if (!cap) throw new Error(`Invalid migration version: ${maxVersion}`);
+  const maxNumber = Number(cap[1]);
   let count = 0;
   for (const file of migrationFiles()) {
     const version = file.replace(/\.sql$/, "");
-    if (maxVersion && version > maxVersion) continue;
+    const number = /^(\d+)_/.exec(version);
+    if (!number) throw new Error(`Invalid migration filename: ${file}`);
+    if (Number(number[1]) > maxNumber) continue;
     if (applied.has(version)) continue;
     const sql = readFileSync(join(migrationsDir, file), "utf8");
     await db.tx(async (tx) => {

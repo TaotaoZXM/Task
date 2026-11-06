@@ -3,7 +3,7 @@
  * in one place so they can be unit-tested independently of the handlers.
  * The model is only asked for an intent enum — never for a number.
  */
-import { inferCategory } from "../ledger/routes.js";
+import { inferCategory, type ExpenseKind } from "../ledger/routes.js";
 import { looksLikeLog, normalizeText, parseLog } from "../wellness/logic/parse.js";
 import { isConsult, isMedical, isRemovedAudio } from "../wellness/logic/rules.js";
 
@@ -27,6 +27,8 @@ const EXECUTION_ORDER: Intent[] = [
 
 const EXPENSE_RE = /(?:花了|花掉|花|买了|买|付了|支付|消费|支出|开销|充值|记一笔|记账)\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)\s*(?:块钱|块|元|人民币|rmb|¥|￥)?/i;
 const EXPENSE_SYMBOL_RE = /[¥￥]\s*(\d+(?:\.\d{1,2})?)/;
+const INCOME_RE = /(?:工资|薪水|奖金|兼职|报销|理财收益|收入|到账|收款|收到)(?:[^\d，,。；;\n]{0,12})[¥￥]?\s*(\d+(?:\.\d{1,2})?)(?:\s*(?:元|块钱|块|人民币))?(?=$|[\s，,。；;！!])/;
+const SHORT_EXPENSE_RE = /(?:早餐|午饭|午餐|晚饭|晚餐|外卖|咖啡|奶茶|打车|地铁|公交|购物|停车)\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)(?:\s*(?:元|块钱|块))?(?=$|[\s，,。；;！!])/;
 const EXPENSE_BARE_RE = /\d+(?:\.\d{1,2})?\s*(?:块钱|块|元)(?!\s*(?:钱)?\s*(?:的|一斤|每))/;
 const LIGHTSTART_RE = /现在做什么|今天能做点什么|现在干点什么|做什么好|轻启动|推荐.{0,4}任务|给我推.{0,4}任务|今天先做|挑.{0,3}件/;
 const TASK_RE = /加(?:个|一个|条)?任务|新建任务|记(?:一个|下|条)?任务|添加任务|新任务|加个待办|加待办/;
@@ -47,7 +49,7 @@ export function detectIntents(text: string): Intent[] {
   if (parsed.kind !== "none" && (looksLikeLog(raw) || parsed.kind === "clarify")) {
     hit.add("wellness");
   }
-  if (EXPENSE_RE.test(t) || EXPENSE_SYMBOL_RE.test(t) || EXPENSE_BARE_RE.test(t)) hit.add("expense");
+  if (parseExpense(t) || EXPENSE_BARE_RE.test(t)) hit.add("expense");
   if (ROUTINE_RE.test(t)) hit.add("routine");
   if (FOCUS_RE.test(t)) hit.add("focus");
   if (REPORT_RE.test(t)) hit.add("report");
@@ -61,6 +63,7 @@ export function detectIntents(text: string): Intent[] {
 }
 
 export type ExpenseDraft = {
+  kind: ExpenseKind;
   amount: number;
   note: string;
   category: string | null;
@@ -68,18 +71,35 @@ export type ExpenseDraft = {
 };
 
 export function parseExpense(text: string): ExpenseDraft | null {
-  const matched = EXPENSE_RE.exec(text) || EXPENSE_SYMBOL_RE.exec(text);
+  // Restrict parsing to one clause so an earlier meal duration/weight is not
+  // mistaken for the amount in a later financial clause.
+  const clause = text.split(/[，,。;；!！\n]/).find((part) =>
+    INCOME_RE.test(part) || EXPENSE_RE.test(part) || EXPENSE_SYMBOL_RE.test(part) || SHORT_EXPENSE_RE.test(part));
+  if (!clause) return null;
+  const explicitExpense = EXPENSE_RE.exec(clause);
+  const income = explicitExpense ? null : INCOME_RE.exec(clause);
+  const matched = income || explicitExpense || EXPENSE_SYMBOL_RE.exec(clause) || SHORT_EXPENSE_RE.exec(clause);
   if (!matched) return null;
   const amount = Number(matched[1]);
   if (!Number.isFinite(amount) || amount <= 0) return null;
-  let note = text
-    .replace(matched[0], "")
+  const kind: ExpenseKind = income ? "income" : "expense";
+  // Keep the category cue (e.g. 工资 / 午饭) when the match includes the title.
+  const preserveTitle = Boolean(income || (!explicitExpense && !EXPENSE_SYMBOL_RE.test(clause)));
+  let note = clause
+    .replace(preserveTitle ? matched[1] : matched[0], "")
+    .replace(/\s*(?:元|块钱|块|人民币)\s*$/, "")
     .replace(/[，,。;；!！\n]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 40);
   note = note.replace(/^(今天|刚才|刚刚|我|帮我|请|顺便|还有|然后)\s*/g, "").trim();
-  return { amount, note, category: inferCategory(note) };
+  const category = kind === "income"
+    ? /工资|薪水|奖金/.test(clause) ? "工资"
+      : /兼职/.test(clause) ? "兼职"
+        : /报销/.test(clause) ? "报销"
+          : /理财/.test(clause) ? "理财" : null
+    : inferCategory(note);
+  return { kind, amount, note, category };
 }
 
 export function parseTaskTitle(text: string) {

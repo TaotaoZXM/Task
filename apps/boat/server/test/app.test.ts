@@ -113,7 +113,7 @@ describe("public endpoints", () => {
 describe("authentication boundaries (§10)", () => {
   for (const [method, path] of [
     ["GET", "/api/state"], ["GET", "/api/export"], ["GET", "/api/profile"],
-    ["POST", "/api/chat"], ["POST", "/v1/chat"], ["GET", "/api/wellness/day"],
+    ["POST", "/api/chat"], ["POST", "/v1/chat"], ["GET", "/api/wellness/day"], ["GET", "/api/voice/config"], ["POST", "/api/voice/records"], ["GET", "/v1/voice/config"],
   ] as const) {
     it(`${method} ${path} -> 401 when not logged in`, async () => {
       const { status } = await call(path, { method, body: method === "POST" ? "{}" : undefined });

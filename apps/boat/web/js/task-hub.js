@@ -99,6 +99,7 @@
     // would leak into whichever screen it was last mounted on (e.g. the chat
     // home, which the 正反馈 sub-page reuses).
     if (grid) grid.style.display = "none";
+    document.dispatchEvent(new Event("boat-task-view"));
     if (grid) {
       grid.querySelectorAll(".boat-task-cell").forEach(function (cell) { cell.classList.remove("active"); });
     }
@@ -127,6 +128,7 @@
     }
 
     mountGrid(sub.screen);
+    document.dispatchEvent(new Event("boat-task-view"));
     var cell = grid.querySelector('[data-hub="' + key + '"]');
     if (cell) cell.classList.add("active");
     refreshCounts();

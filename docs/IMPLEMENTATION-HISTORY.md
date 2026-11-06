@@ -1,0 +1,30 @@
+# BOAT 实现历史摘录
+
+归档日期：2026-11-05（Asia/Shanghai）。来源：本轮整理前的 `apps/boat/README.md` §8。
+
+以下保留历史决策和实现缘由，包含已被后续变更取代的导航、收入存储、缓存版本及部署描述；不能据此判断当前能力或执行部署。当前说明见 [应用 README](../apps/boat/README.md)，需求基线为《A10 PRD v1.2（已确认）》。原表中的“上方”等方位引用沿用旧稿，具体历史以前后条目及 Git 记录为准。
+
+## 历史决策与偏离记录
+
+| 偏离 | 理由 |
+|---|---|
+| 新 UI 全部由 JS 动态创建，`index.html` 只追加 4 个 `<link>` + 8 个 `<script defer>`；另更正健康模块 3 处遗留内容：两段「健康仍在 `apps/fitness-helper`／这里不写入健康数据」的占位文案，以及「健康」入口的跳转目标 | 方案 D1.6 要求「现有代码原位不动」。5 个旧测试用 `html.indexOf('function xxx')` 切片，追加容器虽不影响，但零侵入更安全；`recommend.test.ts` 断言新旧页面函数名列表完全一致。合仓后旧文案与事实矛盾；四卡在记录页（WP2.10），入口改为与 `recordsNav` 完全同款的 `showScreen('cal')`，`wellnessScreen` 结构按 Q10 保留不删 |
+| 底部导航改为「左侧 AI 圆形 + 右侧 5 栏胶囊」（Task / Wellness / Expense / Routine / Today） | 用户新需求（参考图），超出方案 §5 的 4 Tab 约定。仍按 D1.6 零侵入实现：新增 `web/css/dock.css` + `web/js/dock.js`，旧 `.bottom-nav` 保留在 DOM 仅用 CSS 隐藏，`navs` 对象与 `showScreen()` 不变，函数名列表断言仍通过。账号页（导出／删除）从 appbar 账户菜单进入；子页「返回模块」改为「返回对话」，`modulesScreen` 结构按 Q10 保留在 DOM。缓存名按 §11.5 每次前端改版递增 |
+| Task 栏目落地改为「宫格首页 + 4 个子页面」（To-do / Done / 灵感 / 正反馈） | 用户新需求（参考支付宝首页宫格）。新增 `web/css/task-hub.css` + `web/js/task-hub.js`：新建 `taskHubScreen` 并注册进 `screens` 映射，**不移动任何现有 DOM 节点**；4 格分别路由到既有 `todoScreen`（任务／灵感 Tab）、`doneScreen` 与 `startScreen` 的正反馈聚焦模式，子页顶部注入「‹ 任务」返回条。原有 Tab／入口按钮重定向到同一层级，离开 Task 时自动清理面包屑与聚焦态；宫格与旧 Tab 的数量由真实 DOM 同步。缓存名 bump 到 `qingzhou-v11` |
+| Wellness 删掉「健康四卡」标题行，四卡改为 运动／饮食／睡眠／喝水 的子页面入口；Expense 增加 收入／支出／收支分类 三个子页面 | 用户新需求。Wellness 改 `web/js/wellness.js`：四张卡按新顺序重排并成为可点击的 tab，点卡片后当日明细与「记一笔」表单按该分类过滤，不再有分组标题；样式在 `web/css/subpages.css`。Expense 新增 `web/js/expense-subpages.js`：顶部 3 个子页切换，支出沿用原 `#boatLedger` 不动，收入与收支分类为新面板。**收入目前只存浏览器本地**：A10 PRD 模块 03 只定义「开销」，`expenses` 表也无收入类型，界面已明确标注该限制；若要云端同步需另行扩展表结构、迁移与 API。缓存名 bump 到 `qingzhou-v12` |
+| ~~Expense 三个子页合并为两个：收支记录（收入在前 + 支出在后）、收支分类~~（已被下一条「单条收支流水」取代） | 用户后续需求。原「收入」「支出」两个子页合并为「收支记录」；收入当时仅存浏览器本地，随后按用户最新要求升级为云端流水（见上方「单条收支流水」条目） |
+| Routine 支持有序步骤：添加时录入 step1…stepN，勾选完成后分行展开 | 用户新需求，超出 PRD M05（原只有 title + 按日勾选）。`001_init.sql` 的 `routines` 表加 `steps jsonb`（001 尚未在任何真实库执行过，直接改初版 schema）；路由清洗步骤（≤10 步、每步 ≤60 字）并随 GET 返回；前端添加表单为「名称 + 动态步骤行（可加可删、自动重编号）」，已勾选的 Routine 在清单里按 step1、step2…… 分行展开。对话里建的 Routine 无步骤，不受影响 |
+| 对话页顶部简化：删「今天请开始吧／今天的正反馈」两块入口与副标题，问候语改为「现在状态如何，要不要先开始？」并兼任轻启动触发 | 用户新需求。`applyStartPanel` 对已删除元素的查找改为可选（无空引用）；轻启动（能量三档 → 推荐 3 件事）改为点问候语展开，`role="button"` + Enter/空格可触发，M01-F1 不丢功能；正反馈仍从 Task 宫格进入。缓存名 bump 到 `qingzhou-v14` |
+| 各模块默认落在第一个子页：Task 点进去直接显示 To-do（宫格常驻在子页标题下方，对齐参考图「宫格 + 内容」布局），删掉宫格下的「今天」统计框 | 用户新需求。`task-hub.js` 重构：独立宫格屏与 `screens.taskHub` 注册删除，宫格改为单个 DOM 节点随子页挂载（`mountGrid`），「‹ 任务」返回条被常驻宫格取代；正反馈聚焦模式排除对象改为 `.boat-task-grid`。Wellness（运动）与 Expense（收支记录）此前已默认第一子页，复验通过。缓存名 bump 到 `qingzhou-v15` |
+| 部署完全独立：`/opt/boat`、用户 `boat`、`boat.service`、`/etc/boat.env`、PostgreSQL 库 `boat`、端口 `3100`、BOAT 自己的会话 Cookie 与数据库；qingzhou 的目录/服务/数据库一律不动 | 用户明确要求「qingzhou 与 boat 完全独立、互不打扰」。方案 §11 的「切换/接管 qingzhou」前提不再成立：BOAT 是新应用，不是 qingzhou 的下一版。`deploy/` 下的 `boat.service`、`nginx-boat.conf`、`enable-https.sh`（`BOAT_DOMAIN` 参数化）与 `.env.example` 全部重写；JWT 密钥要求新生成而非沿用 qingzhou；从 qingzhou 导入历史数据降级为**可选的一次性只读迁移**（见 `deploy/README.md` §10） |
+| `002_memory.sql` 默认不执行（`MIGRATE_MAX=001`） | Q1 未验证 `ltree`；P1 不应因扩展不可用而启动失败。事件投影用 `detectMemoryTables()` 能力开关，未启用时静默跳过 |
+| `parse.ts` 增加「23:10睡07:10醒」时钟对解析 | 原实现只匹配「我睡了／我醒了」，PRD M02-F8 明确要求等价写法也能写入；这是唯一的逻辑增强，其余纯逻辑文件仅改 import |
+| `/api/state` 未加引导门禁 | 它是离线优先的同步通道，强制 403 会让旧客户端在引导前丢数据；门禁加在对话与 Wellness 记录接口（方案原文） |
+| 战报 `narrative` 模板优先、模型可选 | Q9 推荐「首次打开复盘时生成、不上定时」；无密钥时必须有温和空态文案，PRD 要求不报错 |
+| 「LOOKING BACK / Cal」回看区块从 Wellness（`calScreen`）移入新的 `todayScreen`，内容与原 qingzhou Cal 界面完全一致（月历 + 选中日记录），今日战报与日记跟在其后；Done 相关的标题/说明/列表留在 `doneScreen`，继续作为 Task 宫格「Done」子页 | 用户新需求（Today 只保留原 Cal 内容）。新建 `todayScreen` 并注册进 `screens` 映射，dock 的 Today 栏目指向它，`SCREEN_TO_SLOT` 中 `done` 改映射到 Task；`renderCal()` 按 id 查找、逻辑零改动，`showScreen` 进入 today 屏时触发。战报面板挂载目标从 `doneScreen` 改为 `todayScreen`。顺带加固 `syncActive`：Task 高亮覆盖只在可见屏确为 Task 子页复用屏（todo/done/start）时生效，避免绕过 dock 的 `showScreen` 调用让高亮卡在 Task。缓存名 bump 到 `qingzhou-v17` |
+| Expense 只保留一条「收支 · 按日流水」：收入与支出都记进同一条云端流水，删掉独立收入面板与本机存储；表单为 支出/收入切换 + 金额 + 分类可选 + 明细（替代原「买了什么」，置于分类可选右侧） | 用户新需求（收入升级为正式能力，超出 PRD M04 只定义开销的范围）。`001_init.sql` 的 `expenses` 表加 `kind text DEFAULT 'expense'`（001 尚未在任何真实库执行过，直接改初版 schema）；`ledger/routes.ts` 新增 `INCOME_CATEGORIES`／`normalizeKind`，POST 接受 `kind`，GET 返回 `expenseCategories`/`incomeCategories`/`totalYuan`（仅支出）/`incomeYuan`；战报的支出 `SUM` 加 `AND kind = 'expense'` 防止收入虚增开销；导出列含 `kind`。收入相关记录从此参与云端同步、分类汇总与导出。缓存名 bump 到 `qingzhou-v18` |
+| Task 宫格改为子页面的**第一个元素**（标题、说明、Tab 都在它下面），并在离开 Task 时隐藏 | 用户指出宫格位置不对：宫格必须在最上方，任何子页内容都不能在它之上。`mountGrid` 由「插到 `.work-head` 之后」改为 `screen.insertBefore(grid, screen.firstChild)`；`leave()` 补 `grid.style.display = "none"`，修掉「离开 Task 后宫格残留在对话页」的泄漏（正反馈子页复用 `startScreen` 时可见） |
+| 全局统一为浅色主题：Wellness 弃用纯黑 openGym 配色，改用 `--surface/--soft/--line/--accent` 令牌；分类汇总的硬编码灰色换成 `var(--muted)` | 用户要求「整体优化 UI，最主要统一风格」。版式语言保持（2×2 大数字卡、周条、切日工具条），只统一配色：白卡 + 深绿数字 + 浅绿选中态，与对话、Task、Expense、Routine、Today、我的完全一致；`opengym.css` 中 `#calScreen` 的暗色 `.cal-*` 规则此前已随 Cal 迁移删除 |
+| PWA 缓存桶名由 `qingzhou-vN` 改为 `boat-v2` | 该字符串是 Cache Storage 的桶名（用户不可见），合仓时从 `apps/qingzhou/web/sw.js` 原样带过来，属遗留命名；`activate` 只删 `boat-*` 桶，避免误删同 origin 下 qingzhou 的缓存。测试断言改为只校验 `const CACHE` 行 |
+| `handleWellnessChat` 不再自己写消息，由 `chat/router.ts` 统一持久化 | 同句多意图需要一条 user/assistant 消息对应合并后的回复，避免重复 |
+| 正式地址确定为 **https://www.myqingzhou.com/boat/**：BOAT 以子路径挂载，与 qingzhou 共用主机名与证书 | 用户给出实际域名。改动贯穿四层：① 服务端新增 `BASE_PATH`（`/boat`），`createApp` 用 `app.use(base, core)` 把整棵路由挂上去，core 内的路径仍从 `/` 起算，路由代码零改动；② `index.html` 由服务端**逐请求注入** `<base href="/boat/">` 与 `window.BT_BASE`（Nginx 直接读盘会返回没有 base 的裸壳，所以生产必须 `SERVE_STATIC=1` 全量反代）；③ 前端 6 个 `api()` 副本统一走 `btUrl()` 拼前缀，`sw.js` 的 API 旁路判断改用自身 scope 推导的 `BASE`；④ 邮件验证/重置链接、认证页跳转、`appHomeUrl` 全部带前缀。同时修掉两处同域冲突：Cookie 由 `qingzhou_session` 改名 `boat_session` 且 `Path=/boat`（原名同 Path 会让两应用互相顶掉登录），`activate` 只清 `boat-*` 缓存桶（Cache Storage 按 origin 共享）。Nginx 由独立 server block 改为 `snippets/boat.conf` 片段，`enable-https.sh` 替换为 `install-nginx.sh`（不再重复签发同域名证书）。新增 `base-path.test.ts` 12 项，缓存名 bump 到 `boat-v2` |

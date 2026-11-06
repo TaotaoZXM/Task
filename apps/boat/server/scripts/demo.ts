@@ -3,7 +3,7 @@
  * Purpose: browse/verify the P0 UI with real endpoints and seeded data.
  * NOT for production — data lives in this process only and resets on restart.
  *
- *   npm run demo          (login: demo@boat.local / demo123456, port 8877)
+ *   npm run demo          (login: admin / 12345678, port 8877)
  */
 // Type-only import is erased at runtime, so it does NOT trigger env.ts early.
 import type { SqlParam } from "../src/db/pool.js";
@@ -15,6 +15,7 @@ process.env.SERVE_STATIC = process.env.SERVE_STATIC || "1";
 process.env.HOST = process.env.HOST || "127.0.0.1";
 process.env.PORT = process.env.PORT || "8877";
 process.env.NODE_ENV = "demo";
+process.env.ADMIN_USERNAME = "admin";
 // No DEEPSEEK_API_KEY on purpose: intent rules and template replies still work.
 
 const bcrypt = (await import("bcryptjs")).default;
@@ -23,18 +24,18 @@ const { createFakeDb } = await import("../src/db/pool.js");
 const { todayShanghai } = await import("../src/wellness/logic/time.js");
 const { SESSION_COOKIE } = await import("../src/auth/session.js");
 
-const DEMO_EMAIL = "demo@boat.local";
+const DEMO_EMAIL = "admin";
 const DAY = todayShanghai();
 const at = (hhmm: string) => `${DAY}T${hhmm}:00.000Z`;
 
 const userRow: Record<string, unknown> = {
   id: "d1mo0000-0000-4000-8000-00000000d1mo".replace(/o/g, "e"),
   email: DEMO_EMAIL,
-  username: "演示用户",
+  username: "admin",
   email_verified_at: at("08:00"),
-  password_hash: bcrypt.hashSync("demo123456", 10),
+  password_hash: bcrypt.hashSync("12345678", 10),
   token_version: 0,
-  role: "user",
+  role: "admin",
 };
 
 const profileRow: Record<string, unknown> = {
@@ -110,6 +111,7 @@ const messages: Array<Record<string, unknown>> = [
   { id: "m2", role: "user", content: "我醒了", day: DAY, created_at: at("08:02"), meta: { source: "demo" } },
 ];
 let reportRow: { stats: unknown; narrative: string | null; diary: string | null } | null = null;
+const voiceReceipts = new Map<string, Record<string, unknown>>();
 let currentFocus: Record<string, unknown> | null = null;
 
 /** Build a row from `INSERT INTO t (a,b,c) VALUES (...)` + positional params. */
@@ -141,8 +143,20 @@ async function demoSql(sql: string, params: SqlParam[]): Promise<{ rows: Record<
   const many = (rows: Record<string, unknown>[]) => ({ rows, rowCount: rows.length });
 
   if (/^SELECT 1/.test(sql)) return many([]);
+  if (/SELECT .*FROM voice_requests/.test(sql)) return one(voiceReceipts.get(String(params[1])) || null);
+  if (/INSERT INTO voice_requests/.test(sql)) {
+    const key = String(params[1]);
+    if (voiceReceipts.has(key)) return many([]);
+    voiceReceipts.set(key, { input_hash: params[2], result: null });
+    return one({ request_id: key });
+  }
+  if (/UPDATE voice_requests/.test(sql)) {
+    const receipt = voiceReceipts.get(String(params[2]));
+    if (receipt) receipt.result = JSON.parse(String(params[0]));
+    return many([]);
+  }
   // --- auth ---
-  if (/FROM users WHERE email = \$1/.test(sql)) return one(userRow);
+  if (/FROM users WHERE email = \$1/.test(sql)) return one(params[0] === DEMO_EMAIL ? userRow : null);
   if (/FROM users WHERE id = \$1/.test(sql)) return one({ ...userRow, password_hash: undefined });
   if (/FROM users\b/.test(sql)) return many([{ id: userRow.id }]);
   if (/FROM device_tokens|FROM email_verification_tokens|FROM password_reset_tokens/.test(sql)) return many([]);
@@ -320,7 +334,7 @@ const server = app.listen(Number(process.env.PORT), process.env.HOST, () => {
   const port = typeof address === "object" && address ? address.port : Number(process.env.PORT);
   console.log(`[demo] BOAT with seeded data: http://127.0.0.1:${port}${env.baseUrlPath}`);
   console.log(`[demo] one-click UI (auto login): http://127.0.0.1:${port}${env.baseUrlPath}demo`);
-  console.log(`[demo] login: ${DEMO_EMAIL} / demo123456  (day: ${DAY})`);
+  console.log(`[demo] login: ${DEMO_EMAIL} / 12345678  (day: ${DAY})`);
   console.log("[demo] data resets when this process exits; no DeepSeek key => rule-based replies");
 });
 

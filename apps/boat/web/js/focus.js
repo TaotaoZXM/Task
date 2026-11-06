@@ -13,9 +13,9 @@
   };
 
   const BACKGROUNDS = [
-    { name: "松绿", css: "linear-gradient(160deg,#367769,#1d3b34)" },
-    { name: "夜蓝", css: "linear-gradient(160deg,#2f4a6d,#16233a)" },
-    { name: "暖砂", css: "linear-gradient(160deg,#a9794f,#4a3324)" }
+    { name: "柔白", css: "#ffffff" },
+    { name: "雾灰", css: "#eeeeee" },
+    { name: "纸白", css: "#f8f8f8" }
   ];
   const BG_KEY = "boat-focus-bg";
   let overlay = null;
