@@ -23,6 +23,7 @@ const { createApp } = await import("../src/index.js");
 const { createFakeDb } = await import("../src/db/pool.js");
 const { todayShanghai } = await import("../src/wellness/logic/time.js");
 const { SESSION_COOKIE } = await import("../src/auth/session.js");
+const { env } = await import("../src/env.js");
 
 const DEMO_EMAIL = "admin";
 const DAY = todayShanghai();
@@ -107,8 +108,8 @@ const routines: Array<Record<string, unknown>> = [
 const checkedKeys = new Set([`r1|${DAY}`]);
 
 const messages: Array<Record<string, unknown>> = [
-  { id: "m1", role: "assistant", content: "早呀。昨晚睡得不错，7 小时 58 分。今天想先从哪件小事开始？", day: DAY, created_at: at("08:03"), meta: { source: "demo" } },
-  { id: "m2", role: "user", content: "我醒了", day: DAY, created_at: at("08:02"), meta: { source: "demo" } },
+  { id: "m1", role: "assistant", content: env.wellnessEnabled ? "早呀。昨晚睡得不错，7 小时 58 分。今天想先从哪件小事开始？" : "我在的。今天想先从哪件小事开始？", day: DAY, created_at: at("08:03"), meta: { source: "demo" } },
+  { id: "m2", role: "user", content: env.wellnessEnabled ? "我醒了" : "早上好", day: DAY, created_at: at("08:02"), meta: { source: "demo" } },
 ];
 let reportRow: { stats: unknown; narrative: string | null; diary: string | null } | null = null;
 const voiceReceipts = new Map<string, Record<string, unknown>>();
@@ -269,9 +270,11 @@ async function demoSql(sql: string, params: SqlParam[]): Promise<{ rows: Record<
   if (/FROM chat_messages/.test(sql)) return many([...messages].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))));
   // --- reports ---
   if (/INSERT INTO daily_reports/.test(sql)) {
-    reportRow = { stats: params[2], narrative: String(params[3] || ""), diary: null };
-    return many([{ diary: null }]);
+    if (reportRow && /DO NOTHING/.test(sql)) return many([]);
+    reportRow = { stats: params[2], narrative: String(params[3] || ""), diary: reportRow?.diary || null };
+    return many([{ diary: reportRow.diary }]);
   }
+  if (/SELECT diary FROM daily_reports/.test(sql)) return one(reportRow ? { diary: reportRow.diary } : null);
   if (/SELECT stats, narrative, diary FROM daily_reports/.test(sql)) return one(reportRow);
   if (/SELECT stats, narrative FROM daily_reports/.test(sql)) return one(reportRow ? { stats: reportRow.stats, narrative: reportRow.narrative } : null);
   if (/UPDATE daily_reports/.test(sql)) {
@@ -309,7 +312,6 @@ async function demoSql(sql: string, params: SqlParam[]): Promise<{ rows: Record<
 }
 
 const jwt = (await import("jsonwebtoken")).default;
-const { env } = await import("../src/env.js");
 
 const db = createFakeDb(demoSql);
 const app = createApp(db, (scoped) => {

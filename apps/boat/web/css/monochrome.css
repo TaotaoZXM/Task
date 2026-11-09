@@ -427,6 +427,11 @@ input::placeholder, textarea::placeholder { color: #737373; opacity: 1; }
 #ideaScreen .work-head { margin-bottom: 24px; }
 
 /* Task and Wellness share the same two-by-two metric cards. */
+html[data-wellness="false"] .boat-dock-pill { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html[data-wellness="false"] #calScreen,
+html[data-wellness="false"] #wellnessScreen,
+html[data-wellness="false"] #openWellness,
+html[data-wellness="false"] #recordsNav { display: none !important; }
 #boatTaskGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; }
 #boatTaskGrid .boat-task-cell { display: block; text-align: left; min-height: 108px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #fafafa; transition: border-color .15s ease, background .15s ease; }
 #boatTaskGrid .boat-task-cell.active { border-color: #a3a3a3; background: #f0f0f0; box-shadow: 0 2px 5px rgba(0,0,0,.025); }

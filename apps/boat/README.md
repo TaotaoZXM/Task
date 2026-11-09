@@ -2,18 +2,20 @@
 
 BOAT 的唯一运行时应用：Web/PWA 前端 + Express / TypeScript API + PostgreSQL。产品由应用与桌面小方屏组成，本目录包含应用及设备共用后端，不包含已验收的小方屏固件或硬件交付。
 
-文档核对日期：**2026-11-05（Asia/Shanghai）**。当前需求基线为 **《A10 PRD v1.2（已确认）》**（2026-11-05 桃桃确认），来源路径及后续版本同步规则见 [项目 README](../../README.md#产品依据与文档更新)。以下区分代码现状与需求，不宣称全量验收通过。
+文档核对日期：**2026-11-09（Asia/Shanghai）**。当前需求基线为 **《A10 PRD v1.2（已确认）》**（2026-11-05 桃桃确认），后续用户已确认的调整以本页和模块履历补充，外部 PRD 尚未改写。来源路径及后续版本同步规则见 [项目 README](../../README.md#产品依据与文档更新)。
 
 ## 当前产品与实现
 
-全局壳 → 模块屏 → 模块内子页；冷启动进入对话。“我的”（导出、删除账号）由顶部账户菜单进入；底部 AI 圆形 + Task / Idea / Wellness / Routine / Today 五栏直达模块。
+全局壳 → 模块屏 → 模块内子页；冷启动进入对话。“我的”（导出、删除账号）由顶部账户菜单进入；底部 AI 圆形 + Task / Idea / Routine / Today 四栏直达模块。
+
+Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅设置为 `1` 时启用。首次引导仅询问云端处理同意；健康接口、健康录入、健康统计同时停用，原数据及导出保留。恢复只需改服务端环境变量、重启并刷新浏览器。完整范围、账号补引导、回顾保留策略与验证方法见 [模块生命周期与恢复记录](../../docs/MODULE-LIFECYCLE.md)。本页后续旧版实现细节用于说明保留能力，不表示当前默认开放。
 
 | 模块 / 能力 | 当前代码 | 主要位置 |
 | --- | --- | --- |
 | 登录与引导 | 邮箱注册、验证、登录、密码重置；性别 → 水量 → 出生年月 → 云端同意，无目标步 | `server/src/auth/`、`profile/`、`web/js/onboarding.js` |
 | AI 对话 | 规则优先、模型意图兜底、同句多意图处理；问候语触发轻启动；文字输入及共享语音面板（Fun-ASR + DeepSeek，需配置） | `server/src/chat/`、`web/js/chat.js` |
 | Task | 顶部常驻四张卡片：To-do / Done / 任务复盘 / 正反馈；与 Wellness 共用两列卡片格式；任务上限、补记、灵感转任务、正反馈聚焦视图 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
-| Wellness | 四卡顺序为运动 / 饮食 / 睡眠 / 喝水；周条、切日、记录与明细；记录边界、医疗拒答和估算逻辑 | `server/src/wellness/`、`web/js/wellness.js` |
+| Wellness（停用保留） | 四卡顺序为运动 / 饮食 / 睡眠 / 喝水；开关恢复页面、日期、记录及接口；医疗拒答在停用时仍执行 | `server/src/wellness/`、`web/js/wellness.js`、`web/js/features.js` |
 | Idea | 独立灵感页、独立周日期选择、记录与转任务；原有灵感数据沿用 | `web/index.html`、`web/js/date-views.js` |
 | Routine | 自建、按日勾选；可选有序步骤，最多 10 步、每步最多 60 字，完成后分行展开 | `server/src/routine/`、`web/js/records.js` |
 | Today | Cal 月历和选中日记录在前，战报与日记在后；Done 管理归 Task | `web/index.html`、`web/js/records.js`、`server/src/report/` |
@@ -42,10 +44,10 @@ server/
     devices/ account/ usage/   设备令牌、数据导出删除、后台用量
     kb/ memory/                个人修正、事件与摘要
   scripts/                     demo、nightly、MySQL → PG 可选导入
-  test/                        8 个 .test.ts 文件
+  test/                        含停用 / 恢复专项测试的 .test.ts 文件
 web/
   index.html                   页面结构、原有页面与交互逻辑
-  js/                          11 个功能脚本（defer 加载）
+  js/                          功能脚本；features.js 同步读取服务端开关，其余功能 defer 加载
   css/                         5 个样式文件（含最终统一视觉层）
   sw.js                        PWA 缓存与离线壳
   manifest.json                PWA 清单
@@ -175,13 +177,15 @@ MySQL 仅用于可选的 qingzhou 历史数据只读导入，BOAT 正常运行�
 配置的生产入口为 [BOAT](https://www.myqingzhou.com/boat/)。运行目录 `/opt/boat`，配置 `/etc/boat.env`，服务 `boat.service`，端口 `127.0.0.1:3100`，数据库 PostgreSQL `boat`。独立运行的 qingzhou 保持自己的进程、数据库、端口与发布周期。
 
 - Nginx 使用 [配置片段](deploy/nginx-boat.conf) 反代整个 `/boat/`，与 qingzhou 共用主机名与证书；不要让 Nginx 直接读盘返回 `index.html`。
-- 会话名为 `boat_session`，生产 Path 为 `/boat`；PWA 只清理 `boat-*` 桶，当前缓存名是 `boat-v12`。
+- 会话名为 `boat_session`，生产 Path 为 `/boat`；PWA 只清理 `boat-*` 桶，当前缓存名是 `boat-v13`。
 - 只部署 `apps/boat/` 运行时，排除 `legacy/`；BOAT 回滚到上一版 BOAT 代码，不用旧 qingzhou 快照回滚。涉及数据库结构变更时需另评估迁移兼容性。
 - 前端资源发布时递增 `sw.js` 缓存版本；只改 README 不需要升级 PWA 缓存。
 
 详细步骤见 [部署手册](deploy/README.md)。Node 版本按本应用的 **≥ 22**，本轮未执行部署。
 
 ## 验证记录
+
+2026-11-09 Wellness 可逆停用：类型检查通过；**117 / 117 测试通过**（28 个 suite，9 个测试文件），其中新增 6 项停用 / 恢复测试。浏览器已验证关闭状态四栏导航、旧健康入口跳 Today、精简云端同意引导，320 / 390 / 768 宽度无横向溢出；另在开启开关的独立进程验证五栏导航、四类健康页及完整四步引导恢复。验证为本地演示和假数据接口，不代表云端已部署。
 
 2026-11-06 在当前工作区执行：
 

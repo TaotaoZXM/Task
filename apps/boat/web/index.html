@@ -431,6 +431,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <link rel="stylesheet" href="./css/monochrome.css">
 </head>
 <body>
+<script src="./js/features.js"></script>
 <div class="phone">
   <div class="appbar"><div class="brand">BOAT</div><button id="accountButton" class="account-button" type="button">账户</button></div>
   <div id="accountMenu" class="account-menu hidden"><button id="menuSignOut" type="button">退出登录</button></div>
@@ -1292,6 +1293,7 @@ function shellNavFor(name){
   return 'modules';
 }
 function showScreen(name){
+  if((name==='cal'||name==='wellness')&&!window.BOAT?.features?.wellness)name='today';
   if(name==='ledger')name='start';
   if(name==='idea'&&window.BOAT?.taskHub)window.BOAT.taskHub.leave();
   if(name!=='start'&&!requireAccount())return;

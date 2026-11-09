@@ -19,6 +19,7 @@ import type { AppDeps } from "../types.js";
 import type { AppState } from "../state/routes.js";
 
 export type ReportStats = {
+  wellnessIncluded?: boolean;
   day: string;
   doneCount: number;
   doneTitles: string[];
@@ -44,7 +45,7 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
   const done = Array.isArray(state?.done) ? (state?.done as Array<Record<string, unknown>>) : [];
   const ideas = Array.isArray(state?.ideas) ? state!.ideas : [];
   const feedback = Array.isArray(state?.feedback) ? state!.feedback : [];
-  const wellness = await daySummary(db, userId, day);
+  const wellness = env.wellnessEnabled ? await daySummary(db, userId, day) : null;
   const expense = await db.one<{ cents: number }>(
     "SELECT COALESCE(SUM(amount_cents), 0) AS cents FROM expenses WHERE user_id = $1 AND day = $2 AND deleted_at IS NULL AND kind = 'expense'",
     [userId, day],
@@ -60,10 +61,11 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
     [userId, day],
   );
   const doneTitles = done.map((item) => String(item.title || "")).filter(Boolean).slice(0, 8);
-  const entryCount = wellness.entries.length;
+  const entryCount = wellness?.entries.length || 0;
   const isEmpty = done.length === 0 && ideas.length === 0 && feedback.length === 0
     && entryCount === 0 && Number(expense?.cents || 0) === 0 && Number(focus?.seconds || 0) === 0;
   return {
+    wellnessIncluded: env.wellnessEnabled,
     day,
     doneCount: done.length,
     doneTitles,
@@ -74,10 +76,10 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
     routineDoneCount: Number(routine?.count || 0),
     expenseTotalYuan: (Number(expense?.cents || 0) / 100).toFixed(2),
     wellness: {
-      kcal: wellness.summary.kcal,
-      waterMl: wellness.summary.water_ml,
-      sleepMin: wellness.summary.sleep_min,
-      exerciseMin: wellness.summary.exercise_min,
+      kcal: wellness?.summary.kcal || 0,
+      waterMl: wellness?.summary.water_ml || 0,
+      sleepMin: wellness?.summary.sleep_min || 0,
+      exerciseMin: wellness?.summary.exercise_min || 0,
     },
     entryCount,
     isEmpty,
@@ -99,6 +101,7 @@ function templateNarrative(stats: ReportStats) {
 /** No advice, no judgement, no raw text. Only aggregate stats reach the model. */
 async function writeNarrative(db: AppDeps["db"], userId: string, stats: ReportStats) {
   const fallback = templateNarrative(stats);
+  const { wellness, entryCount, ...activeStats } = stats;
   if (!env.deepseekKey || stats.isEmpty) return fallback;
   try {
     await assertCanCall(db, userId);
@@ -109,7 +112,7 @@ async function writeNarrative(db: AppDeps["db"], userId: string, stats: ReportSt
           role: "system",
           content: "你是陪伴型的记录助手。只用用户给的统计数字写两三句温和的回顾。禁止说教、批评、评价体重或摄入，禁止减脂、营养、训练处方类建议，禁止编造未给出的数字。不要提额度或费用。",
         },
-        { role: "user", content: JSON.stringify(stats) },
+        { role: "user", content: JSON.stringify(env.wellnessEnabled ? stats : activeStats) },
       ],
       onTool: () => "",
       onUsage: (usage, kind, status) => recordUsage(db, userId, kind, usage, status),
@@ -126,11 +129,12 @@ export async function generateReport(db: AppDeps["db"], userId: string, day: str
   const narrative = await writeNarrative(db, userId, stats);
   const rows = await db.rows<{ diary: string | null }>(
     `INSERT INTO daily_reports (user_id, day, stats, narrative) VALUES ($1,$2,$3::jsonb,$4)
-     ON CONFLICT (user_id, day) DO UPDATE SET stats = EXCLUDED.stats, narrative = EXCLUDED.narrative
+     ON CONFLICT (user_id, day) ${env.wellnessEnabled ? "DO UPDATE SET stats = EXCLUDED.stats, narrative = EXCLUDED.narrative" : "DO NOTHING"}
      RETURNING diary`,
     [userId, day, JSON.stringify(stats), narrative],
   );
-  return { stats, narrative, diary: rows[0]?.diary || null };
+  const saved = rows[0] || (!env.wellnessEnabled ? await db.one<{ diary: string | null }>("SELECT diary FROM daily_reports WHERE user_id = $1 AND day = $2", [userId, day]) : null);
+  return { stats, narrative, diary: saved?.diary || null };
 }
 
 export function createReportRouter({ db }: AppDeps) {
@@ -145,7 +149,7 @@ export function createReportRouter({ db }: AppDeps) {
         "SELECT stats, narrative, diary FROM daily_reports WHERE user_id = $1 AND day = $2",
         [user.id, day],
       );
-      if (row) {
+      if (row && env.wellnessEnabled && readJson<ReportStats>(row.stats, {} as ReportStats).wellnessIncluded !== false) {
         return res.json({
           day,
           stats: readJson<ReportStats>(row.stats, {} as ReportStats),

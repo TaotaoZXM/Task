@@ -8,6 +8,7 @@ import type { Db } from "../db/pool.js";
 import { asyncRoute } from "../http.js";
 import { authUser } from "../auth/session.js";
 import type { AppDeps, ProfileRow } from "../types.js";
+import { env } from "../env.js";
 
 /** Fields that must never re-enter the product (PRD F-S2 / M02-F3). */
 export const FORBIDDEN_PROFILE_FIELDS = [
@@ -38,6 +39,10 @@ export async function loadProfile(db: Db, userId: string): Promise<ProfileRow | 
      FROM user_profile WHERE user_id = $1 LIMIT 1`,
     [userId],
   );
+  // Consent-only accounts must complete the preserved health onboarding when restored.
+  if (row && env.wellnessEnabled && (!row.gender || !row.water_goal_ml || !row.birth_ym)) {
+    return { ...row, onboarded_at: null };
+  }
   return row || null;
 }
 
@@ -130,6 +135,16 @@ export function createProfileRouter({ db }: AppDeps) {
       const body = (req.body || {}) as ProfileBody;
       const forbidden = assertNoForbiddenFields(body);
       if (forbidden) return res.status(400).json({ error: "forbidden_field", message: forbidden.message });
+      if (!env.wellnessEnabled) {
+        if (typeof body.cloud_consent !== "boolean") return res.status(400).json({ error: "consent", message: "请明确选择是否同意云端处理" });
+        const rows = await db.rows<ProfileRow>(
+          `INSERT INTO user_profile (user_id, cloud_consent, onboarded_at, updated_at)
+           VALUES ($1, $2, now(), now()) ON CONFLICT (user_id) DO UPDATE SET
+           cloud_consent = EXCLUDED.cloud_consent, onboarded_at = now(), updated_at = now() RETURNING *`,
+          [user.id, body.cloud_consent],
+        );
+        return res.json({ profile: publicProfile(rows[0] || null), onboardingRequired: false });
+      }
       const gender = parseGender(body.gender);
       if (!gender) return res.status(400).json({ error: "gender", message: "请选择性别（女／男／自选）" });
       const waterGoalMl = parseWater(body.water_goal_ml, gender);
@@ -166,6 +181,14 @@ export function createProfileRouter({ db }: AppDeps) {
       if (forbidden) return res.status(400).json({ error: "forbidden_field", message: forbidden.message });
       const current = await loadProfile(db, user.id);
       if (!current?.onboarded_at) return res.status(403).json({ error: "onboarding_required", message: "先完成开始之前的几件事" });
+      if (!env.wellnessEnabled) {
+        if (["gender", "water_goal_ml", "birth_ym", "weight_kg"].some(key => key in body)) {
+          return res.status(403).json({ error: "feature_disabled", feature: "wellness", message: "Wellness 已暂停，健康资料未修改。" });
+        }
+        if (typeof body.cloud_consent !== "boolean") return res.status(400).json({ error: "consent", message: "请明确选择是否同意云端处理" });
+        const rows = await db.rows<ProfileRow>("UPDATE user_profile SET cloud_consent = $2, updated_at = now() WHERE user_id = $1 RETURNING *", [user.id, body.cloud_consent]);
+        return res.json({ profile: publicProfile(rows[0] || null) });
+      }
 
       const gender = body.gender === undefined ? (current.gender || "custom") : parseGender(body.gender);
       if (!gender) return res.status(400).json({ error: "gender", message: "请选择性别（女／男／自选）" });

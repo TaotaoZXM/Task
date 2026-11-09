@@ -46,6 +46,8 @@ sudo chown boat:boat /opt/boat /opt/boat/data
 
 Node ≥ 22（以 `package.json` 为准）；`tsx` 是生产依赖，`npm ci --omit=dev` 会装上。
 
+Wellness 默认停用，部署时使用 `WELLNESS_ENABLED=0` 或不设置。恢复时设为 `1` 并重启 `boat`，浏览器联网刷新后恢复入口；历史表和记录无需重建。具体操作与验证见 [模块生命周期与恢复记录](../../../docs/MODULE-LIFECYCLE.md)。
+
 ## 2. 部署代码
 
 **只同步 `apps/boat/`，排除 `legacy/` 与 `node_modules`**（`legacy/` 是历史快照，不参与运行）：
@@ -181,7 +183,7 @@ sudo -u boat npm ci --prefix /opt/boat --omit=dev
 sudo systemctl restart boat
 ```
 
-前端有改动时确认 `web/sw.js` 的缓存名（当前 `boat-v2`）已递增；只改前端也可以
+前端有改动时确认 `web/sw.js` 的缓存名（当前 `boat-v13`）已递增；只改前端也可以
 直接 `rsync` 后重载，不需要动数据库。
 
 ## 8. 冒烟检查

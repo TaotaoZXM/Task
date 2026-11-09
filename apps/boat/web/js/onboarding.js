@@ -52,6 +52,18 @@
 
   function render() {
     if (!overlay) return;
+    if (!B.features?.wellness) {
+      overlay.innerHTML = '<div class="boat-onboarding-card"><div class="eyebrow">开始之前</div><h2>云端处理</h2>' +
+        '<p>使用 AI 对话和语音识别时，输入内容需要发送到云端处理。请明确选择。</p>' +
+        choices([{ value: "yes", label: "同意" }, { value: "no", label: "不同意" }], "cloudConsent") +
+        '<p class="boat-muted">不同意也可以手动管理任务、灵感和日常清单。</p>' +
+        '<div class="boat-onboarding-error" id="boatOnboardError"></div><button class="boat-onboarding-next" id="boatOnboardNext" type="button">完成，开始使用</button></div>';
+      overlay.querySelectorAll("[data-pick]").forEach(function (button) {
+        button.addEventListener("click", function () { draft.cloudConsent = button.getAttribute("data-value"); render(); });
+      });
+      document.getElementById("boatOnboardNext").addEventListener("click", advance);
+      return;
+    }
     const steps = ["性别", "喝水目标", "出生年月", "云端同意"];
     let body = "";
     if (step === 0) {
@@ -89,6 +101,18 @@
   }
 
   async function advance() {
+    if (!B.features?.wellness) {
+      if (!draft.cloudConsent) return fail("请明确选择是否同意");
+      const button = document.getElementById("boatOnboardNext");
+      button.disabled = true;
+      try {
+        await B.api("/api/onboarding", { method: "POST", body: JSON.stringify({ cloud_consent: draft.cloudConsent === "yes" }) });
+        hide();
+        B.emit("onboarded");
+      } catch (error) { fail(error.message || "保存失败，请再试一次"); }
+      finally { button.disabled = false; }
+      return;
+    }
     if (step === 0 && !draft.gender) return fail("请选择一项");
     if (step === 1) {
       const input = document.getElementById("boatOnboardWater");

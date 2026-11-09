@@ -331,7 +331,7 @@
   function renderAccount() {
     const body = document.getElementById("boatAccountBody");
     if (!body) return;
-    body.innerHTML = '<section class="boat-account-section"><h3>带走你的记录</h3><p class="boat-muted">下载任务、健康、收支和日常清单数据。</p>' +
+    body.innerHTML = '<section class="boat-account-section"><h3>带走你的记录</h3><p class="boat-muted">下载全部记录与保留的历史数据。</p>' +
       '<button class="boat-primary" type="button" id="boatExport">导出全部数据</button></section>' +
       '<details class="boat-account-delete"><summary>删除账号与全部数据</summary><p class="boat-muted">删除后无法恢复。请输入“删除”确认。</p>' +
       '<div class="boat-editor-actions"><input id="boatDeleteConfirm" maxlength="10" aria-label="输入删除确认" placeholder="输入「删除」"><button class="boat-primary" type="button" id="boatDelete">永久删除账号</button></div></details>' +

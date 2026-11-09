@@ -201,6 +201,7 @@
   }
 
   function init() {
+    if (!B.features?.wellness) return;
     if (B.dates) B.dates.subscribe("wellness", function (value) { day = value; refresh(); });
     const cal = document.getElementById("calScreen");
     if (!cal) return;
@@ -217,6 +218,7 @@
   }
 
   function enter() {
+    if (!B.features?.wellness) return;
     activeKind = "exercise";
     // Render cached data immediately, then refresh from the server.
     if (current) render(current);

@@ -41,7 +41,7 @@ export function postChatHandler(deps: AppDeps, source: "web" | "device" = "web")
       if (!profile?.onboarded_at) throw onboardingRequired();
       if (!profile.cloud_consent) throw consentRequired();
       // Preserve a pending structured follow-up and explicitly dated clients.
-      if (profile.pending || body.day) return res.json(await handleChat(deps, { userId: user.id, text, day: dayOf(body.day), source: mode }));
+      if ((env.wellnessEnabled && profile.pending) || body.day) return res.json(await handleChat(deps, { userId: user.id, text, day: dayOf(body.day), source: mode }));
       const requestId = body.requestId || randomUUID();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) throw new HttpError(400, "request_id", "请求标识无效");
       return res.json(await recordConfirmed(deps.db, user.id, requestId, text, undefined, mode));
@@ -58,6 +58,7 @@ export function postChatHandler(deps: AppDeps, source: "web" | "device" = "web")
 
 export function v1SummaryHandler(deps: AppDeps) {
   return asyncRoute(async (req, res) => {
+    if (!env.wellnessEnabled) return res.status(403).json({ error: "feature_disabled", feature: "wellness", message: "Wellness 已暂停使用，已有数据保留。" });
     const user = authUser(req);
     const day = dayOf(req.query.day);
     const summary = await daySummary(deps.db, user.id, day);

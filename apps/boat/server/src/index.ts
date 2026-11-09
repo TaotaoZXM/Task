@@ -66,7 +66,7 @@ function v1Cors(req: Request, res: Response, next: NextFunction) {
 function indexDocument() {
   const html = readFileSync(indexFile, "utf8");
   const base = env.baseUrlPath;
-  const injection = `<base href="${base}">\n<script>window.BT_BASE=${JSON.stringify(base)};</script>`;
+  const injection = `<base href="${base}">\n<script>window.BT_BASE=${JSON.stringify(base)};window.BOAT_FEATURES=${JSON.stringify({ wellness: env.wellnessEnabled })};</script>`;
   return /<head(\s[^>]*)?>/i.test(html)
     ? html.replace(/<head(\s[^>]*)?>/i, (tag) => `${tag}\n${injection}`)
     : `${injection}\n${html}`;
@@ -119,8 +119,12 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   app.use("/api", createStateRouter(deps));
   app.use("/api", createProfileRouter(deps));
 
-  app.use("/api/entries", requireOnboarded(db));
-  app.use("/api/wellness", requireOnboarded(db));
+  const wellnessAvailable: express.RequestHandler = (_req, res, next) => {
+    if (!env.wellnessEnabled) return res.status(403).json({ error: "feature_disabled", feature: "wellness", message: "Wellness 已暂停使用，已有数据保留。" });
+    next();
+  };
+  app.use("/api/entries", wellnessAvailable, requireOnboarded(db));
+  app.use("/api/wellness", wellnessAvailable, requireOnboarded(db));
   app.use("/api", createWellnessRouter(deps));
 
   app.use("/api", createLedgerRouter(deps));

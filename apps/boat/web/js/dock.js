@@ -1,4 +1,4 @@
-/* F-S4 floating dock: one AI orb on the left, five labelled slots in a glass
+/* F-S4 floating dock: one AI orb on the left, four active slots and optional Wellness in a glass
    capsule on the right. Loaded as a deferred script (no build step, D1.6).
    The legacy four-tab bar stays in the DOM but is hidden by CSS, so the inline
    navs object, showScreen() and the archived slice tests keep working. */
@@ -44,7 +44,7 @@
     { key: "wellness", label: "Wellness", screen: "cal" },
     { key: "routine", label: "Routine", screen: "routine" },
     { key: "today", label: "Today", screen: "today" }
-  ];
+  ].filter(function (slot) { return slot.key !== "wellness" || B.features?.wellness === true; });
 
   var SCREEN_TO_SLOT = {
     start: "ai", todo: "task", taskHub: "task", cal: "wellness",

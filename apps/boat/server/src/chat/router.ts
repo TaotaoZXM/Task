@@ -50,7 +50,9 @@ export type ChatInput = {
   persistMessages?: boolean;
 };
 
-const CLARIFY_REPLY = "我在的。可以直接说吃了什么、运动多久、喝了多少水、花了多少钱，或者说「现在做什么」。";
+const clarifyReply = () => env.wellnessEnabled
+  ? "我在的。可以直接说吃了什么、运动多久、喝了多少水、花了多少钱，或者说「现在做什么」。"
+  : "我在的。可以添加任务、完成日常清单，或者问「现在做什么」。";
 
 async function classifyWithModel(db: AppDeps["db"], userId: string, text: string): Promise<Intent> {
   if (!env.deepseekKey) return "clarify";
@@ -124,6 +126,7 @@ async function runHandler(
 
   switch (intent) {
     case "wellness": {
+      if (!env.wellnessEnabled) return { reply: "Wellness 已暂停使用，这次没有写入健康记录。已有数据保留。", intent: "wellness_disabled", cards: [], model: "rules" };
       const user = await loadWellnessUser(db, userId);
       return handleWellnessChat({ db }, user, text, day);
     }
@@ -193,7 +196,7 @@ async function runHandler(
     case "task":
       return addTaskToState(db, userId, text);
     default:
-      return { reply: CLARIFY_REPLY, intent: "clarify", cards: [], model: "rules" };
+      return { reply: clarifyReply(), intent: "clarify", cards: [], model: "rules" };
   }
 }
 
@@ -253,7 +256,7 @@ export async function handleChat(deps: AppDeps, input: ChatInput): Promise<ChatR
     usedIntents.push(result.intent);
   }
   const result: HandlerResult = {
-    reply: replies.join("\n\n") || CLARIFY_REPLY,
+    reply: replies.join("\n\n") || clarifyReply(),
     cards,
     intent: usedIntents.join("+") || "clarify",
     model: "rules",

@@ -236,6 +236,7 @@ describe("PRD v1.2 frontend regressions", () => {
 
   it("dock entries open independent Idea, reset Wellness and Today while Task uses its own entry", () => {
     const f = fixture(async () => ({}));
+    f.B.features = { wellness: true };
     const phone = f.element();
     const legacy = f.element();
     const ai = f.element();
