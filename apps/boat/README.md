@@ -6,7 +6,7 @@ BOAT 的唯一运行时应用：Web/PWA 前端 + Express / TypeScript API + Post
 
 ## 当前产品与实现
 
-全局壳 → 模块屏 → 模块内子页；冷启动进入对话。“我的”（导出、删除账号）由顶部账户菜单进入；底部 AI 圆形 + Task / Idea / Routine / Today 四栏直达模块。
+冷启动进入对话。“我的”（导出、删除账号）由顶部账户菜单进入；底部 AI 圆形 + To-do / Done / Idea / Routine / Today 五栏直达模块。任务复盘、正反馈默认停用（`TASK_REFLECTION_ENABLED=0`），原记录、表单代码与导出保留。To-do 与 Done 不再显示 Task 宫格，日期各自独立；Today 不展示复盘和正反馈，当前战报不统计这两项。
 
 Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅设置为 `1` 时启用。首次引导仅询问云端处理同意；健康接口、健康录入、健康统计同时停用，原数据及导出保留。恢复只需改服务端环境变量、重启并刷新浏览器。完整范围、账号补引导、回顾保留策略与验证方法见 [模块生命周期与恢复记录](../../docs/MODULE-LIFECYCLE.md)。本页后续旧版实现细节用于说明保留能力，不表示当前默认开放。
 
@@ -14,7 +14,7 @@ Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅�
 | --- | --- | --- |
 | 登录与引导 | 邮箱注册、验证、登录、密码重置；性别 → 水量 → 出生年月 → 云端同意，无目标步 | `server/src/auth/`、`profile/`、`web/js/onboarding.js` |
 | AI 对话 | 规则优先、模型意图兜底、同句多意图处理；问候语触发轻启动；文字输入及共享语音面板（Fun-ASR + DeepSeek，需配置） | `server/src/chat/`、`web/js/chat.js` |
-| Task | 顶部常驻四张卡片：To-do / Done / 任务复盘 / 正反馈；与 Wellness 共用两列卡片格式；任务上限、补记、灵感转任务、正反馈聚焦视图 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
+| To-do / Done | 与 Idea 并列的独立主导航；任务上限、完成事件补记、灵感转任务；独立日期筛选；原复盘、正反馈暂时停用 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
 | Wellness（停用保留） | 四卡顺序为运动 / 饮食 / 睡眠 / 喝水；开关恢复页面、日期、记录及接口；医疗拒答在停用时仍执行 | `server/src/wellness/`、`web/js/wellness.js`、`web/js/features.js` |
 | Idea | 独立灵感页、独立周日期选择、记录与转任务；原有灵感数据沿用 | `web/index.html`、`web/js/date-views.js` |
 | Routine | 自建、按日勾选；可选有序步骤，最多 10 步、每步最多 60 字，完成后分行展开 | `server/src/routine/`、`web/js/records.js` |
@@ -177,7 +177,7 @@ MySQL 仅用于可选的 qingzhou 历史数据只读导入，BOAT 正常运行�
 配置的生产入口为 [BOAT](https://www.myqingzhou.com/boat/)。运行目录 `/opt/boat`，配置 `/etc/boat.env`，服务 `boat.service`，端口 `127.0.0.1:3100`，数据库 PostgreSQL `boat`。独立运行的 qingzhou 保持自己的进程、数据库、端口与发布周期。
 
 - Nginx 使用 [配置片段](deploy/nginx-boat.conf) 反代整个 `/boat/`，与 qingzhou 共用主机名与证书；不要让 Nginx 直接读盘返回 `index.html`。
-- 会话名为 `boat_session`，生产 Path 为 `/boat`；PWA 只清理 `boat-*` 桶，当前缓存名是 `boat-v13`。
+- 会话名为 `boat_session`，生产 Path 为 `/boat`；PWA 只清理 `boat-*` 桶，当前缓存名是 `boat-v14`。
 - 只部署 `apps/boat/` 运行时，排除 `legacy/`；BOAT 回滚到上一版 BOAT 代码，不用旧 qingzhou 快照回滚。涉及数据库结构变更时需另评估迁移兼容性。
 - 前端资源发布时递增 `sw.js` 缓存版本；只改 README 不需要升级 PWA 缓存。
 

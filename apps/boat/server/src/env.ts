@@ -54,6 +54,7 @@ const basePath = normalizeBasePath(process.env.BASE_PATH);
 export const env = {
   /** Suspended module: opt in explicitly to restore its UI and record paths. */
   wellnessEnabled: process.env.WELLNESS_ENABLED === "1",
+  taskReflectionEnabled: process.env.TASK_REFLECTION_ENABLED === "1",
   databaseUrl: process.env.DATABASE_URL?.trim() || "",
   jwtSecret: process.env.JWT_SECRET?.trim() || "",
   /** fitness-helper's SECRET, renamed per WP1.3. Only used for device-token hashing. */

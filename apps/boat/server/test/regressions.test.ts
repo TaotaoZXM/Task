@@ -240,13 +240,13 @@ describe("PRD v1.2 frontend regressions", () => {
     const phone = f.element();
     const legacy = f.element();
     const ai = f.element();
-    const items = ["task", "idea", "wellness", "today"].map(key => {
+    const items = ["todo", "done", "idea", "wellness", "today"].map(key => {
       const item = f.element(); item.dataset.dock = key; return item;
     });
     const calls: string[] = [];
     f.B.wellness = { enter: () => calls.push("exercise") };
     f.B.expenseSubs = { activate: (key: string) => calls.push(key) };
-    f.B.taskHub = { open: () => calls.push("todo"), leave() {} };
+    f.B.taskHub = { enter: (key: string) => calls.push(key), leave() {} };
     Object.assign(f.context, { calViewDate: new Date("2020-01-01"), calSelectedDate: new Date("2020-01-01"),
       showScreen: (key: string) => calls.push(key), MutationObserver: class { observe() {} } });
     const doc = f.context.document as any;
@@ -260,7 +260,7 @@ describe("PRD v1.2 frontend regressions", () => {
     doc.readyState = "complete";
     f.load("js/dock.js");
     for (const item of items) item.handlers.click();
-    assert.deepEqual(calls, ["todo", "idea", "exercise", "cal", "today"]);
+    assert.deepEqual(calls, ["todo", "done", "idea", "exercise", "cal", "today"]);
     assert.equal((f.context.calViewDate as Date).getFullYear(), new Date().getFullYear());
     assert.equal((f.context.calSelectedDate as Date).toDateString(), new Date().toDateString());
   });

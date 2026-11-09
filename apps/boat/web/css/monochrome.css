@@ -443,4 +443,12 @@ html[data-wellness="false"] #recordsNav { display: none !important; }
 #boatTaskGrid .og-value small { margin-left: 3px; font-size: 12px; font-weight: 500; color: #737373; letter-spacing: normal; }
 #boatTaskGrid .og-sub { display: block; margin-top: 6px; font-size: 11px; color: #737373; line-height: 1.5; }
 #doneScreen .done-tabs { display: none; }
+html[data-task-reflection="false"] #boatTaskGrid,
+html[data-task-reflection="false"] .phone #feedbackBlock,
+html[data-task-reflection="false"] .phone #reviewsView,
+html[data-task-reflection="false"] .phone #reviewDialog,
+html[data-task-reflection="false"] .phone .review-option,
+html[data-task-reflection="false"] .phone .review-check,
+html[data-task-reflection="false"] .phone .review-label,
+#openDoneFromTodo { display: none !important; }
 #doneScreen:has(#reviewsView:not(.hidden)) .done-intro { display: none; }

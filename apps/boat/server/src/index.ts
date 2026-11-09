@@ -66,7 +66,7 @@ function v1Cors(req: Request, res: Response, next: NextFunction) {
 function indexDocument() {
   const html = readFileSync(indexFile, "utf8");
   const base = env.baseUrlPath;
-  const injection = `<base href="${base}">\n<script>window.BT_BASE=${JSON.stringify(base)};window.BOAT_FEATURES=${JSON.stringify({ wellness: env.wellnessEnabled })};</script>`;
+  const injection = `<base href="${base}">\n<script>window.BT_BASE=${JSON.stringify(base)};window.BOAT_FEATURES=${JSON.stringify({ wellness: env.wellnessEnabled, taskReflection: env.taskReflectionEnabled })};</script>`;
   return /<head(\s[^>]*)?>/i.test(html)
     ? html.replace(/<head(\s[^>]*)?>/i, (tag) => `${tag}\n${injection}`)
     : `${injection}\n${html}`;

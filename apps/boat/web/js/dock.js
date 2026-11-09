@@ -39,7 +39,8 @@
   };
 
   var SLOTS = [
-    { key: "task", label: "Task", screen: "todo" },
+    { key: "todo", label: "To-do", screen: "todo" },
+    { key: "done", label: "Done", screen: "done" },
     { key: "idea", label: "Idea", screen: "idea" },
     { key: "wellness", label: "Wellness", screen: "cal" },
     { key: "routine", label: "Routine", screen: "routine" },
@@ -47,13 +48,15 @@
   ].filter(function (slot) { return slot.key !== "wellness" || B.features?.wellness === true; });
 
   var SCREEN_TO_SLOT = {
-    start: "ai", todo: "task", taskHub: "task", cal: "wellness",
+    start: "ai", todo: "todo", taskHub: "todo", cal: "wellness",
     idea: "idea", routine: "routine", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
-    done: "task"
+    done: "done"
   };
 
   function init() {
+    ICONS.todo = ICONS.task;
+    ICONS.done = '<circle cx="12" cy="12" r="8.5"/><path d="M8 12l2.7 2.7 5.3-5.6"/>';
     var phone = document.querySelector(".phone");
     var legacyNav = document.querySelector(".bottom-nav");
     if (!phone || !legacyNav || document.getElementById("boatDock")) return;
@@ -67,7 +70,7 @@
       '<button id="boatDockAi" class="boat-dock-ai" type="button" aria-label="和 AI 对话">' +
         AI_FACE + '<span class="boat-dock-ai-label">AI</span>' +
       '</button>' +
-      '<nav class="boat-dock-pill" aria-label="主导航">' +
+      '<nav class="boat-dock-pill" style="grid-template-columns:repeat(' + SLOTS.length + ',minmax(0,1fr))" aria-label="主导航">' +
         SLOTS.map(function (slot) {
           return '<button class="boat-dock-item" type="button" data-dock="' + slot.key + '" aria-label="' + slot.label + '">' +
             '<span class="boat-dock-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[slot.key] + '</svg></span>' +
@@ -107,8 +110,8 @@
         var slot = SLOTS.filter(function (s) { return s.key === item.dataset.dock; })[0];
         if (!slot) return;
         // Each dock entry resets its module to the PRD default sub-page.
-        if (slot.key === "task" && B.taskHub && typeof B.taskHub.open === "function") {
-          B.taskHub.open();
+        if ((slot.key === "todo" || slot.key === "done") && B.taskHub) {
+          B.taskHub.enter(slot.key);
           return;
         }
         if (slot.key === "wellness" && B.wellness) B.wellness.enter();
@@ -134,7 +137,7 @@
       // programmatically without the dock's leave() cleanup.
       var stripped = visible ? visible.id.replace(/Screen$/, "") : null;
       var HUB_SCREEN_KEYS = { todo: 1, done: 1, start: 1 };
-      if (B.taskHub && typeof B.taskHub.current === "function" && B.taskHub.current() && stripped && HUB_SCREEN_KEYS[stripped]) key = "task";
+      if (B.taskHub && typeof B.taskHub.current === "function" && B.taskHub.current() && stripped && HUB_SCREEN_KEYS[stripped]) key = B.taskHub.current();
       items.forEach(function (item) {
         var active = item.dataset.dock === key;
         item.classList.toggle("active", active);
@@ -156,7 +159,7 @@
     function refreshBadges() {
       var todoCount = document.querySelectorAll("#todoTasksView .task-row").length;
       var doneCount = document.querySelectorAll("#doneList .done-row").length;
-      setBadge("task", todoCount ? String(Math.min(todoCount, 99)) : null, false);
+      setBadge("todo", todoCount ? String(Math.min(todoCount, 99)) : null, false);
       setBadge("today", doneCount ? "" : null, true);
     }
 

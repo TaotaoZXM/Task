@@ -44,7 +44,8 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
   const state = readJson<AppState | null>(stateRow?.state, null);
   const done = Array.isArray(state?.done) ? (state?.done as Array<Record<string, unknown>>) : [];
   const ideas = Array.isArray(state?.ideas) ? state!.ideas : [];
-  const feedback = Array.isArray(state?.feedback) ? state!.feedback : [];
+  // Suspended module: preserve stored records, exclude them from current reports.
+  const feedback = env.taskReflectionEnabled && Array.isArray(state?.feedback) ? state!.feedback : [];
   const wellness = env.wellnessEnabled ? await daySummary(db, userId, day) : null;
   const expense = await db.one<{ cents: number }>(
     "SELECT COALESCE(SUM(amount_cents), 0) AS cents FROM expenses WHERE user_id = $1 AND day = $2 AND deleted_at IS NULL AND kind = 'expense'",
@@ -69,7 +70,7 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
     day,
     doneCount: done.length,
     doneTitles,
-    reviewCount: done.filter((item) => Boolean(item.reviewNote)).length,
+    reviewCount: env.taskReflectionEnabled ? done.filter((item) => Boolean(item.reviewNote)).length : 0,
     ideaCount: ideas.length,
     feedbackCount: feedback.length,
     focusMinutes: Math.round(Number(focus?.seconds || 0) / 60),

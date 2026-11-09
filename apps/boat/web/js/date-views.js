@@ -5,7 +5,7 @@
   const D = B.dates;
   let taskPicker;
   function taskFilter() {
-    const selected = D.get('task');
+    const selected = D.get('todo');
     const sub = B.taskHub?.current();
     document.querySelectorAll('#todoTasksView .task-row').forEach(row => {
       const deadline = row.dataset.deadline;
@@ -28,14 +28,15 @@
     }
   }
   function mountTask() {
-    const key = B.taskHub?.current();
+    const key = !document.getElementById('doneScreen')?.classList.contains('hidden') ? 'done'
+      : !document.getElementById('todoScreen')?.classList.contains('hidden') ? 'todo' : null;
     if (!key) { if (taskPicker) taskPicker.hidden=true; return; }
-    const grid = document.getElementById('boatTaskGrid');
-    if (!grid?.parentElement) return;
+    const screen = document.getElementById(key === 'done' ? 'doneScreen' : 'todoScreen');
+    if (!screen) return;
     if (!taskPicker) taskPicker=document.createElement('div');
     taskPicker.hidden=false;
-    grid.insertAdjacentElement('afterend',taskPicker);
-    D.mount(taskPicker,'task','任务');
+    screen.querySelector('.work-head').insertAdjacentElement('afterend',taskPicker);
+    D.mount(taskPicker,key,key === 'done' ? '完成任务' : '待办');
     taskFilter();
   }
   function ideaFilter() {
@@ -58,9 +59,15 @@
         calSelectedDate=new Date(value+'T12:00:00');calViewDate=new Date(value+'T12:00:00');renderCal();
       });
     }
-    D.subscribe('task', taskFilter);
+    D.subscribe('todo', taskFilter);
+    D.subscribe('done', taskFilter);
     document.addEventListener('boat-task-view',mountTask);
     mountTask();
+    const screenObserver = new MutationObserver(mountTask);
+    ['todoScreen','doneScreen'].forEach(id => {
+      const screen = document.getElementById(id);
+      if (screen) screenObserver.observe(screen,{attributes:true,attributeFilter:['class']});
+    });
     let queued=false;
     const observer=new MutationObserver(()=>{
       if (queued) return; queued=true;

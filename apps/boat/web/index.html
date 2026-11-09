@@ -470,7 +470,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
   <section id="doneScreen" class="screen work hidden">
     <div class="work-head"><div><div class="eyebrow">CLOSED LOOP</div><h1>Done</h1></div><button class="add" id="newEvent">＋ 新增完成事件</button></div>
-    <div class="done-intro"><p>做完只是完成第一步，留下点什么才算结束</p></div>
+    <div class="done-intro"><p>回看已经完成的事，也可以补记一件小事。</p></div>
     <div class="done-tabs"><button class="done-tab active" id="completedTab">已完成任务 <span id="completedTabCount">0</span></button><button class="done-tab" id="reviewsTab">任务复盘 <span id="reviewsTabCount">0</span></button></div>
     <div id="completedView" class="done-content"><div class="filters done-filter-line"><div class="filter-set"><div class="filter-control" id="doneProjectFilter" data-value=""><button class="filter-trigger" type="button">项目</button><div class="filter-menu hidden"></div></div><div class="filter-control" id="doneDifficultyFilter" data-value=""><button class="filter-trigger" type="button">难易程度</button><div class="filter-menu hidden"><button class="filter-option" type="button" data-value="easy">简单</button><button class="filter-option" type="button" data-value="medium">适中</button><button class="filter-option" type="button" data-value="hard">困难</button></div></div></div></div><div id="doneList" class="done-list"></div><button id="doneHistoryLink" class="done-history-link" type="button">查看过往完成任务</button></div>
     <div id="reviewsView" class="done-content hidden"><div class="filters done-filter-line"><div class="filter-set"><div class="filter-control" id="reviewProjectFilter" data-value=""><button class="filter-trigger" type="button">项目</button><div class="filter-menu hidden"></div></div><div class="filter-control" id="reviewDifficultyFilter" data-value=""><button class="filter-trigger" type="button">难易程度</button><div class="filter-menu hidden"><button class="filter-option" type="button" data-value="easy">简单</button><button class="filter-option" type="button" data-value="medium">适中</button><button class="filter-option" type="button" data-value="hard">困难</button></div></div></div></div><div id="pendingReviews" class="review-list"></div><div class="reviewed"><div id="reviewedList"></div></div></div>
@@ -1767,6 +1767,7 @@ document.getElementById('completedTab').onclick=()=>{
   document.getElementById('reviewsView').classList.add('hidden');
 };
 document.getElementById('reviewsTab').onclick=()=>{
+  if(!window.BOAT?.features?.taskReflection)return;
   document.getElementById('reviewsTab').classList.add('active');
   document.getElementById('completedTab').classList.remove('active');
   document.getElementById('reviewsView').classList.remove('hidden');
@@ -1982,6 +1983,7 @@ function makeFeedbackRow(text,createdAt=new Date().toISOString()){
 }
 document.getElementById('feedbackForm').onsubmit=event=>{
   event.preventDefault();
+  if(!window.BOAT?.features?.taskReflection)return;
   if(!requireAccount())return;
   const input=document.getElementById('feedbackInput');
   const value=input.value.trim();
@@ -2085,7 +2087,7 @@ function renderCal(){
   const month=calViewDate.getMonth();
   monthTitle.textContent=year+'年'+(month+1)+'月';
   const data=calData();
-  const recordKeys=new Set([...data.completed,...data.reviews,...data.ideas,...data.feedback].map(item=>item.key));
+  const recordKeys=new Set([...data.completed,...data.ideas].map(item=>item.key));
   days.innerHTML='';
   const firstDay=new Date(year,month,1).getDay();
   const daysInMonth=new Date(year,month+1,0).getDate();
@@ -2112,8 +2114,10 @@ function renderCal(){
   const selected=calRecordsFor(selectedKey);
   records.append(
     calRecordGroup('完成任务',selected.completed,'✓','这一天还没有完成的任务'),
+    calRecordGroup('灵感',selected.ideas,'✦','这一天还没有记录灵感')
+  );
+  if(window.BOAT?.features?.taskReflection)records.append(
     calRecordGroup('任务复盘',selected.reviews,'↗','这一天还没有记录复盘'),
-    calRecordGroup('灵感',selected.ideas,'✦','这一天还没有记录灵感'),
     calRecordGroup('正反馈',selected.feedback,'✧','这一天还没有记录正反馈')
   );
 }
@@ -2122,7 +2126,7 @@ document.getElementById('calNextMonth').onclick=()=>{calViewDate=new Date(calVie
 function applyDoneFilters(){
   const project=document.getElementById('doneProjectFilter').dataset.value;
   const difficulty=document.getElementById('doneDifficultyFilter').dataset.value;
-  document.querySelectorAll('#doneList .done-row').forEach(row=>row.classList.toggle('hidden',completedDateKey(row)!==(window.BOAT?.dates?.get('task')||dateKey(new Date()))||(project&&row.dataset.project!==project)||(difficulty&&row.dataset.difficulty!==difficulty)));
+  document.querySelectorAll('#doneList .done-row').forEach(row=>row.classList.toggle('hidden',completedDateKey(row)!==(window.BOAT?.dates?.get('done')||dateKey(new Date()))||(project&&row.dataset.project!==project)||(difficulty&&row.dataset.difficulty!==difficulty)));
 }
 function applyReviewFilters(){
   const project=document.getElementById('reviewProjectFilter')?.dataset.value||'';

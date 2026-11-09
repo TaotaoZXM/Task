@@ -98,6 +98,7 @@
   }
 
   function enter(key) {
+    if ((key === "reviews" || key === "feedback") && !B.features?.taskReflection) return;
     var sub = SUBS.filter(function (s) { return s.key === key; })[0];
     if (!sub) return;
     leave();
@@ -122,7 +123,8 @@
       if (start) start.scrollTop = start.scrollHeight;
     }
 
-    mountGrid(sub.screen);
+    // To-do and Done now have independent dock entries; optional reflection restores the old hub.
+    if (B.features?.taskReflection) mountGrid(sub.screen);
     document.dispatchEvent(new Event("boat-task-view"));
     var cell = grid.querySelector('[data-hub="' + key + '"]');
     if (cell) { cell.classList.add("active"); cell.setAttribute("aria-selected", "true"); }

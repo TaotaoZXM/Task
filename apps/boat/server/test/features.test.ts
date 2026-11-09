@@ -50,7 +50,7 @@ async function call(path: string, method = "GET", body?: unknown) {
 
 describe("Wellness suspension and restoration", () => {
   it("injects one capability for the browser and defaults raw shells to suspended", async () => {
-    assert.match(await (await fetch(origin)).text(), /window.BOAT_FEATURES=\{"wellness":false\}/);
+    assert.match(await (await fetch(origin)).text(), /window.BOAT_FEATURES=\{"wellness":false,"taskReflection":false\}/);
     const source = readFileSync(new URL("../../web/js/features.js", import.meta.url), "utf8");
     for (const enabled of [undefined, false, true]) {
       const context: any = { document: { documentElement: { dataset: {} } } };
@@ -115,7 +115,7 @@ describe("Wellness suspension and restoration", () => {
   it("restores health endpoints and old cached reports, and requires health onboarding only for consent-only accounts", async () => {
     Object.assign(env, { wellnessEnabled: true });
     try {
-      assert.match(await (await fetch(origin)).text(), /window.BOAT_FEATURES=\{"wellness":true\}/);
+      assert.match(await (await fetch(origin)).text(), /window.BOAT_FEATURES=\{"wellness":true,"taskReflection":false\}/);
       assert.equal((await call("/api/wellness/day?day=2026-11-09")).status, 200);
       queries.length = 0;
       assert.equal((await call("/api/entries", "POST", { kind: "water", ml: 300, beverage: "白水", day: "2026-11-09" })).status, 200);
