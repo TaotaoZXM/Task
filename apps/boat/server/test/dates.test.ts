@@ -7,7 +7,7 @@ function model() {
   const context = vm.createContext({ Date, Number, String, Array, Object, document: { querySelectorAll: () => [] } });
   vm.runInContext('window=globalThis', context);
   vm.runInContext(readFileSync(new URL('../../web/js/date-picker.js',import.meta.url),'utf8'),context);
-  return (context.BOAT as {dates: {week:(d:string)=>string[];shift:(d:string,n:number)=>string;valid:(d:string)=>boolean;get:(m:string)=>string;set:(m:string,d:string)=>void;subscribe:(m:string,fn:(d:string)=>void)=>void}}).dates;
+  return (context.Task as {dates: {week:(d:string)=>string[];shift:(d:string,n:number)=>string;valid:(d:string)=>boolean;get:(m:string)=>string;set:(m:string,d:string)=>void;subscribe:(m:string,fn:(d:string)=>void)=>void}}).dates;
 }
 it('shared date picker handles Monday/Sunday, month and year boundaries',()=>{
   const d=model();

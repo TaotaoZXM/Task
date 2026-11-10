@@ -2,7 +2,7 @@
    Completed transcripts are automatically sent through the shared AI chat. */
 (function () {
   "use strict";
-  const B = (window.BOAT = window.BOAT || {});
+  const B = (window.Task = window.Task || {});
   let dialog, status, cancelButton;
   let holding = false;
   let recorder, stream, timer, jobId, generation = 0;
@@ -204,11 +204,11 @@
   }
 
   function init() {
-    dialog = document.createElement("dialog"); dialog.className = "boat-voice";
-    dialog.setAttribute("aria-labelledby", "boatVoiceTitle");
-    dialog.innerHTML = '<h2 id="boatVoiceTitle">按住说话</h2><p>语音将交由阿里云识别，并以文字记录在对话中。</p>' +
-      '<div class="boat-voice-status" role="status" aria-live="polite"></div>' +
-      '<div class="boat-voice-actions"><button type="button" data-voice="cancel">关闭 / 取消</button></div>';
+    dialog = document.createElement("dialog"); dialog.className = "task-voice";
+    dialog.setAttribute("aria-labelledby", "taskVoiceTitle");
+    dialog.innerHTML = '<h2 id="taskVoiceTitle">按住说话</h2><p>语音将交由阿里云识别，并以文字记录在对话中。</p>' +
+      '<div class="task-voice-status" role="status" aria-live="polite"></div>' +
+      '<div class="task-voice-actions"><button type="button" data-voice="cancel">关闭 / 取消</button></div>';
     document.body.appendChild(dialog);
     status = dialog.querySelector('[role="status"]');
     cancelButton = dialog.querySelector('[data-voice="cancel"]');
@@ -216,7 +216,7 @@
 
     dialog.addEventListener("cancel", event => { event.preventDefault(); cancel(); });
     window.addEventListener("pagehide", () => { generation++; release(); });
-    const trigger = document.getElementById("boatDockAi");
+    const trigger = document.getElementById("taskDockAi");
     if (trigger) bindTrigger(trigger);
   }
   B.voice = { beginHold, endHold, cancel, bindTrigger, encodeWav };

@@ -13,7 +13,8 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || "demo-jwt-secret-1234567890";
 process.env.DEVICE_TOKEN_SECRET = process.env.DEVICE_TOKEN_SECRET || "demo-device-secret-1234567890";
 process.env.SERVE_STATIC = process.env.SERVE_STATIC || "1";
 process.env.HOST = process.env.HOST || "127.0.0.1";
-process.env.PORT = process.env.PORT || "8877";
+process.env.PORT = process.env.PORT || "8896";
+process.env.BASE_PATH = process.env.BASE_PATH ?? "/task";
 process.env.NODE_ENV = "demo";
 process.env.ADMIN_USERNAME = "admin";
 // No DEEPSEEK_API_KEY on purpose: intent rules and template replies still work.
@@ -334,7 +335,7 @@ const app = createApp(db, (scoped) => {
 const server = app.listen(Number(process.env.PORT), process.env.HOST, () => {
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : Number(process.env.PORT);
-  console.log(`[demo] BOAT with seeded data: http://127.0.0.1:${port}${env.baseUrlPath}`);
+  console.log(`[demo] Task with seeded data: http://127.0.0.1:${port}${env.baseUrlPath}`);
   console.log(`[demo] one-click UI (auto login): http://127.0.0.1:${port}${env.baseUrlPath}demo`);
   console.log(`[demo] login: ${DEMO_EMAIL} / 12345678  (day: ${DAY})`);
   console.log("[demo] data resets when this process exits; no DeepSeek key => rule-based replies");

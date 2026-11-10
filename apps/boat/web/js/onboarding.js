@@ -2,9 +2,9 @@
    -> explicit cloud consent. NO goals, NO medical history, NO age band. */
 (function () {
   "use strict";
-  const B = (window.BOAT = window.BOAT || {});
+  const B = (window.Task = window.Task || {});
 
-  B.api = B.api || async function boatApi(path, options) {
+  B.api = B.api || async function taskApi(path, options) {
     const opts = options || {};
     const response = await fetch(btUrl(path), Object.assign({}, opts, {
       credentials: "same-origin",
@@ -44,7 +44,7 @@
   }
 
   function choices(items, key, onPick) {
-    return '<div class="boat-onboarding-choices">' + items.map(function (item) {
+    return '<div class="task-onboarding-choices">' + items.map(function (item) {
       const active = draft[key] === item.value ? " active" : "";
       return '<button type="button" data-pick="' + B.escape(key) + '" data-value="' + B.escape(item.value) + '" class="' + active.trim() + '">' + B.escape(item.label) + "</button>";
     }).join("") + "</div>";
@@ -53,15 +53,15 @@
   function render() {
     if (!overlay) return;
     if (!B.features?.wellness) {
-      overlay.innerHTML = '<div class="boat-onboarding-card"><div class="eyebrow">开始之前</div><h2>云端处理</h2>' +
+      overlay.innerHTML = '<div class="task-onboarding-card"><div class="eyebrow">开始之前</div><h2>云端处理</h2>' +
         '<p>使用 AI 对话和语音识别时，输入内容需要发送到云端处理。请明确选择。</p>' +
         choices([{ value: "yes", label: "同意" }, { value: "no", label: "不同意" }], "cloudConsent") +
-        '<p class="boat-muted">不同意也可以手动管理任务、灵感和日常清单。</p>' +
-        '<div class="boat-onboarding-error" id="boatOnboardError"></div><button class="boat-onboarding-next" id="boatOnboardNext" type="button">完成，开始使用</button></div>';
+        '<p class="task-muted">不同意也可以手动管理任务、灵感和日常清单。</p>' +
+        '<div class="task-onboarding-error" id="taskOnboardError"></div><button class="task-onboarding-next" id="taskOnboardNext" type="button">完成，开始使用</button></div>';
       overlay.querySelectorAll("[data-pick]").forEach(function (button) {
         button.addEventListener("click", function () { draft.cloudConsent = button.getAttribute("data-value"); render(); });
       });
-      document.getElementById("boatOnboardNext").addEventListener("click", advance);
+      document.getElementById("taskOnboardNext").addEventListener("click", advance);
       return;
     }
     const steps = ["性别", "喝水目标", "出生年月", "云端同意"];
@@ -70,18 +70,18 @@
       body = "<p>先认识一下。这里不会问目标，也不问病史。</p>" +
         choices([{ value: "female", label: "女" }, { value: "male", label: "男" }, { value: "custom", label: "自选" }], "gender");
     } else if (step === 1) {
-      body = '<p>每天想喝多少水？之后随时可以改。</p><label>基础目标（毫升）<input id="boatOnboardWater" type="number" min="500" max="6000" step="50" value="' + B.escape(draft.waterGoalMl || defaultsFor(draft.gender)) + '"></label><p class="boat-muted">女 1500 / 男 1700，可填 500–6000。</p>';
+      body = '<p>每天想喝多少水？之后随时可以改。</p><label>基础目标（毫升）<input id="taskOnboardWater" type="number" min="500" max="6000" step="50" value="' + B.escape(draft.waterGoalMl || defaultsFor(draft.gender)) + '"></label><p class="task-muted">女 1500 / 男 1700，可填 500–6000。</p>';
     } else if (step === 2) {
-      body = '<p>出生年月只用于记录，不会展示给其他人。</p><label>出生年月<input id="boatOnboardBirth" type="month" value="' + B.escape(draft.birthYm) + '"></label>';
+      body = '<p>出生年月只用于记录，不会展示给其他人。</p><label>出生年月<input id="taskOnboardBirth" type="month" value="' + B.escape(draft.birthYm) + '"></label>';
     } else {
       body = "<p>对话记录需要云端处理才能使用。请明确选择，之后可以在「我的」里改。</p>" +
         choices([{ value: "yes", label: "同意" }, { value: "no", label: "不同意" }], "cloudConsent") +
-        '<p class="boat-muted">不同意仍可手动记录喝水、运动和睡眠，但不能使用对话。</p>';
+        '<p class="task-muted">不同意仍可手动记录喝水、运动和睡眠，但不能使用对话。</p>';
     }
-    overlay.innerHTML = '<div class="boat-onboarding-card"><div class="eyebrow">开始之前 · ' + (step + 1) + "/4</div>" +
+    overlay.innerHTML = '<div class="task-onboarding-card"><div class="eyebrow">开始之前 · ' + (step + 1) + "/4</div>" +
       "<h2>" + B.escape(steps[step]) + "</h2>" + body +
-      '<div class="boat-onboarding-error" id="boatOnboardError"></div>' +
-      '<button class="boat-onboarding-next" id="boatOnboardNext" type="button">' + (step === 3 ? "完成，开始使用" : "下一步") + "</button></div>";
+      '<div class="task-onboarding-error" id="taskOnboardError"></div>' +
+      '<button class="task-onboarding-next" id="taskOnboardNext" type="button">' + (step === 3 ? "完成，开始使用" : "下一步") + "</button></div>";
 
     overlay.querySelectorAll("[data-pick]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -91,19 +91,19 @@
         render();
       });
     });
-    const next = document.getElementById("boatOnboardNext");
+    const next = document.getElementById("taskOnboardNext");
     if (next) next.addEventListener("click", advance);
   }
 
   function fail(message) {
-    const box = document.getElementById("boatOnboardError");
+    const box = document.getElementById("taskOnboardError");
     if (box) box.textContent = message;
   }
 
   async function advance() {
     if (!B.features?.wellness) {
       if (!draft.cloudConsent) return fail("请明确选择是否同意");
-      const button = document.getElementById("boatOnboardNext");
+      const button = document.getElementById("taskOnboardNext");
       button.disabled = true;
       try {
         await B.api("/api/onboarding", { method: "POST", body: JSON.stringify({ cloud_consent: draft.cloudConsent === "yes" }) });
@@ -115,13 +115,13 @@
     }
     if (step === 0 && !draft.gender) return fail("请选择一项");
     if (step === 1) {
-      const input = document.getElementById("boatOnboardWater");
+      const input = document.getElementById("taskOnboardWater");
       const ml = Number(input && input.value);
       if (!Number.isFinite(ml) || ml < 500 || ml > 6000) return fail("请填 500 到 6000 毫升");
       draft.waterGoalMl = Math.round(ml);
     }
     if (step === 2) {
-      const input = document.getElementById("boatOnboardBirth");
+      const input = document.getElementById("taskOnboardBirth");
       const ym = input && input.value;
       if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return fail("请填写出生年月");
       draft.birthYm = ym;
@@ -152,8 +152,8 @@
   function show() {
     if (overlay) return;
     overlay = document.createElement("div");
-    overlay.className = "boat-onboarding";
-    overlay.id = "boatOnboarding";
+    overlay.className = "task-onboarding";
+    overlay.id = "taskOnboarding";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     document.body.appendChild(overlay);

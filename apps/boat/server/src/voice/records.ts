@@ -48,7 +48,7 @@ export async function interpret(db: Db, userId: string, text: string): Promise<I
   let parsed: Interpretation | undefined;
   await deepseekChat({ kind: "voice_understanding", tools: [TOOL], toolChoice: { type: "function", function: { name: "prepare_records" } },
     messages: [
-      { role: "system", content: `你是BOAT记录解析器。今天是${todayShanghai()}，时区Asia/Shanghai。只调用prepare_records一次，不给咨询建议。
+      { role: "system", content: `你是Task记录解析器。今天是${todayShanghai()}，时区Asia/Shanghai。只调用prepare_records一次，不给咨询建议。
 输入可能为普通话、English、粤语或混说。忠实翻译成标准中文单项记录。所有中文/英文数字转阿拉伯数字。蚊=元、三十二蚊五=32.5元。数量/币种/日期不可猜测，缺失则commands=[]并clarification追问。只接受人民币收支，其他币种询问人民币金额，不当作元。
 涵盖任务新建、完成已有任务、明确补记Done、运动、饮食、喝水、入睡起床/睡眠时长、收入支出。Routine日常勾选用record text="routine 标题"，沿用已有记录链路。每项独立command，同类多项也拆分。不能将食物克重变金额或将金钱变水量。食物不编造未给出的克重或热量，可保留一碗/一杯。运动消耗由现有工具算。
 任务新建 text=加任务：标题，title保留标题，deadline仅在明确时填写。完成已有任务action=complete_task，补记已完成action=done；不可把无匹配的完成当新待办。title不含“我完成了”等前缀。完成的日期写day。

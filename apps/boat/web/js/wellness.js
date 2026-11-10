@@ -3,7 +3,7 @@
    "建议，可改" post-exercise hydration suggestion that requires a tap. */
 (function () {
   "use strict";
-  const B = (window.BOAT = window.BOAT || {});
+  const B = (window.Task = window.Task || {});
   const api = B.api || async function (path, options) {
     const opts = options || {};
     const response = await fetch(btUrl(path), Object.assign({}, opts, { credentials: "same-origin", headers: Object.assign({ "Content-Type": "application/json" }, opts.headers || {}) }));
@@ -85,17 +85,17 @@
   }
 
   function recordForm(kind) {
-    if (kind === "food") return '<div class="boat-food-entry"><p>吃了什么，说一句就能记。</p>' +
+    if (kind === "food") return '<div class="task-food-entry"><p>吃了什么，说一句就能记。</p>' +
       '<small>例如：午饭吃了一碗米饭、150 克鸡胸肉</small><button type="button" class="og-action" data-open-chat>去 AI 记录饮食</button></div>';
     const water = kind === "water";
     const sleep = kind === "sleep";
     const amountLabel = water ? "水量（毫升）" : sleep ? "睡眠时长（分钟）" : "运动时长（分钟）";
-    return '<div class="og-form"><input id="boatEntryKind" type="hidden" value="' + kind + '">' +
-      '<label>' + amountLabel + '<input id="boatEntryAmount" type="number" inputmode="numeric" min="1"' +
+    return '<div class="og-form"><input id="taskEntryKind" type="hidden" value="' + kind + '">' +
+      '<label>' + amountLabel + '<input id="taskEntryAmount" type="number" inputmode="numeric" min="1"' +
       (sleep ? ' max="1200"' : '') + ' placeholder="' + (water ? '例如 250' : sleep ? '例如 480' : '例如 30') + '"></label>' +
-      (sleep ? '<input id="boatEntryNote" type="hidden" value=""><p class="boat-muted">也可以在 AI 对话里说“昨晚 11 点睡，早上 7 点醒”。</p>'
-        : '<label>' + (water ? '饮品' : '运动类型') + '<input id="boatEntryNote" maxlength="40" placeholder="' + (water ? '白水、茶或咖啡' : '散步、跑步或攀岩') + '"></label>') +
-      '<button type="button" class="og-action og-primary" id="boatEntryAdd">保存' + subLabel(kind) + '</button></div>';
+      (sleep ? '<input id="taskEntryNote" type="hidden" value=""><p class="task-muted">也可以在 AI 对话里说“昨晚 11 点睡，早上 7 点醒”。</p>'
+        : '<label>' + (water ? '饮品' : '运动类型') + '<input id="taskEntryNote" maxlength="40" placeholder="' + (water ? '白水、茶或咖啡' : '散步、跑步或攀岩') + '"></label>') +
+      '<button type="button" class="og-action og-primary" id="taskEntryAdd">保存' + subLabel(kind) + '</button></div>';
   }
 
   function render(data) {
@@ -105,19 +105,19 @@
     const summary = data.summary || {};
     const week = data.week || [];
     host.innerHTML = cardsHtml(data) +
-      '<div id="boatHealthDate"></div>' +
+      '<div id="taskHealthDate"></div>' +
       (activeKind === "water"
-        ? '<div class="boat-water-progress"><div><strong>已喝 ' + escape(summary.water_ml || 0) + ' ml</strong><span>目标 ' + escape(summary.water_goal_ml || 1500) + ' ml</span></div>' +
+        ? '<div class="task-water-progress"><div><strong>已喝 ' + escape(summary.water_ml || 0) + ' ml</strong><span>目标 ' + escape(summary.water_goal_ml || 1500) + ' ml</span></div>' +
           '<progress value="' + Math.max(0, Number(summary.water_ml || 0)) + '" max="' + Math.max(1, Number(summary.water_goal_ml || 1500)) + '" aria-label="喝水进度"></progress></div>'
         : '') +
-      (activeKind === "water" && data.suggestion ? '<div class="og-suggestion">运动后可增加 ' + escape(data.suggestion.add_ml) + ' ml 水量目标。<button type="button" class="og-action" id="boatApplySuggestion">调整目标</button></div>' : "") +
-      '<div class="boat-section-heading"><h3>记一笔' + subLabel(activeKind) + '</h3></div>' + recordForm(activeKind) +
-      '<div id="boatHealthStatus" class="boat-inline-status" role="status"></div>' +
-      '<div class="boat-section-heading boat-history-heading"><h3>当日' + subLabel(activeKind) + '记录</h3><span>' +
+      (activeKind === "water" && data.suggestion ? '<div class="og-suggestion">运动后可增加 ' + escape(data.suggestion.add_ml) + ' ml 水量目标。<button type="button" class="og-action" id="taskApplySuggestion">调整目标</button></div>' : "") +
+      '<div class="task-section-heading"><h3>记一笔' + subLabel(activeKind) + '</h3></div>' + recordForm(activeKind) +
+      '<div id="taskHealthStatus" class="task-inline-status" role="status"></div>' +
+      '<div class="task-section-heading task-history-heading"><h3>当日' + subLabel(activeKind) + '记录</h3><span>' +
         escape((data.entries || []).filter(function (entry) { return entry.kind === activeKind; }).length) + ' 条</span></div>' +
       '<div class="og-entries">' + entriesHtml(data.entries || [], activeKind) + "</div>";
 
-    if (B.dates) B.dates.mount(document.getElementById("boatHealthDate"), "wellness", "健康");
+    if (B.dates) B.dates.mount(document.getElementById("taskHealthDate"), "wellness", "健康");
 
     host.querySelectorAll("[data-kind]").forEach(function (card) {
       card.addEventListener("click", function () {
@@ -131,9 +131,9 @@
     host.querySelectorAll("[data-shift]").forEach(function (button) {
       button.addEventListener("click", function () { day = shiftDay(day, Number(button.getAttribute("data-shift"))); refresh(); });
     });
-    const dateInput = document.getElementById("boatHealthDay");
+    const dateInput = document.getElementById("taskHealthDay");
     if (dateInput) dateInput.addEventListener("change", function () { if (dateInput.value) { day = dateInput.value; refresh(); } });
-    const apply = document.getElementById("boatApplySuggestion");
+    const apply = document.getElementById("taskApplySuggestion");
     if (apply) apply.addEventListener("click", function () {
       api("/api/wellness/days/" + encodeURIComponent(day) + "/water-goal", { method: "POST", body: JSON.stringify({ apply_suggestion: true }) })
         .then(refresh).catch(function () {});
@@ -142,11 +142,11 @@
       button.addEventListener("click", function () {
         if (B.taskHub && B.taskHub.leave) B.taskHub.leave();
         if (typeof window.showScreen === "function") window.showScreen("start");
-        const input = document.getElementById("boatChatInput");
+        const input = document.getElementById("taskChatInput");
         if (input) input.focus();
       });
     });
-    const add = document.getElementById("boatEntryAdd");
+    const add = document.getElementById("taskEntryAdd");
     if (add) add.addEventListener("click", addManual);
     host.querySelectorAll("[data-delete]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -166,11 +166,11 @@
 
   async function addManual() {
     if (!host) return;
-    const kind = document.getElementById("boatEntryKind").value;
-    const amount = Number(document.getElementById("boatEntryAmount").value);
-    const note = document.getElementById("boatEntryNote").value.trim();
-    const status = document.getElementById("boatHealthStatus");
-    const add = document.getElementById("boatEntryAdd");
+    const kind = document.getElementById("taskEntryKind").value;
+    const amount = Number(document.getElementById("taskEntryAmount").value);
+    const note = document.getElementById("taskEntryNote").value.trim();
+    const status = document.getElementById("taskHealthStatus");
+    const add = document.getElementById("taskEntryAdd");
     if (!Number.isFinite(amount) || amount <= 0) { status.textContent = "请填写大于 0 的数量"; return; }
     if (kind === "sleep" && amount > 1200) { status.textContent = "睡眠时长请填写 1200 分钟以内"; return; }
     add.disabled = true;
@@ -207,11 +207,11 @@
     if (!cal) return;
     cal.classList.add("og-enabled");
     host = document.createElement("div");
-    host.id = "boatHealth";
+    host.id = "taskHealth";
     cal.insertBefore(host, cal.firstChild);
     refresh();
     if (B.event) {
-      B.event.addEventListener("boat-record", refresh);
+      B.event.addEventListener("task-record", refresh);
       B.event.addEventListener("auth", refresh);
       B.event.addEventListener("onboarded", refresh);
     }

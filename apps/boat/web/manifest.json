@@ -1,6 +1,6 @@
 {
-  "name": "BOAT",
-  "short_name": "BOAT",
+  "name": "Task",
+  "short_name": "Task",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

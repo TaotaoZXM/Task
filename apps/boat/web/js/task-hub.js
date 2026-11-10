@@ -7,7 +7,7 @@
    step (D1.6). */
 (function () {
   "use strict";
-  var B = (window.BOAT = window.BOAT || {});
+  var B = (window.Task = window.Task || {});
 
   var SUBS = [
     { key: "todo", label: "To-do", tone: "green", screen: "todoScreen" },
@@ -63,7 +63,7 @@
     });
     if (!grid) return;
     SUBS.forEach(function (sub) {
-      var badge = grid.querySelector('[data-hub="' + sub.key + '"] .boat-task-value');
+      var badge = grid.querySelector('[data-hub="' + sub.key + '"] .task-task-value');
       if (badge) {
         badge.textContent = String(totals[sub.key]);
       }
@@ -84,16 +84,16 @@
     current = null;
     setTodoHead(false);
     var start = document.getElementById("startScreen");
-    if (start) start.classList.remove("boat-subpage-feedback");
+    if (start) start.classList.remove("task-subpage-feedback");
     var feedback = document.getElementById("feedbackBlock");
     if (feedback && feedbackWasHidden) feedback.classList.add("hidden");
     // The grid belongs to the Task sub-pages only — hide it on leave, or it
     // would leak into whichever screen it was last mounted on (e.g. the chat
     // home, which the 正反馈 sub-page reuses).
     if (grid) grid.style.display = "none";
-    document.dispatchEvent(new Event("boat-task-view"));
+    document.dispatchEvent(new Event("task-task-view"));
     if (grid) {
-      grid.querySelectorAll(".boat-task-cell").forEach(function (cell) { cell.classList.remove("active"); cell.setAttribute("aria-selected", "false"); });
+      grid.querySelectorAll(".task-task-cell").forEach(function (cell) { cell.classList.remove("active"); cell.setAttribute("aria-selected", "false"); });
     }
   }
 
@@ -118,14 +118,14 @@
     } else {
       go("start");
       var start = document.getElementById("startScreen");
-      if (start) start.classList.add("boat-subpage-feedback");
+      if (start) start.classList.add("task-subpage-feedback");
       if (feedback) feedback.classList.remove("hidden");
       if (start) start.scrollTop = start.scrollHeight;
     }
 
     // To-do and Done now have independent dock entries; optional reflection restores the old hub.
     if (B.features?.taskReflection) mountGrid(sub.screen);
-    document.dispatchEvent(new Event("boat-task-view"));
+    document.dispatchEvent(new Event("task-task-view"));
     var cell = grid.querySelector('[data-hub="' + key + '"]');
     if (cell) { cell.classList.add("active"); cell.setAttribute("aria-selected", "true"); }
     refreshCounts();
@@ -133,24 +133,24 @@
 
   function init() {
     var phone = document.querySelector(".phone");
-    if (!phone || document.getElementById("boatTaskGrid")) return;
+    if (!phone || document.getElementById("taskTaskGrid")) return;
 
     grid = document.createElement("div");
-    grid.id = "boatTaskGrid";
-    grid.className = "boat-task-grid og-cards";
+    grid.id = "taskTaskGrid";
+    grid.className = "task-task-grid og-cards";
     grid.setAttribute("role", "tablist");
     grid.setAttribute("aria-label", "任务子页面");
     grid.innerHTML = SUBS.map(function (sub) {
-      return '<button class="boat-task-cell og-card" type="button" role="tab" aria-selected="false" data-hub="' + sub.key + '" aria-label="' + sub.label + '">' +
+      return '<button class="task-task-cell og-card" type="button" role="tab" aria-selected="false" data-hub="' + sub.key + '" aria-label="' + sub.label + '">' +
         '<span class="og-card-label">' + sub.label + '</span>' +
-        '<span class="og-value"><span class="boat-task-value">0</span><small>' + (sub.key === "feedback" ? '条' : '项') + '</small></span>' +
+        '<span class="og-value"><span class="task-task-value">0</span><small>' + (sub.key === "feedback" ? '条' : '项') + '</small></span>' +
         '<span class="og-sub">' + ({todo:'待安排与进行中',done:'已完成的任务',reviews:'待完成的复盘',feedback:'值得记住的小进步'})[sub.key] + '</span>' +
       '</button>';
     }).join("");
     grid.style.display = "none";
     phone.appendChild(grid);
 
-    grid.querySelectorAll(".boat-task-cell").forEach(function (cell) {
+    grid.querySelectorAll(".task-task-cell").forEach(function (cell) {
       cell.addEventListener("click", function () { enter(cell.dataset.hub); });
     });
 

@@ -1,17 +1,17 @@
 [Unit]
-# BOAT is a standalone application. This unit must never point at qingzhou's
+# Task is a standalone application. This unit must never point at qingzhou's
 # directory, user or env file: qingzhou is a separate app with its own service,
 # database and release cycle.
-Description=BOAT API (Express + TypeScript + PostgreSQL)
+Description=Task API (Express + TypeScript + PostgreSQL)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=boat
-Group=boat
-WorkingDirectory=/opt/boat
-EnvironmentFile=/etc/boat.env
+User=task
+Group=task
+WorkingDirectory=/opt/task
+EnvironmentFile=/etc/task.env
 ExecStart=/usr/bin/node --import tsx server/src/index.ts
 Restart=on-failure
 RestartSec=3

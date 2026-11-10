@@ -118,7 +118,7 @@ function fixture(api: (path: string, options?: { body?: string }) => Promise<unk
   const nodes: Record<string, Element> = {};
   const B: Record<string, any> = { api, dayKey: () => "2026-11-05" };
   const context = vm.createContext({
-    crypto: { randomUUID }, localStorage: { getItem: () => "1" }, BOAT: B, Date, JSON, Number, String, Object, Array, Boolean, Math, console,
+    crypto: { randomUUID }, localStorage: { getItem: () => "1" }, Task: B, Date, JSON, Number, String, Object, Array, Boolean, Math, console,
     btUrl: (path: string) => path,
     fetch: async (path: string) => ({ ok: true, json: () => api(path) }),
     document: { readyState: "loading", addEventListener() {},
@@ -168,13 +168,13 @@ describe("PRD v1.2 frontend regressions", () => {
     f.nodes.startScreen = f.element();
     f.load("js/chat.js"); f.B.chat.init();
     await new Promise(resolve => setImmediate(resolve));
-    const bubbleCount = () => f.nodes.boatChatList.children.length;
+    const bubbleCount = () => f.nodes.taskChatList.children.length;
     assert.equal(bubbleCount(), 2);
     await f.B.chat.loadHistory(); assert.equal(bubbleCount(), 2);
     const sending = f.B.chat.sendText(original, "voice");
-    assert.equal(f.nodes.boatChatList.children.at(-1)!.textContent, original);
+    assert.equal(f.nodes.taskChatList.children.at(-1)!.textContent, original);
     await sending;
-    f.nodes.boatChatInput.value = "午饭32";
+    f.nodes.taskChatInput.value = "午饭32";
     await f.B.chat.send();
     assert.equal(sent.length, 2);
     assert.equal(sent[0].source, "voice"); assert.equal(sent[1].source, "web");
@@ -193,23 +193,23 @@ describe("PRD v1.2 frontend regressions", () => {
       }
       return { diary: "server diary", narrative: "report" };
     });
-    f.nodes.boatReportBody = f.element();
+    f.nodes.taskReportBody = f.element();
     f.load("js/records.js");
     await f.B.records.renderReport();
-    const diary = f.nodes.boatDiary;
+    const diary = f.nodes.taskDiary;
     diary.value = "my unsaved diary";
     diary.handlers.input();
-    const button = f.nodes.boatDiarySave;
+    const button = f.nodes.taskDiarySave;
     await button.handlers.click();
     assert.equal(button.disabled, false);
     assert.equal(diary.value, "my unsaved diary");
-    assert.match(f.nodes.boatReportBody.children.at(-1)!.textContent, /保存失败/);
+    assert.match(f.nodes.taskReportBody.children.at(-1)!.textContent, /保存失败/);
     fail = false;
     await button.handlers.click();
-    assert.match(f.nodes.boatReportBody.children.at(-1)!.textContent, /已保存/);
+    assert.match(f.nodes.taskReportBody.children.at(-1)!.textContent, /已保存/);
     assert.deepEqual(JSON.parse(requests[1]), { day: "2026-11-05", diary: "my unsaved diary" });
     await f.B.records.renderReport();
-    assert.match(f.nodes.boatReportBody.innerHTML, /my unsaved diary/);
+    assert.match(f.nodes.taskReportBody.innerHTML, /my unsaved diary/);
   });
 
   it("category requests use the selected ledger date and summarize income separately", async () => {
@@ -220,13 +220,13 @@ describe("PRD v1.2 frontend regressions", () => {
     });
     f.B.records = { expenseDay: () => "2026-10-20" };
     f.nodes.ledgerScreen = f.element();
-    f.nodes.boatLedger = f.element();
+    f.nodes.taskLedger = f.element();
     f.load("js/expense-subpages.js");
     // Initialization is intentionally deferred in this fixture.
     vm.runInContext("document.readyState = 'complete'", f.context);
     f.load("js/expense-subpages.js");
     const total = f.element();
-    f.nodes.boatCategories.querySelector = () => total;
+    f.nodes.taskCategories.querySelector = () => total;
     f.B.expenseSubs.activate("categories");
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(requests[0], "/api/expenses?day=2026-10-20");

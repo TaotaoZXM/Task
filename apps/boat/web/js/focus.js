@@ -3,7 +3,7 @@
    Background choice is localStorage-only (never stored in the database). */
 (function () {
   "use strict";
-  const B = (window.BOAT = window.BOAT || {});
+  const B = (window.Task = window.Task || {});
   const api = B.api || async function (path, options) {
     const opts = options || {};
     const response = await fetch(btUrl(path), Object.assign({}, opts, { credentials: "same-origin", headers: Object.assign({ "Content-Type": "application/json" }, opts.headers || {}) }));
@@ -17,7 +17,7 @@
     { name: "雾灰", css: "#eeeeee" },
     { name: "纸白", css: "#f8f8f8" }
   ];
-  const BG_KEY = "boat-focus-bg";
+  const BG_KEY = "task-focus-bg";
   let overlay = null;
   let session = null;
   let offsetMs = 0;
@@ -47,11 +47,11 @@
   function render() {
     if (!overlay || !session) return;
     const remaining = Math.max(0, Number(session.plannedSec) - elapsedSeconds());
-    const time = overlay.querySelector(".boat-focus-time");
+    const time = overlay.querySelector(".task-focus-time");
     if (time) time.textContent = clock(remaining);
-    const status = overlay.querySelector(".boat-focus-status");
+    const status = overlay.querySelector(".task-focus-status");
     if (status) status.textContent = session.status === "paused" ? "已暂停" : session.status === "running" ? "进行中" : "已结束";
-    overlay.querySelector(".boat-focus-card").style.background = background().css;
+    overlay.querySelector(".task-focus-card").style.background = background().css;
   }
 
   function stopTimer() {
@@ -62,15 +62,15 @@
   function show() {
     if (overlay) return;
     overlay = document.createElement("div");
-    overlay.className = "boat-focus-overlay";
-    overlay.id = "boatFocus";
-    overlay.innerHTML = '<div class="boat-focus-card"><div class="eyebrow">FOCUS</div>' +
-      '<div class="boat-focus-time">00:00</div><div class="boat-focus-status"></div>' +
-      '<div class="boat-focus-actions"><button type="button" data-focus="pause">暂停</button>' +
+    overlay.className = "task-focus-overlay";
+    overlay.id = "taskFocus";
+    overlay.innerHTML = '<div class="task-focus-card"><div class="eyebrow">FOCUS</div>' +
+      '<div class="task-focus-time">00:00</div><div class="task-focus-status"></div>' +
+      '<div class="task-focus-actions"><button type="button" data-focus="pause">暂停</button>' +
       '<button type="button" data-focus="resume">继续</button><button type="button" data-focus="finish">结束</button>' +
       '<button type="button" data-focus="abandon">放弃</button><button type="button" data-focus="close">收起</button></div>' +
-      '<div class="boat-focus-actions">' + BACKGROUNDS.map(function (bg, i) {
-        return '<button type="button" class="boat-focus-bg" data-bg="' + i + '">' + bg.name + "</button>";
+      '<div class="task-focus-actions">' + BACKGROUNDS.map(function (bg, i) {
+        return '<button type="button" class="task-focus-bg" data-bg="' + i + '">' + bg.name + "</button>";
       }).join("") + "</div></div>";
     document.body.appendChild(overlay);
     overlay.querySelectorAll("[data-focus]").forEach(function (button) {

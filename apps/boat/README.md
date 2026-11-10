@@ -1,6 +1,12 @@
-# BOAT 应用开发与运行说明
+# Task 应用开发与运行说明
 
-BOAT 的唯一运行时应用：Web/PWA 前端 + Express / TypeScript API + PostgreSQL。产品由应用与桌面小方屏组成，本目录包含应用及设备共用后端，不包含已验收的小方屏固件或硬件交付。
+## 独立项目说明
+
+本仓库现为 **Task productivity tool**。当前功能范围、身份隔离配置及待开发项以 [根 README](../../README.md) 为准。以下内容是从 BOAT 分叉保留的历史实现说明，不代表 Overview / Manage / Today 已开发。应用目录暂沿用 `apps/boat`。
+
+本地运行 `npm run demo` 默认使用 `http://127.0.0.1:8896/task/`；生产端口 `3200`，服务 `task.service`，Cookie `task_session`，缓存 `task-v1`。类型检查和 117 项测试通过。Expense 页面已停用，兼容接口仍保留；健康及任务复盘默认关闭。
+
+Task 的唯一运行时应用：Web/PWA 前端 + Express / TypeScript API + PostgreSQL。产品由应用与桌面小方屏组成，本目录包含应用及设备共用后端，不包含已验收的小方屏固件或硬件交付。
 
 文档核对日期：**2026-11-09（Asia/Shanghai）**。当前需求基线为 **《A10 PRD v1.2（已确认）》**（2026-11-05 桃桃确认），后续用户已确认的调整以本页和模块履历补充，外部 PRD 尚未改写。来源路径及后续版本同步规则见 [项目 README](../../README.md#产品依据与文档更新)。
 
@@ -21,7 +27,7 @@ Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅�
 | Today | Cal 月历和选中日记录在前，战报与日记在后；Done 管理归 Task | `web/index.html`、`web/js/records.js`、`server/src/report/` |
 | Focus | 服务端时间源、暂停 / 继续 / 结束、刷新恢复、本地背景 | `server/src/focus/`、`web/js/focus.js` |
 | 账号与用量 | 导出、删除；月费上限默认 50 元，应用内无额度数字，超限软停 | `server/src/account/`、`usage/` |
-| 设备 API | `boatr_` 设备令牌、撤销、对话限流、CORS 白名单；`/v1/chat`、`/v1/summary` 和专注接口 | `server/src/devices/`、`auth/session.ts`、`chat/routes.ts` |
+| 设备 API | `taskr_` 设备令牌、撤销、对话限流、CORS 白名单；`/v1/chat`、`/v1/summary` 和专注接口 | `server/src/devices/`、`auth/session.ts`、`chat/routes.ts` |
 | KB / 记忆 | 知识库来源、区间、版本与个人修正；可选事件投影、日摘要，依赖 002 迁移 | `server/src/wellness/logic/kb.ts`、`kb/`、`memory/` |
 | 生理预留 | `GET /api/physiology` 返回空字段，不依赖真机、不进入轻启动推荐 | `server/src/index.ts` |
 
@@ -71,15 +77,15 @@ npm ci
 npm run demo
 ```
 
-打开 [演示入口](http://127.0.0.1:8877/demo) 自动登录，或使用 `admin` / `12345678` 登录。数据由进程内假数据层提供，重启重置，不需要 PostgreSQL。演示模式不等于真实数据库或模型验证；脚本不会主动清除继承的模型环境变量。
+打开 [演示入口](http://127.0.0.1:8896/demo) 自动登录，或使用 `admin` / `12345678` 登录。数据由进程内假数据层提供，重启重置，不需要 PostgreSQL。演示模式不等于真实数据库或模型验证；脚本不会主动清除继承的模型环境变量。
 
 验证生产子路径形态：
 
 ```bash +code
-BASE_PATH=/boat PORT=8878 npm run demo
+BASE_PATH=/task PORT=8878 npm run demo
 ```
 
-打开 [带前缀演示](http://127.0.0.1:8878/boat/demo)。
+打开 [带前缀演示](http://127.0.0.1:8878/task/demo)。
 
 ## 真实数据库运行
 
@@ -88,10 +94,10 @@ BASE_PATH=/boat PORT=8878 npm run demo
 ```dotenv +code
 NODE_ENV=development
 HOST=127.0.0.1
-PORT=3100
+PORT=3200
 BASE_PATH=
 SERVE_STATIC=1
-DATABASE_URL=postgresql://boat:replace-with-local-password@127.0.0.1:5432/boat
+DATABASE_URL=postgresql://task:replace-with-local-password@127.0.0.1:5432/task
 JWT_SECRET=replace-with-a-random-secret-at-least-16-characters
 DEVICE_TOKEN_SECRET=replace-with-another-random-secret
 MIGRATE_MAX=001
@@ -105,7 +111,7 @@ npm run migrate
 npm start
 ```
 
-默认打开 [本地应用](http://127.0.0.1:3100/)。`npm start` 自身也会调用迁移，迁移以 `schema_migrations` 记录已执行文件。
+默认打开 [本地应用](http://127.0.0.1:3200/)。`npm start` 自身也会调用迁移，迁移以 `schema_migrations` 记录已执行文件。
 
 **迁移版本规则：**按文件名开头的数字版本选择；`001` 与 `001_init` 都选择版本 001 的所有迁移，`002` 与 `002_memory` 都包含 001 和 002。非法版本值会报错，避免静默跳过。
 
@@ -150,9 +156,9 @@ Task 待办按截止日筛选，未设截止日期的任务保留显示；Done /
 
 | 配置 | 当前约定 |
 | --- | --- |
-| `BASE_PATH` | 本地根路径留空；生产为 `/boat` |
+| `BASE_PATH` | 本地根路径留空；生产为 `/task` |
 | `SERVE_STATIC` | 生产必须为 `1`，由 Node 注入 `<base>` 与 `window.BT_BASE` |
-| `DATABASE_URL` | BOAT 独立 PG 连接串 |
+| `DATABASE_URL` | Task 独立 PG 连接串 |
 | `JWT_SECRET` / `DEVICE_TOKEN_SECRET` | 分别用于账号会话 / 设备令牌哈希，不沿用 qingzhou 密钥 |
 | `MIGRATE_MAX` | 默认 `001`；兼容完整文件名，002 启用条件见上一节 |
 | `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | 默认模型配置 `deepseek-flash`；无密钥走规则 / 模板及相应降级逻辑，不保证所有输入可记录 |
@@ -160,7 +166,7 @@ Task 待办按截止日筛选，未设截止日期的任务保留显示；Done /
 | `CHAT_RATE_PER_MINUTE` | 默认每账号 + IP 每分钟 20 次，单进程内存桶 |
 | `V1_CORS_ORIGINS` | 设备 API Origin 白名单，不使用通配符 |
 | `APP_PUBLIC_URL` | 生产为 `https://www.myqingzhou.com`，邮件路径由 `BASE_PATH` 补齐 |
-| `DATA_DIR` | 额外食物目录数据；生产约定 `/opt/boat/data` |
+| `DATA_DIR` | 额外食物目录数据；生产约定 `/opt/task/data` |
 
 ```bash +code
 npm run dev                       # 开发监听
@@ -170,15 +176,15 @@ npm run nightly                   # 已启用记忆表时重建摘要
 npm run migrate:mysql -- --dry-run # 可选历史导入预演，需 MySQL 和 PG 连接
 ```
 
-MySQL 仅用于可选的 qingzhou 历史数据只读导入，BOAT 正常运行依赖 PostgreSQL；不导入也可从空库运行。
+MySQL 仅用于可选的 qingzhou 历史数据只读导入，Task 正常运行依赖 PostgreSQL；不导入也可从空库运行。
 
 ## 部署与隔离
 
-配置的生产入口为 [BOAT](https://www.myqingzhou.com/boat/)。运行目录 `/opt/boat`，配置 `/etc/boat.env`，服务 `boat.service`，端口 `127.0.0.1:3100`，数据库 PostgreSQL `boat`。独立运行的 qingzhou 保持自己的进程、数据库、端口与发布周期。
+配置的生产入口为 [Task](https://www.myqingzhou.com/task/)。运行目录 `/opt/task`，配置 `/etc/task.env`，服务 `task.service`，端口 `127.0.0.1:3200`，数据库 PostgreSQL `task`。独立运行的 qingzhou 保持自己的进程、数据库、端口与发布周期。
 
-- Nginx 使用 [配置片段](deploy/nginx-boat.conf) 反代整个 `/boat/`，与 qingzhou 共用主机名与证书；不要让 Nginx 直接读盘返回 `index.html`。
-- 会话名为 `boat_session`，生产 Path 为 `/boat`；PWA 只清理 `boat-*` 桶，当前缓存名是 `boat-v14`。
-- 只部署 `apps/boat/` 运行时，排除 `legacy/`；BOAT 回滚到上一版 BOAT 代码，不用旧 qingzhou 快照回滚。涉及数据库结构变更时需另评估迁移兼容性。
+- Nginx 使用 [配置片段](deploy/nginx-task.conf) 反代整个 `/task/`，与 qingzhou 共用主机名与证书；不要让 Nginx 直接读盘返回 `index.html`。
+- 会话名为 `task_session`，生产 Path 为 `/task`；PWA 只清理 `task-*` 桶，当前缓存名是 `task-v14`。
+- 只部署 `apps/boat/` 运行时，排除 `legacy/`；Task 回滚到上一版 Task 代码，不用旧 qingzhou 快照回滚。涉及数据库结构变更时需另评估迁移兼容性。
 - 前端资源发布时递增 `sw.js` 缓存版本；只改 README 不需要升级 PWA 缓存。
 
 详细步骤见 [部署手册](deploy/README.md)。Node 版本按本应用的 **≥ 22**，本轮未执行部署。
@@ -195,7 +201,7 @@ MySQL 仅用于可选的 qingzhou 历史数据只读导入，BOAT 正常运行�
 | `npm test` | **111 / 111 通过**，27 个 suite，8 个测试文件 | 假数据层、规则逻辑、ASR / 记录接口模拟、前端脚本行为及结构断言 |
 | 迁移版本选择核对 | `001` / `001_init` → 3；`002` / `002_memory` → 4 | 假执行器选择测试；基础迁移另经嵌入式 PostgreSQL 实际执行 |
 
-浏览器（Playwright，本地 `/boat/` 演示）已验证：Wellness / Expense 默认子页重置、历史日分类、Today 当月今天重置、日记模拟 503 失败保留草稿并重试成功、对话收入与简短支出。演示使用假数据，不代表真实 PostgreSQL 持久化或线上验收。另用 PGlite 嵌入式 PostgreSQL 引擎验证了实际 SQL：新库 / 旧库升级、六类记录写入、任务截止时间及完成、幂等重试、失败回滚、删号级联。该验证不替代目标 RDS 的网络、权限和扩展联调。
+浏览器（Playwright，本地 `/task/` 演示）已验证：Wellness / Expense 默认子页重置、历史日分类、Today 当月今天重置、日记模拟 503 失败保留草稿并重试成功、对话收入与简短支出。演示使用假数据，不代表真实 PostgreSQL 持久化或线上验收。另用 PGlite 嵌入式 PostgreSQL 引擎验证了实际 SQL：新库 / 旧库升级、六类记录写入、任务截止时间及完成、幂等重试、失败回滚、删号级联。该验证不替代目标 RDS 的网络、权限和扩展联调。
 
 单测通过不等于真实 PostgreSQL 迁移、真实模型、线上服务或硬件链路验收通过。本轮未对 `legacy/` 运行测试，也不沿用旧 README 的 66 项测试结果作为当前记录。
 

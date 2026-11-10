@@ -1,12 +1,12 @@
 /* Expense sub-pages: 收支记录 (the single merged ledger) / 收支分类.
-   The ledger flow itself (#boatLedger, rendered by records.js) records BOTH
+   The ledger flow itself (#taskLedger, rendered by records.js) records BOTH
    income and expense via the expenses.kind column; there is deliberately no
    separate income panel and no localStorage fallback any more — user request
    2026-11-05. This module only owns the sub-tab switching and the category
    summary panel. */
 (function () {
   "use strict";
-  var B = (window.BOAT = window.BOAT || {});
+  var B = (window.Task = window.Task || {});
   var SUBS = [
     { key: "ledger", label: "收支记录" },
     { key: "categories", label: "收支分类" }
@@ -42,13 +42,13 @@
 
   function categoryBars(map, total, tone, emptyText) {
     var keys = Object.keys(map);
-    if (!keys.length) return '<div class="boat-cat-empty">' + emptyText + "</div>";
+    if (!keys.length) return '<div class="task-cat-empty">' + emptyText + "</div>";
     return keys.sort(function (a, b) { return map[b] - map[a]; }).map(function (key) {
       var value = map[key];
       var pct = total > 0 ? Math.round((value / total) * 100) : 0;
-      return '<div class="boat-cat-row"><div class="boat-cat-head"><b>' + escape(key) +
+      return '<div class="task-cat-row"><div class="task-cat-head"><b>' + escape(key) +
         "</b><span>" + escape(yuan(value)) + " 元 · " + pct + "%</span></div>" +
-        '<div class="boat-cat-bar' + (tone === "income" ? " income" : "") + '"><i style="width:' + pct + '%"></i></div></div>';
+        '<div class="task-cat-bar' + (tone === "income" ? " income" : "") + '"><i style="width:' + pct + '%"></i></div></div>';
     }).join("");
   }
 
@@ -56,12 +56,12 @@
     var request = ++categoryRequest;
     var today = B.records ? B.records.expenseDay() : dayKey();
     panels.categories.innerHTML =
-      '<div id="boatCategoryDate"></div><h3>收支分类</h3>' +
-      '<p class="boat-subnote">按所选日期 ' + escape(today) + ' 的流水汇总，收入与支出都来自云端记录。</p>' +
-      '<div class="boat-subtotal">统计中…</div>' +
-      '<div id="boatCategoryBody"><div class="boat-cat-empty">正在读取当天流水…</div></div>';
+      '<div id="taskCategoryDate"></div><h3>收支分类</h3>' +
+      '<p class="task-subnote">按所选日期 ' + escape(today) + ' 的流水汇总，收入与支出都来自云端记录。</p>' +
+      '<div class="task-subtotal">统计中…</div>' +
+      '<div id="taskCategoryBody"><div class="task-cat-empty">正在读取当天流水…</div></div>';
 
-    if (B.dates) B.dates.mount(document.getElementById("boatCategoryDate"), "expense", "收支");
+    if (B.dates) B.dates.mount(document.getElementById("taskCategoryDate"), "expense", "收支");
     api("/api/expenses?day=" + encodeURIComponent(today)).then(function (data) {
       if (request !== categoryRequest) return;
       var maps = { expense: {}, income: {} };
@@ -72,12 +72,12 @@
         maps[kind][key] = (maps[kind][key] || 0) + (Number(item.amount) || 0);
         totals[kind] += Number(item.amount) || 0;
       });
-      var totalEl = panels.categories.querySelector(".boat-subtotal");
+      var totalEl = panels.categories.querySelector(".task-subtotal");
       if (totalEl) {
         totalEl.innerHTML = "当日结余 " + escape(yuan(totals.income - totals.expense)) +
           " 元<small>收入 " + escape(yuan(totals.income)) + " · 支出 " + escape(yuan(totals.expense)) + "</small>";
       }
-      var body = document.getElementById("boatCategoryBody");
+      var body = document.getElementById("taskCategoryBody");
       if (!body) return;
       body.innerHTML =
         '<div class="og-section-label" style="margin:10px 2px 6px;color:var(--muted);font-size:11px;letter-spacing:.1em">支出分类</div>' +
@@ -86,8 +86,8 @@
         categoryBars(maps.income, totals.income, "income", "这一天还没有收入。");
     }).catch(function () {
       if (request !== categoryRequest) return;
-      var body = document.getElementById("boatCategoryBody");
-      if (body) body.innerHTML = '<div class="boat-cat-empty">流水暂时读不出来，稍后再试。</div>';
+      var body = document.getElementById("taskCategoryBody");
+      if (body) body.innerHTML = '<div class="task-cat-empty">流水暂时读不出来，稍后再试。</div>';
     });
   }
 
@@ -112,14 +112,14 @@
 
   function init() {
     var screen = document.getElementById("ledgerScreen");
-    if (!screen || document.getElementById("boatExpenseSubs")) return;
-    ledger = document.getElementById("boatLedger");
+    if (!screen || document.getElementById("taskExpenseSubs")) return;
+    ledger = document.getElementById("taskLedger");
     if (!ledger) return;
     lead = screen.querySelector(".module-lead");
 
     tabs = document.createElement("div");
-    tabs.id = "boatExpenseSubs";
-    tabs.className = "boat-subtabs";
+    tabs.id = "taskExpenseSubs";
+    tabs.className = "task-subtabs";
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-label", "记账子页面");
     tabs.innerHTML = SUBS.map(function (sub) {
@@ -128,8 +128,8 @@
     screen.insertBefore(tabs, ledger);
 
     var categoryBox = document.createElement("div");
-    categoryBox.className = "boat-panel boat-subpanel";
-    categoryBox.id = "boatCategories";
+    categoryBox.className = "task-panel task-subpanel";
+    categoryBox.id = "taskCategories";
     categoryBox.style.display = "none";
     screen.appendChild(categoryBox);
     panels.categories = categoryBox;

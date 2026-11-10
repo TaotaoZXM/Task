@@ -8,15 +8,15 @@ import { bearer, readCookies } from "../http.js";
 import type { AuthUser, AuthedRequest } from "../types.js";
 
 /**
- * BOAT and qingzhou share the www.myqingzhou.com host, so the cookie name and
- * Path must both be BOAT-specific. Reusing qingzhou's name under Path=/ would
+ * Task and qingzhou share the www.myqingzhou.com host, so the cookie name and
+ * Path must both be Task-specific. Reusing qingzhou's name under Path=/ would
  * make the two apps overwrite each other's session on every login.
  */
-export const SESSION_COOKIE = "boat_session";
+export const SESSION_COOKIE = "task_session";
 export const SESSION_TTL = "7d";
-export const DEVICE_PREFIX = "boatr_";
+export const DEVICE_PREFIX = "taskr_";
 
-/** Scoped to the app's mount prefix: /boat in production, / for local dev. */
+/** Scoped to the app's mount prefix: /task in production, / for local dev. */
 function sessionCookiePath() {
   return env.basePath || "/";
 }
@@ -90,7 +90,7 @@ export function signToken(user: Pick<AuthUser, "id" | "email" | "token_version">
 }
 
 /**
- * WP2.5: a Bearer value starting with `boatr_` is a long-lived device token.
+ * WP2.5: a Bearer value starting with `taskr_` is a long-lived device token.
  * It is independent of token_version and is revoked on its own.
  */
 export async function userFromRequest(db: Db, req: Request): Promise<{ user: AuthUser; viaDevice: boolean } | null> {

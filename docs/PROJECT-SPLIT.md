@@ -38,3 +38,18 @@ Overview / Manage / Today、任务关系图与 AI 任务拆解目前仅完成讨
 ## 待确定
 
 用户已确认新仓库名称为 `Task`，现有 `BOAT` 保留完整产品名称。此轮完成拆仓与恢复，不将 Overview 关系图作为本轮开发范围。
+
+## 独立运行配置
+
+| 项目 | BOAT | Task |
+| --- | --- | --- |
+| 本地目录 | `/Users/xiaoming/Projects/C03-BOAT` | `/Users/xiaoming/Projects/Task` |
+| GitHub | `https://github.com/TaotaoZXM/BOAT` | `https://github.com/TaotaoZXM/Task` |
+| 应用目录 | `apps/boat` | `apps/boat`（沿用目录，避免同时重构） |
+| 本地演示 | `http://127.0.0.1:8894/boat/` | `http://127.0.0.1:8896/task/` |
+| 生产端口 | `3100` | `3200` |
+| Cookie / 设备令牌 | `boat_session` / `boatr_` | `task_session` / `taskr_` |
+| PWA 缓存前缀 | `boat-` | `task-` |
+| 数据库与服务 | `boat` / `boat.service` | `task` / `task.service` |
+
+代码分叉记录为共同提交 `40d7b26`（包含方案），功能基线为 `0c935aa`。未来修复可按需移植提交，两仓不自动同步。此轮未执行云端部署或数据库迁移。两个项目各自的 117 项测试和类型检查已通过；真实语音调用与真实数据库部署仍需独立验收。

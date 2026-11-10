@@ -97,7 +97,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "boat-v14"/);
+    assert.match(sw, /const CACHE = "task-v1"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -107,13 +107,13 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     // API bypass must follow the mount prefix, not assume the host root.
     assert.ok(sw.includes('startsWith(BASE + "api/")'));
     assert.ok(sw.includes('startsWith(BASE + "v1/")'));
-    // Only boat-* buckets are pruned; qingzhou shares the origin's CacheStorage.
+    // Only task-* buckets are pruned; qingzhou shares the origin's CacheStorage.
     assert.ok(sw.includes("key.startsWith(PREFIX)"));
   });
 
   it("F-S4: dock renders the AI orb and the five requested slots", () => {
     const dock = readFileSync(join(root, "web", "js", "dock.js"), "utf8");
-    assert.ok(dock.includes('id="boatDockAi"'));
+    assert.ok(dock.includes('id="taskDockAi"'));
     for (const [label, screen] of [
       ["To-do", "todo"], ["Done", "done"], ["Idea", "idea"], ["Wellness", "cal"],
       ["Routine", "routine"], ["Today", "today"],
@@ -138,7 +138,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.ok(taskHub.includes('data-hub="'));
     // No standalone hub screen and no "今天" summary card.
     assert.equal(taskHub.includes("taskHubScreen"), false);
-    assert.equal(taskHub.includes("boat-task-summary"), false);
+    assert.equal(taskHub.includes("task-task-summary"), false);
     assert.equal(/今天<\/strong>/.test(taskHub), false);
     // The grid is the FIRST element of the sub-page screen — nothing renders
     // above it — and it is hidden when the Task hierarchy is left.
@@ -163,25 +163,25 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.equal(expense.includes("#7c857e"), false);
   });
 
-  it("deploy: BOAT owns its own directory, user, service, env, port and database", () => {
+  it("deploy: Task owns its own directory, user, service, env, port and database", () => {
     const deploy = join(root, "deploy");
-    const service = readFileSync(join(deploy, "boat.service"), "utf8");
-    assert.match(service, /User=boat/);
-    assert.match(service, /WorkingDirectory=\/opt\/boat/);
-    assert.match(service, /EnvironmentFile=\/etc\/boat\.env/);
+    const service = readFileSync(join(deploy, "task.service"), "utf8");
+    assert.match(service, /User=task/);
+    assert.match(service, /WorkingDirectory=\/opt\/task/);
+    assert.match(service, /EnvironmentFile=\/etc\/task\.env/);
     // Directives (comments may mention qingzhou to explain the separation).
     assert.equal(/User=qingzhou|Group=qingzhou|\/opt\/qingzhou|\/etc\/qingzhou\.env/.test(service), false);
 
-    const nightly = readFileSync(join(deploy, "boat-nightly.service"), "utf8");
+    const nightly = readFileSync(join(deploy, "task-nightly.service"), "utf8");
     assert.equal(/\/opt\/qingzhou|\/etc\/qingzhou\.env|User=qingzhou/.test(nightly), false);
-    assert.match(nightly, /User=boat/);
+    assert.match(nightly, /User=task/);
 
-    // Sub-path deploy: nginx only proxies /boat/ to Node. The shell is injected
+    // Sub-path deploy: nginx only proxies /task/ to Node. The shell is injected
     // per request, so this file must not declare a root or a server block.
-    const nginx = readFileSync(join(deploy, "nginx-boat.conf"), "utf8");
-    assert.match(nginx, /location = \/boat \{/);
-    assert.match(nginx, /location \^~ \/boat\/ \{/);
-    assert.match(nginx, /proxy_pass http:\/\/127\.0\.0\.1:3100;/);
+    const nginx = readFileSync(join(deploy, "nginx-task.conf"), "utf8");
+    assert.match(nginx, /location = \/task \{/);
+    assert.match(nginx, /location \^~ \/task\/ \{/);
+    assert.match(nginx, /proxy_pass http:\/\/127\.0\.0\.1:3200;/);
     // Directives only: comments explain the shared host and may mention them.
     const directives = nginx.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
     assert.equal(/^\s*root\s/m.test(directives), false);
@@ -190,11 +190,11 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.equal(/\/opt\/qingzhou/.test(directives), false);
 
     const env = readFileSync(join(deploy, ".env.example"), "utf8");
-    assert.match(env, /PORT=3100/);
-    assert.match(env, /\/etc\/boat\.env/);
-    assert.match(env, /BASE_PATH=\/boat/);
+    assert.match(env, /PORT=3200/);
+    assert.match(env, /\/etc\/task\.env/);
+    assert.match(env, /BASE_PATH=\/task/);
     assert.match(env, /SERVE_STATIC=1/);
-    assert.match(env, /DATA_DIR=\/opt\/boat\/data/);
+    assert.match(env, /DATA_DIR=\/opt\/task\/data/);
     assert.equal(/KEEP THE SAME VALUE AS THE OLD DEPLOYMENT|PORT=3000/.test(env), false);
 
     // The old full-server-block script would request a second certificate for
@@ -208,7 +208,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.equal(files.includes("nginx-qingzhou.conf"), false);
     // Default port also avoids qingzhou's 3000 when PORT is unset.
     const envTs = readFileSync(join(root, "server", "src", "env.ts"), "utf8");
-    assert.match(envTs, /port: int\("PORT", 3100\)/);
+    assert.match(envTs, /port: int\("PORT", 3200\)/);
   });
 
   it("M02: Wellness sub-pages are ordered 运动/饮食/睡眠/喝水 with no grouped heading", () => {
@@ -242,7 +242,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.equal(/cal-month|calRecords|LOOKING BACK/.test(webIndex.slice(calStart, calEnd)), false);
     // The report panel follows the Cal content inside todayScreen.
     const records = readFileSync(join(root, "web", "js", "records.js"), "utf8");
-    assert.ok(records.includes('panel("todayScreen", "boatReport", "今日战报与日记")'));
+    assert.ok(records.includes('panel("todayScreen", "taskReport", "今日战报与日记")'));
     assert.ok(webIndex.includes("if(name==='cal'||name==='today')renderCal();"));
   });
 
@@ -252,13 +252,13 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
       .map((m) => `${m[1]}:${m[2]}`);
     assert.deepEqual(order, ["ledger:收支记录", "categories:收支分类"]);
     // No separate income panel and no localStorage fallback any more.
-    assert.ok(expense.includes('getElementById("boatLedger")'));
-    assert.equal(/boatIncome|boat-income-v1|insertBefore\(incomeBox/.test(expense), false);
+    assert.ok(expense.includes('getElementById("taskLedger")'));
+    assert.equal(/taskIncome|task-income-v1|insertBefore\(incomeBox/.test(expense), false);
     assert.ok(expense.includes("收支 · 按日流水"));
     // The merged ledger form: kind toggle + 金额 + 分类可选 + 明细 (no 买了什么).
     const records = readFileSync(join(root, "web", "js", "records.js"), "utf8");
-    const formStart = records.indexOf('id="boatExpenseKind"');
-    const catAt = records.indexOf('id="boatExpenseNewCategory"');
+    const formStart = records.indexOf('id="taskExpenseKind"');
+    const catAt = records.indexOf('id="taskExpenseNewCategory"');
     const noteAt = records.indexOf('placeholder="明细"');
     assert.ok(formStart > -1 && catAt > formStart && noteAt > catAt, "分类可选 sits left of 明细");
     assert.equal(records.includes("买了什么"), false);
@@ -282,7 +282,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.ok(records.includes("routineStepRow(1) + routineStepRow(2) + routineStepRow(3)"));
     assert.ok(records.includes('body: JSON.stringify({ title: title, steps: steps })'));
     assert.ok(records.includes("<b>step"));
-    assert.ok(records.includes('boat-step-line'));
+    assert.ok(records.includes('task-step-line'));
     const migration = readFileSync(join(root, "server", "src", "db", "migrations", "001_init.sql"), "utf8");
     assert.match(migration, /steps jsonb NOT NULL DEFAULT '\[\]'::jsonb/);
     const routes = readFileSync(join(root, "server", "src", "routine", "routes.ts"), "utf8");
@@ -345,7 +345,7 @@ function loadFrontend(file: string): Record<string, never> {
   };
   context.window = context;
   vm.runInNewContext(code, context);
-  return (context.BOAT || {}) as Record<string, never>;
+  return (context.Task || {}) as Record<string, never>;
 }
 
 describe("new front-end modules expose testable pure helpers", () => {

@@ -40,7 +40,7 @@ describe("voice audio and Fun-ASR adapter", () => {
       if (calls.length === 3) return response({ output: { task_status: "SUCCEEDED", results: [{ subtask_status: "SUCCEEDED", transcription_url: "https://result.example/transcript" }] }, usage: { duration: 2.5 } });
       return response({ transcripts: [{ text: "我飲咗三百毫升水。" }, { text: "Lunch cost thirty two yuan." }] });
     };
-    const result = await transcribe({ audioUrl: "https://boat.example/boat/voice/audio/token", key: "test-key", base: "https://dashscope.example/api/v1", model: "fun-asr", fetchImpl: fetchImpl as typeof fetch, pause: async () => {} });
+    const result = await transcribe({ audioUrl: "https://task.example/task/voice/audio/token", key: "test-key", base: "https://dashscope.example/api/v1", model: "fun-asr", fetchImpl: fetchImpl as typeof fetch, pause: async () => {} });
     assert.equal(result.billedSeconds, 2.5);
     assert.match(result.text, /我飲咗.*Lunch/);
     const sent = JSON.parse(calls[0].options!.body as string);
@@ -150,7 +150,7 @@ describe("voice record understanding and duplicate prevention", () => {
 describe("voice HTTP boundaries", () => {
   it("keeps audio transient, idempotent, scoped to account, and gated by cloud consent", async () => {
     const settings = { asrKey: env.asrKey, deepseekKey: env.deepseekKey, appPublicUrl: env.appPublicUrl };
-    Object.assign(env, { asrKey: "test", deepseekKey: "test", appPublicUrl: "https://boat.example" });
+    Object.assign(env, { asrKey: "test", deepseekKey: "test", appPublicUrl: "https://task.example" });
     let consent = true;
     let reserved = 0;
     let finish: (value: { text: string; billedSeconds: number }) => void = () => {};

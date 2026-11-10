@@ -1,7 +1,7 @@
 /**
  * systemd timer entry point. Install as:
- *   boat-nightly.timer -> OnCalendar=*-*-* 02:30:00 Asia/Shanghai
- *   boat-nightly.service -> ExecStart=/usr/bin/node --import tsx server/scripts/nightly.ts
+ *   task-nightly.timer -> OnCalendar=*-*-* 02:30:00 Asia/Shanghai
+ *   task-nightly.service -> ExecStart=/usr/bin/node --import tsx server/scripts/nightly.ts
  * No in-process timers (§8 WP2.8 / §9 WP3.2).
  */
 import { createDb } from "../src/db/pool.js";
@@ -12,10 +12,10 @@ const db = createDb();
 try {
   const enabled = await detectMemoryTables(db);
   if (!enabled) {
-    console.log("[boat] memory layer not installed (run 002_memory.sql / MIGRATE_MAX=002); nothing to do");
+    console.log("[task] memory layer not installed (run 002_memory.sql / MIGRATE_MAX=002); nothing to do");
   } else {
     const report = await nightlyRun(db);
-    console.log(`[boat] nightly: rebuilt=${report.rebuilt} created=${report.created}`);
+    console.log(`[task] nightly: rebuilt=${report.rebuilt} created=${report.created}`);
   }
 } finally {
   await db.end();

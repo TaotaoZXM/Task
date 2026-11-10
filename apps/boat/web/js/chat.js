@@ -2,7 +2,7 @@
    input below it. Voice capture is provided by the shared voice.js module. No usage / quota / RMB text anywhere in this file. */
 (function () {
   "use strict";
-  const B = (window.BOAT = window.BOAT || {});
+  const B = (window.Task = window.Task || {});
   const api = B.api || async function (path, options) {
     const opts = options || {};
     const response = await fetch(btUrl(path), Object.assign({}, opts, { credentials: "same-origin", headers: Object.assign({ "Content-Type": "application/json" }, opts.headers || {}) }));
@@ -37,11 +37,11 @@
   function appendMessage(role, text, cards, hint) {
     if (!list) return;
     const row = document.createElement("div");
-    row.className = "boat-msg " + (role === "user" ? "user" : "assistant");
+    row.className = "task-msg " + (role === "user" ? "user" : "assistant");
     row.textContent = text;
     (cards || []).forEach(function (card) {
       const box = document.createElement("div");
-      box.className = "boat-card";
+      box.className = "task-card";
       box.textContent = cardText(card);
       if ((card.type === "tasks" || card.type === "focus" || card.type === "task") && B.focus && B.focus.start) {
         const button = document.createElement("button");
@@ -79,7 +79,7 @@
   }
 
   async function maybeRemind() {
-    const key = "boat-review-reminder-" + (B.dayKey ? B.dayKey() : new Date().toISOString().slice(0, 10));
+    const key = "task-review-reminder-" + (B.dayKey ? B.dayKey() : new Date().toISOString().slice(0, 10));
     if (localStorage.getItem(key)) return;
     try {
       const data = await api("/api/report/reminder");
@@ -104,7 +104,7 @@
         const result = await api("/api/chat", { method: "POST", body: JSON.stringify(payload) });
         status.textContent = payload.source === "voice" ? "语音转写" : "";
         appendMessage("assistant", result.reply || "记下了。", result.cards || []);
-        emit("boat-record", result);
+        emit("task-record", result);
         if (typeof window.loadCloudAppState === "function") await window.loadCloudAppState().catch(() => {});
         return true;
       } catch (error) {
@@ -137,21 +137,21 @@
     const start = document.getElementById("startScreen");
     if (!start) return;
     const wrap = document.createElement("div");
-    wrap.className = "boat-chat";
-    wrap.id = "boatChat";
-    wrap.innerHTML = '<div class="section-label">和 BOAT 说一句</div><div class="boat-chat-list" id="boatChatList"></div>' +
-      '<form class="boat-chat-form" id="boatChatForm"><input id="boatChatInput" maxlength="2000" autocomplete="off" placeholder="记录生活，或问「现在做什么」"><button type="submit">发送</button></form>';
+    wrap.className = "task-chat";
+    wrap.id = "taskChat";
+    wrap.innerHTML = '<div class="section-label">和 Task 说一句</div><div class="task-chat-list" id="taskChatList"></div>' +
+      '<form class="task-chat-form" id="taskChatForm"><input id="taskChatInput" maxlength="2000" autocomplete="off" placeholder="记录生活，或问「现在做什么」"><button type="submit">发送</button></form>';
     start.appendChild(wrap);
-    list = document.getElementById("boatChatList");
-    input = document.getElementById("boatChatInput");
-    const form = document.getElementById("boatChatForm");
+    list = document.getElementById("taskChatList");
+    input = document.getElementById("taskChatInput");
+    const form = document.getElementById("taskChatForm");
     form.addEventListener("submit", function (event) { event.preventDefault(); send(); });
     // Typing/focus alone must not reopen a dismissed login dialog.
     // Authentication is requested only on an explicit send or protected action.
     loadHistory().then(maybeRemind);
     if (B.event) {
       B.event.addEventListener("onboarded", loadHistory);
-      B.event.addEventListener("boat-record", function () { if (B.wellness && B.wellness.refresh) B.wellness.refresh(); });
+      B.event.addEventListener("task-record", function () { if (B.wellness && B.wellness.refresh) B.wellness.refresh(); });
       B.event.addEventListener("auth", loadHistory);
     }
   }

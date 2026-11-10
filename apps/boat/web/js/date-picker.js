@@ -2,7 +2,7 @@
    when converting to Date, avoiding UTC/daylight-saving boundary shifts. */
 (function () {
   "use strict";
-  const B = window.BOAT = window.BOAT || {};
+  const B = window.Task = window.Task || {};
   const values = {};
   const listeners = {};
   const today = () => {
@@ -28,10 +28,10 @@
   function render(host) {
     const module = host.dataset.dateModule;
     const selected = get(module), current = today(), d = new Date(selected + "T12:00:00");
-    host.innerHTML = '<div class="boat-date-heading"><label class="boat-month-entry"><span>' + d.getFullYear() + '年' + (d.getMonth()+1) + '月 <span aria-hidden="true">⌄</span></span>' +
+    host.innerHTML = '<div class="task-date-heading"><label class="task-month-entry"><span>' + d.getFullYear() + '年' + (d.getMonth()+1) + '月 <span aria-hidden="true">⌄</span></span>' +
       '<input type="date" aria-label="'+host.dataset.dateLabel+'选择任意日期" value="'+selected+'"></label>' +
       (selected !== current ? '<button type="button" data-date-today>回到今天</button>' : '') + '</div>' +
-      '<div class="boat-week-nav"><button type="button" data-date-week="-1" aria-label="'+host.dataset.dateLabel+'上一周">‹</button><div class="boat-week-days" role="group" aria-label="'+host.dataset.dateLabel+'本周日期">' +
+      '<div class="task-week-nav"><button type="button" data-date-week="-1" aria-label="'+host.dataset.dateLabel+'上一周">‹</button><div class="task-week-days" role="group" aria-label="'+host.dataset.dateLabel+'本周日期">' +
       week(selected).map((value,i) => '<button type="button" data-date-day="'+value+'" aria-label="'+value+'" aria-pressed="'+(value===selected)+'" class="'+(value===selected?'is-selected ':'')+(value===current?'is-today':'')+'"><span>'+['一','二','三','四','五','六','日'][i]+'</span><strong>'+Number(value.slice(-2))+'</strong></button>').join('') +
       '</div><button type="button" data-date-week="1" aria-label="'+host.dataset.dateLabel+'下一周">›</button></div>';
     host.querySelector('input').onchange = event => { if (event.target.value) set(module,event.target.value); };
@@ -39,12 +39,12 @@
     host.querySelectorAll('[data-date-week]').forEach(button => button.onclick = () => set(module,shift(selected,Number(button.dataset.dateWeek)*7)));
     const back = host.querySelector('[data-date-today]'); if (back) back.onclick = () => set(module,today());
     let start, swiped=false;
-    const strip = host.querySelector('.boat-week-days');
+    const strip = host.querySelector('.task-week-days');
     strip.onpointerdown = event => { if (event.isPrimary !== false) { swiped=false;start = { x:event.clientX,y:event.clientY }; } };
     strip.onpointerup = event => { if (!start) return; const dx=event.clientX-start.x,dy=event.clientY-start.y;start=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;set(module,shift(selected,dx<0?7:-7));} };
     strip.addEventListener('click', event => { if(swiped){event.preventDefault();event.stopImmediatePropagation();swiped=false;} },true);
     strip.onpointercancel = () => { start=null; };
   }
-  function mount(host,module,label) { host.classList.add('boat-date-picker');host.dataset.dateModule=module;host.dataset.dateLabel=label;render(host); }
+  function mount(host,module,label) { host.classList.add('task-date-picker');host.dataset.dateModule=module;host.dataset.dateLabel=label;render(host); }
   B.dates = { get,set,subscribe,mount,today,week,shift,valid };
 })();

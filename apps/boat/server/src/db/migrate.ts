@@ -59,7 +59,7 @@ if (isDirectRun()) {
   const db = createDb();
   try {
     const count = await migrate(db);
-    console.log(`[boat] migrations applied: ${count}`);
+    console.log(`[task] migrations applied: ${count}`);
   } finally {
     await db.end();
   }

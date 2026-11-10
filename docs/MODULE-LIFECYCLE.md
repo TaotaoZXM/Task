@@ -1,4 +1,4 @@
-# BOAT 模块生命周期与恢复记录
+# Task 模块生命周期与恢复记录
 
 此文件是模块停用与恢复的入口。修改模块状态时，更新此表、应用 README、专项测试和 PWA 缓存版本。外部 PRD 不在此操作中改写。
 
@@ -20,23 +20,23 @@
 
 ## 恢复操作
 
-服务器环境文件通常为 `/etc/boat.env`：
+服务器环境文件通常为 `/etc/task.env`：
 
 ```dotenv +code
 WELLNESS_ENABLED=1
 ```
 
 ```bash +code
-sudo systemctl restart boat
+sudo systemctl restart task
 ```
 
 本地预览（在 `apps/boat` 目录执行）：
 
 ```bash +code
-WELLNESS_ENABLED=1 BASE_PATH=/boat PORT=8894 npm run demo
+WELLNESS_ENABLED=1 BASE_PATH=/task PORT=8894 npm run demo
 ```
 
-浏览器联网重新加载页面。服务端将同一开关注入页面，恢复 Wellness 导航和健康初始化，无需手工修改前端开关。此版本 PWA 缓存为 `boat-v14`。
+浏览器联网重新加载页面。服务端将同一开关注入页面，恢复 Wellness 导航和健康初始化，无需手工修改前端开关。此版本 PWA 缓存为 `task-v14`。
 
 已有数据库无需为恢复 Wellness 新增表或执行破坏性迁移。新环境仍按原部署流程执行基础迁移。原来完成过健康引导的账号可直接使用；停用期间创建、仅同意云端处理的账号，会重新出现保留的四步健康引导。数据库不会填入虚假的健康资料。用户拒绝云端处理时，恢复后的健康手动录入仍可使用。
 

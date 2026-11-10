@@ -3,7 +3,7 @@
    file touches .bottom-nav, so the legacy four-tab markup stays intact (and
    the inline navs object keeps working) while the new dock is on screen. */
 
-.boat-dock {
+.task-dock {
   position: absolute;
   left: 12px;
   right: 12px;
@@ -16,14 +16,14 @@
   font-family: inherit;
   pointer-events: none;
 }
-.boat-dock > * { pointer-events: auto; }
+.task-dock > * { pointer-events: auto; }
 
 /* The legacy four-tab bar is hidden, not removed: showScreen() still toggles
    .active on those buttons, and the archived slice tests read their markup. */
-.boat-dock-on .bottom-nav { display: none !important; }
+.task-dock-on .bottom-nav { display: none !important; }
 
 /* ---------- left: AI orb ---------- */
-.boat-dock-ai {
+.task-dock-ai {
   position: relative;
   flex: none;
   width: 74px;
@@ -41,7 +41,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform .16s ease, box-shadow .16s ease;
 }
-.boat-dock-ai::before {
+.task-dock-ai::before {
   content: "";
   position: absolute;
   inset: -30%;
@@ -55,7 +55,7 @@
   opacity: .8;
   pointer-events: none;
 }
-.boat-dock-ai-face {
+.task-dock-ai-face {
   position: absolute;
   top: 1px;
   left: 50%;
@@ -65,7 +65,7 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
-.boat-dock-ai-label {
+.task-dock-ai-label {
   position: absolute;
   right: 0;
   bottom: 3px;
@@ -79,18 +79,18 @@
   text-align: center;
   text-shadow: 0 1px 3px #fff, 0 0 6px #fff;
 }
-.boat-dock-ai.active {
+.task-dock-ai.active {
   box-shadow:
     0 8px 22px rgba(105, 105, 105, .26),
     0 0 0 3px rgba(255, 255, 255, .95),
     0 0 0 5px rgba(116, 116, 116, .42);
 }
-.boat-dock-ai:hover { box-shadow: 0 10px 26px rgba(60, 60, 60, .22), 0 0 0 3px rgba(255, 255, 255, .95); }
-.boat-dock-ai:active { transform: scale(.95); }
-.boat-dock-ai:focus-visible { outline: 2px solid #747474; outline-offset: 3px; }
+.task-dock-ai:hover { box-shadow: 0 10px 26px rgba(60, 60, 60, .22), 0 0 0 3px rgba(255, 255, 255, .95); }
+.task-dock-ai:active { transform: scale(.95); }
+.task-dock-ai:focus-visible { outline: 2px solid #747474; outline-offset: 3px; }
 
 /* ---------- right: five-slot capsule ---------- */
-.boat-dock-pill {
+.task-dock-pill {
   display: grid;
   flex: 1;
   min-width: 0;
@@ -107,7 +107,7 @@
     0 8px 24px rgba(60, 60, 60, .13),
     inset 0 1px 0 rgba(255, 255, 255, .95);
 }
-.boat-dock-item {
+.task-dock-item {
   position: relative;
   display: flex;
   min-width: 0;
@@ -128,7 +128,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.boat-dock-ico {
+.task-dock-ico {
   display: grid;
   width: 32px;
   height: 32px;
@@ -136,7 +136,7 @@
   border-radius: 12px;
   transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
 }
-.boat-dock-ico svg {
+.task-dock-ico svg {
   width: 23px;
   height: 23px;
   fill: none;
@@ -145,17 +145,17 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.boat-dock-item:hover .boat-dock-ico { transform: translateY(-1px); }
-.boat-dock-item.active { color: #313131; font-weight: 700; }
-.boat-dock-item.active .boat-dock-ico {
+.task-dock-item:hover .task-dock-ico { transform: translateY(-1px); }
+.task-dock-item.active { color: #313131; font-weight: 700; }
+.task-dock-item.active .task-dock-ico {
   background: linear-gradient(145deg, #898989 0%, #696969 100%);
   color: #fff;
   box-shadow: 0 4px 11px rgba(105, 105, 105, .38);
 }
-.boat-dock-item:focus-visible { outline: 2px solid #747474; outline-offset: -2px; border-radius: 14px; }
+.task-dock-item:focus-visible { outline: 2px solid #747474; outline-offset: -2px; border-radius: 14px; }
 
 /* Optional notification badge, same style as the reference image. */
-.boat-dock-badge {
+.task-dock-badge {
   position: absolute;
   top: 8px;
   left: calc(50% + 8px);
@@ -171,7 +171,7 @@
   line-height: 16px;
   text-align: center;
 }
-.boat-dock-badge.dot {
+.task-dock-badge.dot {
   top: 11px;
   left: calc(50% + 9px);
   width: 9px;
@@ -179,15 +179,15 @@
   height: 9px;
   padding: 0;
 }
-.boat-dock-badge[hidden] { display: none; }
+.task-dock-badge[hidden] { display: none; }
 
 /* Narrow phones: shrink the orb a little so five labels still fit. */
 @media (max-width: 360px) {
-  .boat-dock { left: 8px; right: 8px; gap: 7px; }
-  .boat-dock-ai { width: 66px; height: 66px; }
-  .boat-dock-ai-face { width: 62px; height: 62px; }
-  .boat-dock-pill { height: 68px; padding: 0 2px; }
-  .boat-dock-item { font-size: 8.5px; }
-  .boat-dock-ico { width: 29px; height: 29px; }
-  .boat-dock-ico svg { width: 21px; height: 21px; }
+  .task-dock { left: 8px; right: 8px; gap: 7px; }
+  .task-dock-ai { width: 66px; height: 66px; }
+  .task-dock-ai-face { width: 62px; height: 62px; }
+  .task-dock-pill { height: 68px; padding: 0 2px; }
+  .task-dock-item { font-size: 8.5px; }
+  .task-dock-ico { width: 29px; height: 29px; }
+  .task-dock-ico svg { width: 21px; height: 21px; }
 }

@@ -1,7 +1,7 @@
 /**
- * BOAT unified API. Express + TypeScript + PostgreSQL (§5 target architecture).
+ * Task unified API. Express + TypeScript + PostgreSQL (§5 target architecture).
  *
- * Hosting: BOAT is a standalone app served from https://www.myqingzhou.com/boat/.
+ * Hosting: Task is a standalone app served from https://www.myqingzhou.com/task/.
  * It shares a host (and nothing else) with the separate qingzhou app, so every
  * route, asset, cookie and Service Worker lives under `env.basePath`. Setting
  * BASE_PATH="" (the default) keeps root hosting for local dev and IP access.
@@ -60,13 +60,13 @@ function v1Cors(req: Request, res: Response, next: NextFunction) {
 /**
  * The shell is served with an injected <base> and window.BT_BASE so the browser
  * and every script learn the mount prefix from the server instead of guessing
- * it. Without this, a deploy under /boat/ would request /css/... and /api/...
+ * it. Without this, a deploy under /task/ would request /css/... and /api/...
  * from the host root and collide with qingzhou.
  */
 function indexDocument() {
   const html = readFileSync(indexFile, "utf8");
   const base = env.baseUrlPath;
-  const injection = `<base href="${base}">\n<script>window.BT_BASE=${JSON.stringify(base)};window.BOAT_FEATURES=${JSON.stringify({ wellness: env.wellnessEnabled, taskReflection: env.taskReflectionEnabled })};</script>`;
+  const injection = `<base href="${base}">\n<script>window.BT_BASE=${JSON.stringify(base)};window.Task_FEATURES=${JSON.stringify({ wellness: env.wellnessEnabled, taskReflection: env.taskReflectionEnabled })};</script>`;
   return /<head(\s[^>]*)?>/i.test(html)
     ? html.replace(/<head(\s[^>]*)?>/i, (tag) => `${tag}\n${injection}`)
     : `${injection}\n${html}`;
@@ -95,7 +95,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   app.get("/api/health", async (_req, res) => {
     try {
       await db.query("SELECT 1");
-      res.json({ ok: true, service: "boat", ...catalogStats() });
+      res.json({ ok: true, service: "task", ...catalogStats() });
     } catch {
       res.status(503).json({ ok: false });
     }
@@ -110,7 +110,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   // /auth/username perform their own token check.
   app.use("/api", createAuthRouter(deps));
 
-  // Everything below requires a session (JWT cookie or boatr_ device token).
+  // Everything below requires a session (JWT cookie or taskr_ device token).
   app.use("/api", requireUser(db));
   app.use("/v1", requireUser(db));
 
@@ -151,7 +151,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   if (extend) extend(app);
 
   // Static hosting mirrors nginx. Paths here are already base-stripped, so the
-  // same code serves /boat/ in production and / locally.
+  // same code serves /task/ in production and / locally.
   if (env.serveStatic) {
     // legacy/ is an archived snapshot, never part of the deployed web root.
     const blockedPrefixes = ["/server", "/deploy", "/legacy", "/.git", "/.github", "/node_modules", "/docs"];
@@ -170,7 +170,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
     app.get("/", (_req, res) => sendIndex(res));
     app.get("/index.html", (_req, res) => sendIndex(res));
     app.use(express.static(webRoot, { dotfiles: "ignore", index: false, redirect: false }));
-    // Deep links such as /boat/todo still return the shell; the client router
+    // Deep links such as /task/todo still return the shell; the client router
     // reads the path and opens the matching screen.
     app.use((req, res, next) => {
       if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -203,8 +203,8 @@ export function createApp(db: Db, extend?: (app: Express) => void) {
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
 
-  // "/boat" -> "/boat/" so the injected <base> and the SW scope line up.
-  // Express matches "/boat/" here too, hence the exact-path guard.
+  // "/task" -> "/task/" so the injected <base> and the SW scope line up.
+  // Express matches "/task/" here too, hence the exact-path guard.
   app.get(base, (req, res, next) => {
     if (req.path !== base) return next();
     return res.redirect(301, `${base}/${req.originalUrl.slice(req.path.length)}`);
@@ -233,11 +233,11 @@ if (isDirectRun()) {
   allAliases();
   const db = createDb();
   const applied = await migrate(db);
-  if (applied) console.log(`[boat] migrations applied: ${applied}`);
-  if (await detectMemoryTables(db)) console.log("[boat] memory layer enabled");
-  if (await ensureAdminUser(db)) console.log("[boat] admin account ensured");
+  if (applied) console.log(`[task] migrations applied: ${applied}`);
+  if (await detectMemoryTables(db)) console.log("[task] memory layer enabled");
+  if (await ensureAdminUser(db)) console.log("[task] admin account ensured");
   const server = createApp(db).listen(env.port, env.host, () => {
-    console.log(`BOAT listening on http://${env.host}:${env.port}${env.baseUrlPath}`);
+    console.log(`Task listening on http://${env.host}:${env.port}${env.baseUrlPath}`);
   });
   const shutdown = async () => {
     server.close();

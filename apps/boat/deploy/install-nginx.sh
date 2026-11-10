@@ -1,7 +1,7 @@
 #!/bin/bash
-# Install BOAT's nginx snippet for https://www.myqingzhou.com/boat/
+# Install Task's nginx snippet for https://www.myqingzhou.com/task/
 #
-# BOAT is a sub-path app on the SAME host as qingzhou, so it does not own a
+# Task is a sub-path app on the SAME host as qingzhou, so it does not own a
 # domain, a certificate or a server block. TLS, DNS and the certificate stay
 # with the existing www.myqingzhou.com server block (managed by qingzhou);
 # this script only drops the location snippet in place and tells you the one
@@ -11,7 +11,7 @@
 # there takes both apps down, so the include is left to you (one line).
 #
 # Usage (root or sudo-capable):
-#   bash /opt/boat/deploy/install-nginx.sh
+#   bash /opt/task/deploy/install-nginx.sh
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -19,16 +19,16 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 SNIPPETS_DIR="/etc/nginx/snippets"
-SNIPPET_DST="$SNIPPETS_DIR/boat.conf"
+SNIPPET_DST="$SNIPPETS_DIR/task.conf"
 INCLUDE_LINE="include $SNIPPET_DST;"
 
-if [ -f /opt/boat/deploy/nginx-boat.conf ]; then
-  SRC="/opt/boat/deploy/nginx-boat.conf"
+if [ -f /opt/task/deploy/nginx-task.conf ]; then
+  SRC="/opt/task/deploy/nginx-task.conf"
 else
-  SRC="$(cd "$(dirname "$0")" && pwd)/nginx-boat.conf"
+  SRC="$(cd "$(dirname "$0")" && pwd)/nginx-task.conf"
 fi
 if [ ! -f "$SRC" ]; then
-  echo "缺少 $SRC。先把 BOAT 同步到 /opt/boat。" >&2
+  echo "缺少 $SRC。先把 Task 同步到 /opt/task。" >&2
   exit 1
 fi
 if ! command -v nginx >/dev/null 2>&1; then
@@ -53,7 +53,7 @@ for dir in /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx; do
 done
 CANDIDATES="$(printf '%s' "$CANDIDATES" | sort -u | sed '/^$/d')"
 
-if grep -rqs "snippets/boat.conf" /etc/nginx/conf.d /etc/nginx/sites-enabled 2>/dev/null; then
+if grep -rqs "snippets/task.conf" /etc/nginx/conf.d /etc/nginx/sites-enabled 2>/dev/null; then
   echo "snippet 已被现有配置 include。"
   if nginx -t; then
     systemctl reload nginx
@@ -63,8 +63,8 @@ if grep -rqs "snippets/boat.conf" /etc/nginx/conf.d /etc/nginx/sites-enabled 2>/
     exit 1
   fi
   echo
-  echo "BOAT 应可通过 https://www.myqingzhou.com/boat/ 访问"
-  echo "自检:  curl -sS https://www.myqingzhou.com/boat/api/health"
+  echo "Task 应可通过 https://www.myqingzhou.com/task/ 访问"
+  echo "自检:  curl -sS https://www.myqingzhou.com/task/api/health"
   exit 0
 fi
 
@@ -81,4 +81,4 @@ echo
 echo "    $INCLUDE_LINE"
 echo
 echo "改完执行: nginx -t && systemctl reload nginx"
-echo "再自检:   curl -sS https://www.myqingzhou.com/boat/api/health"
+echo "再自检:   curl -sS https://www.myqingzhou.com/task/api/health"

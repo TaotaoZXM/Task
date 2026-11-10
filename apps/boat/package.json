@@ -1,9 +1,9 @@
 {
-  "name": "boat-server",
+  "name": "task-server",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "BOAT unified API: Express + TypeScript + PostgreSQL",
+  "description": "Task unified API: Express + TypeScript + PostgreSQL",
   "engines": {
     "node": ">=22"
   },

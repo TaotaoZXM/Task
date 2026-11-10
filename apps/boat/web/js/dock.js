@@ -4,19 +4,19 @@
    navs object, showScreen() and the archived slice tests keep working. */
 (function () {
   "use strict";
-  var B = (window.BOAT = window.BOAT || {});
+  var B = (window.Task = window.Task || {});
 
   var AI_FACE = [
-    '<svg class="boat-dock-ai-face" viewBox="0 0 72 72" aria-hidden="true">',
+    '<svg class="task-dock-ai-face" viewBox="0 0 72 72" aria-hidden="true">',
     '<defs>',
-    '<linearGradient id="boatDockHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#252525"/></linearGradient>',
-    '<linearGradient id="boatDockShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b1b1b1"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>',
+    '<linearGradient id="taskDockHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#252525"/></linearGradient>',
+    '<linearGradient id="taskDockShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b1b1b1"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>',
     '</defs>',
-    '<path d="M10 72c1-13 10-19 26-19s25 6 26 19z" fill="url(#boatDockShirt)"/>',
+    '<path d="M10 72c1-13 10-19 26-19s25 6 26 19z" fill="url(#taskDockShirt)"/>',
     '<path d="M28 54c2 5 5 7 8 7s6-2 8-7" fill="#dfdfdf"/>',
-    '<path d="M17 34c0-14 8-23 19-23s19 9 19 23c0 12-2 19-6 24H23c-4-5-6-12-6-24z" fill="url(#boatDockHair)"/>',
+    '<path d="M17 34c0-14 8-23 19-23s19 9 19 23c0 12-2 19-6 24H23c-4-5-6-12-6-24z" fill="url(#taskDockHair)"/>',
     '<ellipse cx="36" cy="34" rx="15.5" ry="17" fill="#e5e5e5"/>',
-    '<path d="M20.5 30c1-13 8-19 15.5-19s14.5 6 15.5 19c-3-4-6-6-8-6-3 4-9 6-15 6-3 0-5 1-8 0z" fill="url(#boatDockHair)"/>',
+    '<path d="M20.5 30c1-13 8-19 15.5-19s14.5 6 15.5 19c-3-4-6-6-8-6-3 4-9 6-15 6-3 0-5 1-8 0z" fill="url(#taskDockHair)"/>',
     '<path d="M20.5 27c-2 8-1 17 1 23-5-3-7-11-6-18z" fill="#2b2b2b"/>',
     '<path d="M51.5 27c2 8 1 17-1 23 5-3 7-11 6-18z" fill="#2b2b2b"/>',
     '<ellipse cx="30" cy="35" rx="1.9" ry="2.5" fill="#2d2d2d"/>',
@@ -59,37 +59,37 @@
     ICONS.done = '<circle cx="12" cy="12" r="8.5"/><path d="M8 12l2.7 2.7 5.3-5.6"/>';
     var phone = document.querySelector(".phone");
     var legacyNav = document.querySelector(".bottom-nav");
-    if (!phone || !legacyNav || document.getElementById("boatDock")) return;
+    if (!phone || !legacyNav || document.getElementById("taskDock")) return;
 
-    phone.classList.add("boat-dock-on");
+    phone.classList.add("task-dock-on");
 
     var dock = document.createElement("div");
-    dock.id = "boatDock";
-    dock.className = "boat-dock";
+    dock.id = "taskDock";
+    dock.className = "task-dock";
     dock.innerHTML =
-      '<button id="boatDockAi" class="boat-dock-ai" type="button" aria-label="和 AI 对话">' +
-        AI_FACE + '<span class="boat-dock-ai-label">AI</span>' +
+      '<button id="taskDockAi" class="task-dock-ai" type="button" aria-label="和 AI 对话">' +
+        AI_FACE + '<span class="task-dock-ai-label">AI</span>' +
       '</button>' +
-      '<nav class="boat-dock-pill" style="grid-template-columns:repeat(' + SLOTS.length + ',minmax(0,1fr))" aria-label="主导航">' +
+      '<nav class="task-dock-pill" style="grid-template-columns:repeat(' + SLOTS.length + ',minmax(0,1fr))" aria-label="主导航">' +
         SLOTS.map(function (slot) {
-          return '<button class="boat-dock-item" type="button" data-dock="' + slot.key + '" aria-label="' + slot.label + '">' +
-            '<span class="boat-dock-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[slot.key] + '</svg></span>' +
+          return '<button class="task-dock-item" type="button" data-dock="' + slot.key + '" aria-label="' + slot.label + '">' +
+            '<span class="task-dock-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[slot.key] + '</svg></span>' +
             '<span>' + slot.label + '</span>' +
-            '<span class="boat-dock-badge" hidden></span>' +
+            '<span class="task-dock-badge" hidden></span>' +
           '</button>';
         }).join("") +
       '</nav>';
     phone.appendChild(dock);
 
-    var ai = dock.querySelector("#boatDockAi");
-    var items = Array.prototype.slice.call(dock.querySelectorAll(".boat-dock-item"));
+    var ai = dock.querySelector("#taskDockAi");
+    var items = Array.prototype.slice.call(dock.querySelectorAll(".task-dock-item"));
 
     function go(name) {
       // Leaving any dock destination closes the Task sub-page breadcrumb and
       // the focused feedback view.
       if (B.taskHub && typeof B.taskHub.leave === "function") B.taskHub.leave();
       var start = document.getElementById("startScreen");
-      if (start) start.classList.remove("boat-subpage-feedback");
+      if (start) start.classList.remove("task-subpage-feedback");
       if (typeof window.showScreen === "function") window.showScreen(name);
     }
 
@@ -97,7 +97,7 @@
       go("start");
       var start = document.getElementById("startScreen");
       if (start) start.scrollTop = start.scrollHeight;
-      var input = document.getElementById("boatChatInput");
+      var input = document.getElementById("taskChatInput");
       if (input) {
         window.setTimeout(function () {
           try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
@@ -148,7 +148,7 @@
 
     function setBadge(slotKey, text, dot) {
       var item = items.filter(function (i) { return i.dataset.dock === slotKey; })[0];
-      var el = item && item.querySelector(".boat-dock-badge");
+      var el = item && item.querySelector(".task-dock-badge");
       if (!el) return;
       if (text === null || text === undefined) { el.hidden = true; return; }
       el.hidden = false;
@@ -192,9 +192,9 @@
     // The account page (export / delete) is no longer one of the five slots,
     // so keep it reachable from the existing appbar account menu.
     var menu = document.getElementById("accountMenu");
-    if (menu && !document.getElementById("boatDockMe")) {
+    if (menu && !document.getElementById("taskDockMe")) {
       var me = document.createElement("button");
-      me.id = "boatDockMe";
+      me.id = "taskDockMe";
       me.type = "button";
       me.textContent = "我的";
       me.addEventListener("click", function (ev) {

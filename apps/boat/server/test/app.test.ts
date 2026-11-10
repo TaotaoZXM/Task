@@ -205,9 +205,9 @@ describe("WP2.2 / F-S5 gates", () => {
 });
 
 describe("WP2.5 device tokens", () => {
-  it("plaintext is boatr_ + 48 hex, returned once, and only a hash is stored", async () => {
+  it("plaintext is taskr_ + 48 hex, returned once, and only a hash is stored", async () => {
     const created = await createDeviceToken(db, USER_ID, "小方屏");
-    assert.match(created.token, /^boatr_[0-9a-f]{48}$/);
+    assert.match(created.token, /^taskr_[0-9a-f]{48}$/);
     assert.ok(created.tokenPrefix.startsWith(DEVICE_PREFIX));
     const storedHash = String(captured.device?.[2] || "");
     assert.notEqual(storedHash, created.token);

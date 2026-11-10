@@ -1,10 +1,10 @@
 // WP1.5: bump the cache name on every front-end release so old PWA caches
-// cannot shadow new files. Buckets use the "boat-" prefix only: CacheStorage
+// cannot shadow new files. Buckets use the "task-" prefix only: CacheStorage
 // is shared per origin, and qingzhou runs on the same host under /taskmanager/,
 // so a blanket "delete every bucket" would wipe the other app's offline cache.
-const CACHE = "boat-v14";
-const PREFIX = "boat-";
-// Resolved from the script URL, so this is "/boat/" in production and "/" in dev.
+const CACHE = "task-v1";
+const PREFIX = "task-";
+// Resolved from the script URL, so this is "/task/" in production and "/" in dev.
 const BASE = new URL("./", self.location.href).pathname;
 const PRECACHE = [
   "./", "./index.html", "./manifest.json",
@@ -27,7 +27,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  // API responses are never cached; the prefix keeps this correct under /boat/.
+  // API responses are never cached; the prefix keeps this correct under /task/.
   if (url.origin === self.location.origin && (url.pathname.startsWith(BASE + "api/") || url.pathname.startsWith(BASE + "v1/") || url.pathname.startsWith(BASE + "voice/"))) return;
   event.respondWith(fetch(event.request).then((response) => {
     if (response.ok) {

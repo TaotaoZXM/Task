@@ -63,7 +63,7 @@ export async function buildExport(db: AppDeps["db"], userId: string) {
     ]);
   return {
     exportedAt: new Date().toISOString(),
-    product: "BOAT",
+    product: "Task",
     user: user ? {
       id: user.id, email: user.email, username: user.username,
       emailVerifiedAt: user.email_verified_at, role: user.role,
@@ -91,7 +91,7 @@ export function createAccountRouter({ db }: AppDeps) {
     "/export",
     asyncRoute(async (req, res) => {
       const payload = await buildExport(db, authUser(req).id);
-      res.setHeader("Content-Disposition", `attachment; filename="boat-${todayShanghai()}.json"`);
+      res.setHeader("Content-Disposition", `attachment; filename="task-${todayShanghai()}.json"`);
       return res.json(payload);
     }),
   );

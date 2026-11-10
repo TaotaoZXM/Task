@@ -31,13 +31,13 @@ function list(name: string) {
  * Configurable because PRD §8 open question 1 (whether to raise the cap) is undecided.
  */
 /**
- * Production mounts BOAT under https://www.myqingzhou.com/boat/, on the same
+ * Production mounts Task under https://www.myqingzhou.com/task/, on the same
  * host as the standalone qingzhou app. `BASE_PATH` is the single source of
  * truth for that prefix: routes, the injected <base>, the session cookie Path
  * and the email links all read it. Local dev and IP hosts leave it empty.
  *
- * Normalised so callers never have to guess about slashes: "/boat/", "boat"
- * and "/boat" all become "/boat"; "/" and "" become "".
+ * Normalised so callers never have to guess about slashes: "/task/", "task"
+ * and "/task" all become "/task"; "/" and "" become "".
  */
 function normalizeBasePath(raw: unknown) {
   const trimmed = String(raw || "").trim().replace(/\/+$/, "").replace(/^\/+/, "");
@@ -75,8 +75,8 @@ export const env = {
   deepseekBase: (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, ""),
   cookieSecure: process.env.COOKIE_SECURE === "1",
   nodeEnv: process.env.NODE_ENV || "development",
-  /** BOAT runs on its own port; qingzhou keeps 3000 on the same host. */
-  port: int("PORT", 3100),
+  /** Task runs on its own port; qingzhou keeps 3000 on the same host. */
+  port: int("PORT", 3200),
   host: process.env.HOST || "127.0.0.1",
   basePath,
   /** Absolute prefix every internal URL must carry. Always ends with "/". */
