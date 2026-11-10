@@ -9,7 +9,7 @@ Task 是从 BOAT 精简版独立出来的 productivity tool。代码仓库：[Ta
 | 页面 | 第一版已实现 |
 | --- | --- |
 | Overview | 任务、灵感和 Routine 的关系图 / 分组列表；搜索、类型筛选、已完成任务开关、平移缩放；用户添加 / 删除相关、启发、支持、前置关系；节点详情可进入管理或完成任务 |
-| Manage | Tasks / Ideas / Routines 分类，Tasks 内含 To-do / Done；复用新增、删除、转任务、Routine 清单和按日勾选；记住上次使用分类 |
+| Manage | To-do / Done / Ideas / Routines 四个同级分类；复用新增、删除、转任务、Routine 清单和按日勾选；记住上次使用分类 |
 | Today | 按所选日期统计已完成任务、新增灵感、完成 Routine；日常明细、当日回顾与日记 |
 
 关联由用户确认后保存到账号 state 的 `links` 字段，支持原有本地保存、云端同步及冲突合并。旧 state 没有关联时正常读取，未关联节点不会自动产生连线。归档 / 删除后不展示悬空关联，原关联记录仍保留在 state，后续可按产品需求清理。
@@ -44,7 +44,7 @@ npm test
 | 生产服务 / 端口 | `task.service` / `3200` | `boat.service` / `3100` |
 | 数据库 / 系统用户 | `task` | `boat` |
 | 会话 / 设备令牌前缀 | `task_session` / `taskr_` | `boat_session` / `boatr_` |
-| PWA 缓存 | `task-v2`，仅清理 `task-` | `boat-v15`，仅清理 `boat-` |
+| PWA 缓存 | `task-v3`，仅清理 `task-` | `boat-v15`，仅清理 `boat-` |
 | 浏览器持久状态 | `lighttask-*` | `lightboat-*` |
 
 生产部署使用独立 `DATABASE_URL`、`JWT_SECRET` 和 `DEVICE_TOKEN_SECRET`，环境文件 `/etc/task.env`。部署模板在 `apps/boat/deploy/`；不包含已配置的生产凭据。此轮不迁移、不复制任何线上数据，也没有修改旧网站。

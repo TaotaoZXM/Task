@@ -200,8 +200,7 @@
     try { sessionStorage.setItem("task-manage-section", name); } catch {}
     const screen = document.getElementById(name + "Screen");
     screen.prepend(tabs); tabs.hidden = false;
-    tabs.innerHTML = '<h1>Manage</h1><nav class="ws-manage-tabs" aria-label="管理内容">' + [["todo","Tasks"],["idea","Ideas"],["routine","Routines"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + ((key === name || key === "todo" && name === "done") ? 'page' : 'false') + '">' + label + '</button>').join('') + '</nav>' +
-      (["todo","done"].includes(name) ? '<div class="ws-task-status" role="group" aria-label="任务状态"><button type="button" data-manage="todo" aria-pressed="' + (name === "todo") + '">To-do</button><button type="button" data-manage="done" aria-pressed="' + (name === "done") + '">Done</button></div>' : '');
+    tabs.innerHTML = '<h1>Manage</h1><nav class="ws-manage-tabs" aria-label="管理内容">' + [["todo","To-do"],["done","Done"],["idea","Ideas"],["routine","Routines"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + (key === name ? 'page' : 'false') + '">' + label + '</button>').join('') + '</nav>';
     tabs.querySelectorAll("[data-manage]").forEach(button => button.onclick = () => navigate("manage", button.dataset.manage));
   }
   function navigate(destination, section) {

@@ -3,7 +3,7 @@
 用户已确认三栏产品方向并授权开发。界面沿用白、灰、黑浅色系统，默认打开 Overview；AI 入口独立。
 
 - Overview：真实 Tasks（含可选 Completed）、Ideas、Routines 节点；关系图 / 分组列表，内容筛选、平移缩放和聚焦节点；用户手动确认关联，关联随账号 state 同步。分组不冒充依赖关系，不自动编造连线。
-- Manage：Tasks / Ideas / Routines；Tasks 内 To-do / Done；复用现有表单、删除与状态同步，记住上次分类。Overview 节点直接进入对应管理内容。
+- Manage：To-do / Done / Ideas / Routines 四个同级分类；复用现有表单、删除与状态同步，记住上次分类。Overview 节点直接进入对应管理内容。
 - Today：按日期汇总完成任务、当日新增灵感、当日勾选 Routine、专注及日记。历史缺失时间戳的记录不计入某一天，不猜测。
 - 首版不含 AI 自动拆解、自动判断关系、多层子任务与后台排期。关联类型仅为相关、启发、支持、前置，用户可删除。
 - 关联保存在现有 state 的 `links` 字段；任务沿用 ID，灵感补充稳定 ID，Routine 沿用数据库 ID。旧 state 没有 links 时按空数组处理；删除节点后不显示悬空关系。

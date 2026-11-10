@@ -7,9 +7,9 @@
 .ws-light-button { border:1px solid #dedede; background:#fafafa; color:#262626; border-radius:12px; padding:10px 14px; min-height:42px; font:inherit; font-size:13px; cursor:pointer; }
 .ws-light-button:hover { background:#f0f0f0; }
 .ws-controls { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
-.ws-view-switch, .ws-task-status { display:flex; padding:4px; background:#f5f5f5; border-radius:12px; gap:4px; }
-.ws-view-switch button, .ws-task-status button { border:1px solid transparent; padding:8px 16px; background:transparent; color:#737373; border-radius:9px; font:inherit; font-size:13px; cursor:pointer; }
-.ws-view-switch button[aria-pressed=true], .ws-task-status button[aria-pressed=true] { background:#fff; border-color:#dedede; color:#262626; box-shadow:0 1px 3px #00000008; }
+.ws-view-switch { display:flex; padding:4px; background:#f5f5f5; border-radius:12px; gap:4px; }
+.ws-view-switch button { border:1px solid transparent; padding:8px 16px; background:transparent; color:#737373; border-radius:9px; font:inherit; font-size:13px; cursor:pointer; }
+.ws-view-switch button[aria-pressed=true] { background:#fff; border-color:#dedede; color:#262626; box-shadow:0 1px 3px #00000008; }
 .ws-zoom { display:flex; gap:3px; }
 .ws-zoom button { border:0; background:transparent; min-width:36px; min-height:40px; color:#525252; border-radius:10px; font:inherit; font-size:14px; cursor:pointer; }
 .ws-zoom button:hover { background:#f0f0f0; }
@@ -60,10 +60,9 @@
 .ws-empty h2 { font-size:22px; font-weight:550; line-height:1.5; }
 .ws-empty p { color:#737373; font-size:13px; line-height:1.8; margin:14px 0 22px; }
 #wsManage { margin:0 0 20px; }
-.ws-manage-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:22px; gap:6px; padding:4px; background:#f5f5f5; border-radius:13px; }
+.ws-manage-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:22px; gap:6px; padding:4px; background:#f5f5f5; border-radius:13px; }
 .ws-manage-tabs button { min-width:0; min-height:42px; padding:8px 4px; border:1px solid transparent; border-radius:10px; background:transparent; font:inherit; font-size:13px; color:#737373; cursor:pointer; }
 .ws-manage-tabs button[aria-current=page] { background:#fff; color:#262626; border-color:#dedede; box-shadow:0 1px 3px #00000008; }
-.ws-task-status { margin:14px 0 0; width:max-content; }
 #todoScreen:has(#wsManage) > .work-head h1,#doneScreen:has(#wsManage) > .work-head h1 { font-size:19px; }
 #ideaScreen:has(#wsManage) > .work-head,#routineScreen:has(#wsManage) > .work-head,#routineBack { display:none; }
 .ws-highlight { background:#f0f0f0!important; border-radius:10px; }
