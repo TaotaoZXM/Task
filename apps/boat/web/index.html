@@ -429,6 +429,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <link rel="stylesheet" href="./css/task-hub.css">
 <link rel="stylesheet" href="./css/subpages.css">
 <link rel="stylesheet" href="./css/monochrome.css">
+<link rel="stylesheet" href="./css/workspace.css">
 </head>
 <body>
 <script src="./js/features.js"></script>
@@ -541,6 +542,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="authDialog" class="auth-dialog hidden"><div class="auth-card"><button id="authClose" class="auth-close" type="button" aria-label="关闭账户弹窗">×</button><div class="eyebrow">ACCOUNT</div><h2 id="authTitle">登录 Task</h2><p id="authDescription">登录后，任务会在不同浏览器和设备间保持同步</p><form id="authForm" class="auth-form"><label>邮箱<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>密码<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="至少 8 位"></label><button id="authSubmit" class="auth-primary" type="submit">登录</button></form><form id="usernameForm" class="auth-form hidden"><label>用户名<input id="authUsername" type="text" maxlength="20" required placeholder="怎么称呼你" autocomplete="nickname"></label><button id="usernameSubmit" class="auth-primary" type="submit">完成</button></form><div id="authActions" class="auth-actions"><button id="authModeToggle" class="auth-secondary" type="button">创建新账号</button><button id="resetPassword" class="auth-secondary" type="button">发送密码重置邮件</button></div><p id="authLink" class="auth-link hidden"></p><p id="authStatus" class="auth-status"></p></div></div></div>
 <script>
 const screens={start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
+let overviewLinks=[];
 const navs={chat:document.getElementById('chatNav'),records:document.getElementById('recordsNav'),modules:document.getElementById('modulesNav'),me:document.getElementById('meNav')};
 let expenses=[];
 let routines=[];
@@ -601,8 +603,7 @@ function dateLabel(key){
   return (date.getMonth()+1)+'月'+date.getDate()+'日 · 周'+weekdays[date.getDay()];
 }
 function normalizeIdeas(ideas){
-  const today=new Date().toISOString();
-  return (Array.isArray(ideas)?ideas:[]).map(idea=>typeof idea==='string'?{text:idea,createdAt:today}:{text:String(idea?.text||''),createdAt:idea?.createdAt||today}).filter(idea=>idea.text.trim());
+  return (Array.isArray(ideas)?ideas:[]).map(idea=>typeof idea==='string'?{id:'legacy:'+idea,text:idea,createdAt:''}:{id:String(idea?.id||('legacy:'+idea?.text)),text:String(idea?.text||''),createdAt:idea?.createdAt||''}).filter(idea=>idea.text.trim());
 }
 
 function loadDailyRecommendations(){
@@ -708,6 +709,7 @@ function requireAccount(){
   return true;
 }
 function clearVisibleData(){
+  overviewLinks=[];
   document.querySelectorAll('#todoTasksView .task-row').forEach(row=>row.remove());
   document.querySelectorAll('#doneList .done-row').forEach(row=>row.remove());
   document.getElementById('ideaList').replaceChildren();
@@ -735,11 +737,11 @@ function clearVisibleData(){
 function readAppState(){
   const todo=allTodoItems().map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired}));
   const done=[...document.querySelectorAll('#doneList .done-row')].map(row=>({
-    id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.querySelector('.done-copy small').textContent.trim().split(' · ').slice(2).join(' · '),completed:Number(row.dataset.completed||Date.now()),reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||''
+    id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.querySelector('.done-copy small').textContent.trim().split(' · ').slice(2).join(' · '),completed:Number(row.dataset.completed)||null,reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||''
   }));
-  const ideas=[...document.querySelectorAll('#ideaList .idea-row')].map(row=>({text:row.querySelector('.idea-text')?.textContent.trim()||'',createdAt:row.dataset.createdAt||new Date().toISOString()})).filter(idea=>idea.text);
+  const ideas=[...document.querySelectorAll('#ideaList .idea-row')].map(row=>({id:row.dataset.ideaId,text:row.querySelector('.idea-text')?.textContent.trim()||'',createdAt:row.dataset.createdAt||''})).filter(idea=>idea.text);
   const feedback=[...document.querySelectorAll('#feedbackList .feedback-row')].map(row=>({text:row.querySelector('.feedback-text')?.textContent.trim()||'',createdAt:row.dataset.createdAt||new Date().toISOString()})).filter(item=>item.text);
-  return {version:1,todo,done,ideas,feedback,projects:[...projectNames],expenses:expenses.map(item=>({...item})),routines:routines.map(item=>({...item})),updatedAt:new Date().toISOString()};
+  return {version:1,todo,done,ideas,feedback,links:overviewLinks,projects:[...projectNames],expenses:expenses.map(item=>({...item})),routines:routines.map(item=>({...item})),updatedAt:new Date().toISOString()};
 }
 function normalizeExpenses(list){
   return (Array.isArray(list)?list:[]).map(item=>{
@@ -890,6 +892,7 @@ function mergeAppState(base,local,server){
   const s=server||{version:1,todo:[],done:[],ideas:[],feedback:[],projects:[],expenses:[],routines:[]};
   return {
     version:1,
+    links:mergeRecords(b.links||[],l.links||[],s.links||[],allowDelete),
     todo:mergeRecords(b.todo,l.todo,s.todo,allowDelete),
     done:mergeRecords(b.done,l.done,s.done,allowDelete),
     ideas:mergeKeyed(b.ideas,l.ideas,s.ideas,item=>String(item.text||''),allowDelete),
@@ -902,7 +905,7 @@ function mergeAppState(base,local,server){
 }
 function appStateSignature(state){
   if(!state)return '';
-  return JSON.stringify({todo:state.todo||[],done:state.done||[],ideas:state.ideas||[],feedback:state.feedback||[],projects:state.projects||[],expenses:state.expenses||[],routines:state.routines||[]});
+  return JSON.stringify({todo:state.todo||[],done:state.done||[],ideas:state.ideas||[],feedback:state.feedback||[],links:state.links||[],projects:state.projects||[],expenses:state.expenses||[],routines:state.routines||[]});
 }
 function rememberCloud(state,updatedAt){
   cloudUpdatedAt=updatedAt||null;
@@ -1041,7 +1044,7 @@ function createTodoRow(item){
   row.append(check,main);enhanceSwipeRow(row,'task');return row;
 }
 function createDoneRow(item){
-  const row=document.createElement('div');row.className='done-row';row.dataset.taskId=item.id;row.dataset.project=item.project||'未分类';row.dataset.difficulty=item.difficulty||'easy';row.dataset.deadline=item.deadline||'';row.dataset.completed=String(item.completed||Date.now());row.dataset.reviewRequired=item.reviewRequired?'true':'false';
+  const row=document.createElement('div');row.className='done-row';row.dataset.taskId=item.id;row.dataset.project=item.project||'未分类';row.dataset.difficulty=item.difficulty||'easy';row.dataset.deadline=item.deadline||'';row.dataset.completed=String(item.completed||'');row.dataset.reviewRequired=item.reviewRequired?'true':'false';
   const copy=document.createElement('div');copy.className='done-copy';const title=document.createElement('strong');title.textContent=item.title;const meta=document.createElement('small');meta.textContent=(item.display&&item.display.includes(' · '))?item.display:(row.dataset.project+' · '+difficultyLabels[row.dataset.difficulty]+' · '+(item.display||'未设置截止时间'));copy.append(title,meta);
   row.append(copy);
   if(item.reviewNote)completedReviewNotes.set(item.id,item.reviewNote);
@@ -1050,6 +1053,7 @@ function createDoneRow(item){
 }
 function applyAppState(state){
   if(!state||state.version!==1)return false;
+  overviewLinks=Array.isArray(state.links)?state.links:[];
   if(Array.isArray(state.projects)||Array.isArray(state.todo)||Array.isArray(state.done)){
     projectsFromState(state).forEach(name=>{if(!projectNames.includes(name))projectNames.push(name)});
     syncStoredProjectsToLists();
@@ -1062,7 +1066,7 @@ function applyAppState(state){
   const groups={};document.querySelectorAll('#todoTasksView .group').forEach(group=>{groups[group.querySelector('.group-title').childNodes[0].textContent.trim()]=group});
   (Array.isArray(state.todo)?state.todo:[]).forEach(item=>{const group=groups[priorityLabels[item.priority]||'其他'];if(group)group.appendChild(createTodoRow(item))});
   (Array.isArray(state.done)?state.done:[]).forEach(item=>document.getElementById('doneList').appendChild(createDoneRow(item)));
-  const ideas=document.getElementById('ideaList');ideas.innerHTML='';normalizeIdeas(state.ideas).forEach(idea=>ideas.appendChild(makeIdeaRow(idea.text,idea.createdAt)));
+  const ideas=document.getElementById('ideaList');ideas.innerHTML='';normalizeIdeas(state.ideas).forEach(idea=>ideas.appendChild(makeIdeaRow(idea.text,idea.createdAt,idea.id)));
   const feedbackList=document.getElementById('feedbackList');feedbackList.replaceChildren();normalizeFeedback(state.feedback).forEach(item=>feedbackList.appendChild(makeFeedbackRow(item.text,item.createdAt)));
   expenses=normalizeExpenses(state.expenses);
   routines=normalizeRoutines(state.routines);
@@ -1296,7 +1300,7 @@ function showScreen(name){
   if((name==='cal'||name==='wellness')&&!window.Task?.features?.wellness)name='today';
   if(name==='ledger')name='start';
   if(name==='idea'&&window.Task?.taskHub)window.Task.taskHub.leave();
-  if(name!=='start'&&!requireAccount())return;
+  if(name!=='start'&&name!=='overview'&&!requireAccount())return;
   Object.keys(screens).forEach(key=>screens[key].classList.toggle('hidden',key!==name));
   const active=shellNavFor(name);
   Object.keys(navs).forEach(key=>navs[key].classList.toggle('active',key===active));
@@ -1993,9 +1997,10 @@ document.getElementById('feedbackForm').onsubmit=event=>{
   persistAppState();
   renderCal();
 };
-function makeIdeaRow(text,createdAt=new Date().toISOString()){
+function makeIdeaRow(text,createdAt=new Date().toISOString(),id=crypto.randomUUID()){
   const row=document.createElement('div');
   row.className='idea-row swipe-item';
+  row.dataset.ideaId=id;
   row.dataset.createdAt=createdAt;
   const label=document.createElement('span');
   label.className='idea-text';
@@ -2036,7 +2041,7 @@ function applyTodoFilters(){
 function completedDateKey(row){
   const completed=Number(row.dataset.completed||0);
   if(completed>100000000000)return dateKey(new Date(completed));
-  return dateKey(row.dataset.deadline||'');
+  return '';
 }
 function isDoneToday(row){
   return completedDateKey(row)===dateKey(new Date());
@@ -2126,7 +2131,7 @@ document.getElementById('calNextMonth').onclick=()=>{calViewDate=new Date(calVie
 function applyDoneFilters(){
   const project=document.getElementById('doneProjectFilter').dataset.value;
   const difficulty=document.getElementById('doneDifficultyFilter').dataset.value;
-  document.querySelectorAll('#doneList .done-row').forEach(row=>row.classList.toggle('hidden',completedDateKey(row)!==(window.Task?.dates?.get('done')||dateKey(new Date()))||(project&&row.dataset.project!==project)||(difficulty&&row.dataset.difficulty!==difficulty)));
+  document.querySelectorAll('#doneList .done-row').forEach(row=>row.classList.toggle('hidden',(Boolean(completedDateKey(row))&&completedDateKey(row)!==(window.Task?.dates?.get('done')||dateKey(new Date())))||(project&&row.dataset.project!==project)||(difficulty&&row.dataset.difficulty!==difficulty)));
 }
 function applyReviewFilters(){
   const project=document.getElementById('reviewProjectFilter')?.dataset.value||'';
@@ -2405,6 +2410,7 @@ initAuth();
 <script defer src="./js/records.js"></script>
 <script defer src="./js/task-hub.js"></script>
 <script defer src="./js/date-views.js"></script>
+<script defer src="./js/workspace.js"></script>
 <script defer src="./js/dock.js"></script>
 <script defer src="./js/voice.js"></script>
 </body>

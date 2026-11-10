@@ -39,22 +39,21 @@
   };
 
   var SLOTS = [
-    { key: "todo", label: "To-do", screen: "todo" },
-    { key: "done", label: "Done", screen: "done" },
-    { key: "idea", label: "Idea", screen: "idea" },
-    { key: "wellness", label: "Wellness", screen: "cal" },
-    { key: "routine", label: "Routine", screen: "routine" },
+    { key: "overview", label: "Overview", screen: "overview" },
+    { key: "manage", label: "Manage", screen: "manage" },
     { key: "today", label: "Today", screen: "today" }
-  ].filter(function (slot) { return slot.key !== "wellness" || B.features?.wellness === true; });
+  ];
 
   var SCREEN_TO_SLOT = {
-    start: "ai", todo: "todo", taskHub: "todo", cal: "wellness",
-    idea: "idea", routine: "routine", today: "today",
+    start: "ai", todo: "manage", taskHub: "manage", overview: "overview", cal: "manage",
+    idea: "manage", routine: "manage", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
-    done: "done"
+    done: "manage"
   };
 
   function init() {
+    ICONS.overview = '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="18" r="2"/><path d="m7 7 3 3m4 0 3-3M10 14l-3 3m7-3 3 3"/>';
+    ICONS.manage = ICONS.task;
     ICONS.todo = ICONS.task;
     ICONS.done = '<circle cx="12" cy="12" r="8.5"/><path d="M8 12l2.7 2.7 5.3-5.6"/>';
     var phone = document.querySelector(".phone");
@@ -90,7 +89,8 @@
       if (B.taskHub && typeof B.taskHub.leave === "function") B.taskHub.leave();
       var start = document.getElementById("startScreen");
       if (start) start.classList.remove("task-subpage-feedback");
-      if (typeof window.showScreen === "function") window.showScreen(name);
+      if (B.workspace && name === "manage") B.workspace.navigate("manage");
+      else if (typeof window.showScreen === "function") window.showScreen(name);
     }
 
     ai.addEventListener("click", function () {
@@ -110,10 +110,6 @@
         var slot = SLOTS.filter(function (s) { return s.key === item.dataset.dock; })[0];
         if (!slot) return;
         // Each dock entry resets its module to the PRD default sub-page.
-        if ((slot.key === "todo" || slot.key === "done") && B.taskHub) {
-          B.taskHub.enter(slot.key);
-          return;
-        }
         if (slot.key === "wellness" && B.wellness) B.wellness.enter();
         if (slot.key === "today") {
           // Calendar dates are owned by the existing inline application.
@@ -137,7 +133,7 @@
       // programmatically without the dock's leave() cleanup.
       var stripped = visible ? visible.id.replace(/Screen$/, "") : null;
       var HUB_SCREEN_KEYS = { todo: 1, done: 1, start: 1 };
-      if (B.taskHub && typeof B.taskHub.current === "function" && B.taskHub.current() && stripped && HUB_SCREEN_KEYS[stripped]) key = B.taskHub.current();
+      if (B.taskHub && typeof B.taskHub.current === "function" && B.taskHub.current() && stripped && HUB_SCREEN_KEYS[stripped]) key = "manage";
       items.forEach(function (item) {
         var active = item.dataset.dock === key;
         item.classList.toggle("active", active);
@@ -159,7 +155,7 @@
     function refreshBadges() {
       var todoCount = document.querySelectorAll("#todoTasksView .task-row").length;
       var doneCount = document.querySelectorAll("#doneList .done-row").length;
-      setBadge("todo", todoCount ? String(Math.min(todoCount, 99)) : null, false);
+      setBadge("manage", todoCount ? String(Math.min(todoCount, 99)) : null, false);
       setBadge("today", doneCount ? "" : null, true);
     }
 
@@ -176,6 +172,7 @@
     });
 
     syncActive();
+    document.addEventListener("task-navigation", syncActive);
     refreshBadges();
 
     // These sub-pages used to return to the "模块" hub. That hub is no longer a

@@ -41,7 +41,7 @@
   }
   function ideaFilter() {
     document.querySelectorAll('#ideaList .idea-row').forEach(row => {
-      row.classList.toggle('task-date-hidden', dateKey(row.dataset.createdAt) !== D.get('idea'));
+      row.classList.toggle('task-date-hidden', Boolean(row.dataset.createdAt) && dateKey(row.dataset.createdAt) !== D.get('idea'));
     });
   }
   function init() {

@@ -4,9 +4,17 @@ Task 是从 BOAT 精简版独立出来的 productivity tool。代码仓库：[Ta
 
 ## 当前实现与后续方向
 
-目前可用：To-do、Done、Ideas、Routines、Today，以及文字对话、账号、导出、日记与专注功能。当前导航仍为 To-do / Done / Idea / Routine / Today；Expense 页面已移除（历史兼容接口及对话收支能力暂留），Wellness、任务复盘与正反馈默认停用，旧表、部分共用代码及兼容逻辑保留。
+当前导航为 **Overview / Manage / Today**，AI 对话入口独立。Overview 为默认首页。Expense 页面已移除（历史兼容接口及对话收支能力暂留），Wellness、任务复盘与正反馈默认停用，旧表及兼容逻辑保留。
 
-用户已讨论的目标为 **Overview / Manage / Today**：Overview 展示任务、灵感和日常关系，Manage 管理三类内容，Today 汇总一天。关系图、三栏导航和 AI 任务拆解**尚未实现**，在本仓库后续开发。本次仅完成仓库分离和运行身份隔离。
+| 页面 | 第一版已实现 |
+| --- | --- |
+| Overview | 任务、灵感和 Routine 的关系图 / 分组列表；搜索、类型筛选、已完成任务开关、平移缩放；用户添加 / 删除相关、启发、支持、前置关系；节点详情可进入管理或完成任务 |
+| Manage | Tasks / Ideas / Routines 分类，Tasks 内含 To-do / Done；复用新增、删除、转任务、Routine 清单和按日勾选；记住上次使用分类 |
+| Today | 按所选日期统计已完成任务、新增灵感、完成 Routine；日常明细、当日回顾与日记 |
+
+关联由用户确认后保存到账号 state 的 `links` 字段，支持原有本地保存、云端同步及冲突合并。旧 state 没有关联时正常读取，未关联节点不会自动产生连线。归档 / 删除后不展示悬空关联，原关联记录仍保留在 state，后续可按产品需求清理。
+
+地图目前采用按类型分组的第一版布局；桌面三列，手机两列加日常分组。AI 自动拆解、自动建议关联、多层子任务、独立脑图布局及更丰富动效尚未实现。Routine 在 Overview 反映今天的状态，Today 可回看历史日期。历史缺少创建时间的灵感可在 Manage 查看，但不猜测其所属日期。
 
 ## 本地运行
 
@@ -25,7 +33,7 @@ npm run typecheck
 npm test
 ```
 
-2026-11-10：117 项测试通过，类型检查通过。包括保留健康模块的停用边界和恢复兼容测试；通过单测不等于真实模型或云数据库已经验收。
+2026-11-10：121 项测试通过，类型检查通过，包含关联格式、并发合并与日期汇总边界验证。浏览器已验证关联保存到后端及重载、节点完成 / 跳转管理、Routine 与 Today 联动、退出登录清空全景、失败重试、320 / 390 / 768 宽度布局。通过这些检查不等于真实模型或云数据库已验收。
 
 ## 与 BOAT 的隔离
 
@@ -36,7 +44,7 @@ npm test
 | 生产服务 / 端口 | `task.service` / `3200` | `boat.service` / `3100` |
 | 数据库 / 系统用户 | `task` | `boat` |
 | 会话 / 设备令牌前缀 | `task_session` / `taskr_` | `boat_session` / `boatr_` |
-| PWA 缓存 | `task-v1`，仅清理 `task-` | `boat-v15`，仅清理 `boat-` |
+| PWA 缓存 | `task-v2`，仅清理 `task-` | `boat-v15`，仅清理 `boat-` |
 | 浏览器持久状态 | `lighttask-*` | `lightboat-*` |
 
 生产部署使用独立 `DATABASE_URL`、`JWT_SECRET` 和 `DEVICE_TOKEN_SECRET`，环境文件 `/etc/task.env`。部署模板在 `apps/boat/deploy/`；不包含已配置的生产凭据。此轮不迁移、不复制任何线上数据，也没有修改旧网站。

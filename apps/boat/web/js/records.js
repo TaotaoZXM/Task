@@ -184,6 +184,7 @@
       return;
     }
     if (request !== routineRequest) return;
+    if (B.emit) B.emit("routines-updated", { day: routineDay, items: data.items || [] });
     // Refresh checklist state without discarding an editor the user has open.
     const editor = body.querySelector("details.task-routine-form");
     const keepDraft = editor && editor.open && !(options && options.resetEditor);
@@ -290,9 +291,13 @@
       return;
     }
     if (request !== reportRequest) return;
+    if (B.emit) B.emit("daily-summary", { day: reportDay, stats: data.stats || {} });
     if (diaryDay !== reportDay) { diaryDay = reportDay; diaryDraft = diaryDrafts.get(reportDay); }
     if (diaryDraft === undefined) diaryDraft = data.diary || "";
+    const stats = data.stats || {};
     body.innerHTML = '<div class="task-report-narrative">' + escape(data.narrative || "今天的记录会在这里汇成一份回顾。") + "</div>" +
+      '<div class="task-section-heading"><h3>当天完成的 Routines</h3></div>' +
+      ((stats.routineTitles || []).map(title => '<div class="ws-routine-summary">✓ ' + escape(title) + '</div>').join('') || '<p class="task-muted">这一天还没有完成的日常。</p>') +
       '<div class="task-section-heading task-diary-heading"><h3>留两句日记</h3><span>写给自己</span></div>' +
       '<textarea id="taskDiary" maxlength="500" rows="3" style="width:100%;box-sizing:border-box;margin-top:10px" placeholder="想写两句就写两句（500 字以内）">' + escape(diaryDraft) + "</textarea>" +
       '<div class="task-editor-actions"><button class="task-primary" type="button" id="taskDiarySave">保存日记</button>' +

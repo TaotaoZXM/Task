@@ -234,16 +234,17 @@ describe("PRD v1.2 frontend regressions", () => {
     assert.match(total.innerHTML, /收入 100.00 · 支出 32.00/);
   });
 
-  it("dock entries open independent Idea, reset Wellness and Today while Task uses its own entry", () => {
+  it("dock opens Overview, delegates Manage, and resets Today", () => {
     const f = fixture(async () => ({}));
     f.B.features = { wellness: true };
     const phone = f.element();
     const legacy = f.element();
     const ai = f.element();
-    const items = ["todo", "done", "idea", "wellness", "today"].map(key => {
+    const items = ["overview", "manage", "today"].map(key => {
       const item = f.element(); item.dataset.dock = key; return item;
     });
     const calls: string[] = [];
+    f.B.workspace = { navigate: (key: string) => calls.push(key) };
     f.B.wellness = { enter: () => calls.push("exercise") };
     f.B.expenseSubs = { activate: (key: string) => calls.push(key) };
     f.B.taskHub = { enter: (key: string) => calls.push(key), leave() {} };
@@ -260,7 +261,7 @@ describe("PRD v1.2 frontend regressions", () => {
     doc.readyState = "complete";
     f.load("js/dock.js");
     for (const item of items) item.handlers.click();
-    assert.deepEqual(calls, ["todo", "done", "idea", "exercise", "cal", "today"]);
+    assert.deepEqual(calls, ["overview", "manage", "today"]);
     assert.equal((f.context.calViewDate as Date).getFullYear(), new Date().getFullYear());
     assert.equal((f.context.calSelectedDate as Date).toDateString(), new Date().toDateString());
   });

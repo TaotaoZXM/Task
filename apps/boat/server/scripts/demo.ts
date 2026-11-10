@@ -62,12 +62,12 @@ let stateRow: { state: Record<string, unknown>; updated_at: string } | null = {
       { id: "t3", title: "散步十分钟", difficulty: "easy", state: "easy" },
     ],
     done: [
-      { id: "d1", title: "晨间拉伸", reviewNote: "" },
-      { id: "d2", title: "给绿萝浇水", reviewNote: "" },
+      { id: "d1", title: "晨间拉伸", completed: Date.parse(at("08:00")), reviewNote: "" },
+      { id: "d2", title: "给绿萝浇水", completed: Date.parse(at("09:00")), reviewNote: "" },
     ],
     ideas: [
-      { id: "i1", text: "周末试试新的攀岩馆" },
-      { id: "i2", text: "给播客记一集笔记" },
+      { id: "i1", text: "周末试试新的攀岩馆", createdAt: at("09:10") },
+      { id: "i2", text: "给播客记一集笔记", createdAt: at("10:00") },
     ],
     feedback: [{ id: "f1", text: "今天早上起床没有赖床，做到了" }],
     projects: [],
@@ -246,6 +246,10 @@ async function demoSql(sql: string, params: SqlParam[]): Promise<{ rows: Record<
     return one(routines.find((row) => !row.archived_at && String(row.title).includes(keyword)) || null);
   }
   if (/MAX\(sort_order\)/.test(sql)) return one({ max_order: routines.length });
+  if (/SELECT r.title FROM routine_checks/.test(sql)) {
+    const day = dayOfParam(params, 1) || DAY;
+    return many(routines.filter(row => checkedKeys.has(`${row.id}|${day}`)).map(row => ({ title: row.title })));
+  }
   if (/FROM routines/.test(sql)) return many(routines.filter((row) => !row.archived_at));
   if (/INSERT INTO routine_checks/.test(sql)) {
     checkedKeys.add(`${params[0]}|${params[1]}`);

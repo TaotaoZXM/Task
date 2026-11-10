@@ -97,7 +97,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "task-v1"/);
+    assert.match(sw, /const CACHE = "task-v2"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -111,12 +111,11 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.ok(sw.includes("key.startsWith(PREFIX)"));
   });
 
-  it("F-S4: dock renders the AI orb and the five requested slots", () => {
+  it("dock renders the AI orb and the three workspace destinations", () => {
     const dock = readFileSync(join(root, "web", "js", "dock.js"), "utf8");
     assert.ok(dock.includes('id="taskDockAi"'));
     for (const [label, screen] of [
-      ["To-do", "todo"], ["Done", "done"], ["Idea", "idea"], ["Wellness", "cal"],
-      ["Routine", "routine"], ["Today", "today"],
+      ["Overview", "overview"], ["Manage", "manage"], ["Today", "today"],
     ] as const) {
       assert.ok(dock.includes(`label: "${label}", screen: "${screen}"`), `${label} -> ${screen}`);
     }
@@ -148,7 +147,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     // Tapping Task opens the FIRST sub-page (To-do).
     assert.ok(taskHub.includes("open: function () { enter(SUBS[0].key); }"));
     // Dock still routes Task through the hub module.
-    assert.ok(readFileSync(join(root, "web", "js", "dock.js"), "utf8").includes("B.taskHub.enter(slot.key)"));
+    assert.ok(readFileSync(join(root, "web", "js", "dock.js"), "utf8").includes('B.workspace.navigate("manage")'));
   });
 
   it("UI: one unified light theme across all surfaces", () => {

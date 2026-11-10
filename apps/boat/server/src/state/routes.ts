@@ -23,6 +23,19 @@ export function usableState(state: unknown): state is AppState {
 
 /** Returns a human-readable reason, or null when the document is within limits. */
 export function validateTaskLimits(state: AppState): string | null {
+  if (state.links !== undefined) {
+    if (!Array.isArray(state.links) || state.links.length > 500) return "关联最多 500 条";
+    const ids = new Set();
+    for (const raw of state.links) {
+      const link = raw as Record<string, unknown>;
+      if (!link || typeof link.id !== "string" || !link.id || link.id.length > 100 || ids.has(link.id) ||
+        typeof link.from !== "string" || typeof link.to !== "string" ||
+        link.from.length > 1200 || link.to.length > 1200 || link.from === link.to ||
+        !/^(task|idea|routine):.+/.test(link.from) || !/^(task|idea|routine):.+/.test(link.to) ||
+        !["related", "inspires", "supports", "precedes"].includes(String(link.kind))) return "关联格式不正确";
+      ids.add(link.id);
+    }
+  }
   const todo = Array.isArray(state.todo) ? state.todo : [];
   if (todo.length > MAX_TODO) return `当天任务最多 ${MAX_TODO} 件`;
   const counts: Record<string, number> = { easy: 0, medium: 0, hard: 0 };

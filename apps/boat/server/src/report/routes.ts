@@ -28,6 +28,7 @@ export type ReportStats = {
   feedbackCount: number;
   focusMinutes: number;
   routineDoneCount: number;
+  routineTitles?: string[];
   expenseTotalYuan: string;
   wellness: {
     kcal: number;
@@ -39,11 +40,20 @@ export type ReportStats = {
   isEmpty: boolean;
 };
 
+export function recordDay(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const raw = typeof value === "number" || /^\d{12,}$/.test(String(value)) ? Number(value) : String(value);
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? null : todayShanghai(date);
+}
+
 export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId: string, day: string): Promise<ReportStats> {
   const stateRow = await db.one<{ state: unknown }>("SELECT state FROM user_app_state WHERE user_id = $1 LIMIT 1", [userId]);
   const state = readJson<AppState | null>(stateRow?.state, null);
-  const done = Array.isArray(state?.done) ? (state?.done as Array<Record<string, unknown>>) : [];
-  const ideas = Array.isArray(state?.ideas) ? state!.ideas : [];
+  const done = (Array.isArray(state?.done) ? (state?.done as Array<Record<string, unknown>>) : [])
+    .filter(item => recordDay(item.completed) === day);
+  const ideas = (Array.isArray(state?.ideas) ? (state!.ideas as Array<Record<string, unknown>>) : [])
+    .filter(item => recordDay(item.createdAt) === day);
   // Suspended module: preserve stored records, exclude them from current reports.
   const feedback = env.taskReflectionEnabled && Array.isArray(state?.feedback) ? state!.feedback : [];
   const wellness = env.wellnessEnabled ? await daySummary(db, userId, day) : null;
@@ -53,7 +63,7 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
   );
   const focus = await db.one<{ seconds: number }>(
     `SELECT COALESCE(SUM(elapsed_sec), 0) AS seconds FROM focus_sessions
-     WHERE user_id = $1 AND status = 'done' AND ended_at::date = $2`,
+     WHERE user_id = $1 AND status = 'done' AND (ended_at AT TIME ZONE 'Asia/Shanghai')::date = $2`,
     [userId, day],
   );
   const routine = await db.one<{ count: number }>(
@@ -61,10 +71,15 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
      JOIN routines r ON r.id = c.routine_id WHERE r.user_id = $1 AND c.day = $2`,
     [userId, day],
   );
+  const routineRows = await db.rows<{ title: string }>(
+    `SELECT r.title FROM routine_checks c JOIN routines r ON r.id = c.routine_id
+     WHERE r.user_id = $1 AND c.day = $2 ORDER BY c.checked_at ASC`,
+    [userId, day],
+  );
   const doneTitles = done.map((item) => String(item.title || "")).filter(Boolean).slice(0, 8);
   const entryCount = wellness?.entries.length || 0;
   const isEmpty = done.length === 0 && ideas.length === 0 && feedback.length === 0
-    && entryCount === 0 && Number(expense?.cents || 0) === 0 && Number(focus?.seconds || 0) === 0;
+    && entryCount === 0 && Number(routine?.count || 0) === 0 && Number(focus?.seconds || 0) === 0;
   return {
     wellnessIncluded: env.wellnessEnabled,
     day,
@@ -75,6 +90,7 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
     feedbackCount: feedback.length,
     focusMinutes: Math.round(Number(focus?.seconds || 0) / 60),
     routineDoneCount: Number(routine?.count || 0),
+    routineTitles: routineRows.map(item => item.title).slice(0, 50),
     expenseTotalYuan: (Number(expense?.cents || 0) / 100).toFixed(2),
     wellness: {
       kcal: wellness?.summary.kcal || 0,
@@ -102,7 +118,7 @@ function templateNarrative(stats: ReportStats) {
 /** No advice, no judgement, no raw text. Only aggregate stats reach the model. */
 async function writeNarrative(db: AppDeps["db"], userId: string, stats: ReportStats) {
   const fallback = templateNarrative(stats);
-  const { wellness, entryCount, ...activeStats } = stats;
+  const { wellness, entryCount, expenseTotalYuan, ...activeStats } = stats;
   if (!env.deepseekKey || stats.isEmpty) return fallback;
   try {
     await assertCanCall(db, userId);
