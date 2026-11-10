@@ -74,3 +74,45 @@
 .phone .task-dock-pill { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .ws-overview button:focus-visible,.ws-canvas:focus-visible,#wsManage button:focus-visible { outline:2px solid #737373; outline-offset:3px; }
 @media(prefers-reduced-motion:reduce) { .ws-map-node,.ws-highlight { transition:none!important; animation:none!important; } }
+
+/* Keep the first records above the fold; the dock already names each page. */
+.phone .screen.work { padding-top:14px; }
+#wsManage { margin-bottom:10px; }
+#wsManage > h1 { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.ws-manage-tabs { margin-top:0; gap:3px; padding:3px; }
+.ws-manage-tabs button { min-height:40px; }
+.phone #todoScreen:has(#wsManage) > .work-head,
+.phone #doneScreen:has(#wsManage) > .work-head { min-height:36px; justify-content:flex-end; }
+.phone #todoScreen:has(#wsManage) > .work-head > div,
+.phone #doneScreen:has(#wsManage) > .work-head > div { display:none; }
+.phone #todoScreen:has(#wsManage) > .work-head .add,
+.phone #doneScreen:has(#wsManage) > .work-head .add { min-height:36px; padding:7px 11px; font-size:12px; }
+.phone .task-date-picker { margin:8px 0 12px; }
+.phone .task-date-heading { min-height:32px; margin-bottom:3px; }
+.phone .task-month-entry { min-height:32px; font-size:13px; }
+.phone .task-week-days button { min-height:44px; flex-direction:column; gap:2px; padding:4px 0 8px; border-radius:10px; }
+.phone .task-week-days button > span { font-size:10px; }
+.phone .task-week-days button > strong { font-size:14px; }
+.phone .task-week-nav > button { height:44px; }
+.phone .task-week-days button.is-today::after { bottom:4px; }
+.phone .task-task-date-note, .phone .done-intro,
+#routineScreen > .module-lead, #ideaScreen .ideas-intro { display:none; }
+.phone .filters { margin-top:8px; }
+.phone #todoGroups { margin-top:12px; }
+.phone #ideaScreen .ideas { margin-top:12px; }
+.phone #routineScreen #taskRoutine { margin-top:10px; }
+.ws-heading { align-items:center; }
+.ws-heading h1,.phone #todayScreen .work-head h1 { font-size:22px; }
+.ws-heading p,#todayScreen .cal-header > p,#todayScreen #calSelectedSubtitle { display:none; }
+.ws-counts { margin:8px 0 12px; font-size:11px; }
+.ws-heading .ws-light-button { min-height:36px; padding:7px 11px; }
+.ws-controls { margin-bottom:8px; }
+.ws-view-switch { padding:3px; }
+.ws-view-switch button { padding:7px 14px; }
+.ws-filter-row input,.ws-filter-row select { min-height:36px; padding:7px 9px; }
+.ws-show-done { margin:8px 0; }
+.phone #todayScreen .cal-selected { margin-top:10px; }
+.phone #todayScreen .cal-selected h2 { font-size:16px; }
+.ws-day-stats { margin:10px 0; }
+.ws-day-stats > div { padding:10px 8px; }
+.ws-day-stats strong { font-size:22px; margin-bottom:3px; }
