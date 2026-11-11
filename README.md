@@ -44,7 +44,7 @@ npm test
 | 生产服务 / 端口 | `task.service` / `3200` | `boat.service` / `3100` |
 | 数据库 / 系统用户 | `task` | `boat` |
 | 会话 / 设备令牌前缀 | `task_session` / `taskr_` | `boat_session` / `boatr_` |
-| PWA 缓存 | `task-v4`，仅清理 `task-` | `boat-v15`，仅清理 `boat-` |
+| PWA 缓存 | `task-v5`，仅清理 `task-` | `boat-v15`，仅清理 `boat-` |
 | 浏览器持久状态 | `lighttask-*` | `lightboat-*` |
 
 生产部署使用独立 `DATABASE_URL`、`JWT_SECRET` 和 `DEVICE_TOKEN_SECRET`，环境文件 `/etc/task.env`。部署模板在 `apps/boat/deploy/`；不包含已配置的生产凭据。此轮不迁移、不复制任何线上数据，也没有修改旧网站。

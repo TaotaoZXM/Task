@@ -44,8 +44,8 @@
   function fit() {
     const canvas = content.querySelector(".ws-canvas");
     if (!canvas) return;
-    const scale = Math.min(1, (canvas.clientWidth - 24) / graphSize.width, (canvas.clientHeight - 24) / graphSize.height);
-    pan = { scale: Math.max(.1, scale), x: (canvas.clientWidth - graphSize.width * scale) / 2, y: 12 };
+    const scale = Math.min(1, (canvas.clientWidth - 24) / graphSize.width);
+    pan = { scale: Math.max(.1, scale), x: 0, y: Math.max(12, (canvas.clientHeight - graphSize.height * scale) / 2) };
     applyTransform();
     fitted = true;
   }
@@ -139,29 +139,32 @@
       renderDetail(); return;
     }
     if (mode === "list") {
-      content.innerHTML = Object.entries(groups).map(([key, label]) => {
+      content.innerHTML = '<div class="ws-list-stage">' + viewRail(false) + Object.entries(groups).map(([key, label]) => {
         const items = all.filter(node => node.kind === key);
         return items.length ? '<section class="ws-list-group"><h2>' + label + '<small>' + items.length + '</small></h2>' + items.map(node => '<button class="ws-list-node" type="button" data-node="' + escape(node.id) + '"><span>' + escape(node.title) + '<small>' + escape(node.meta) + '</small></span><span aria-hidden="true">↗</span></button>').join('') + '</section>' : '';
-      }).join('');
+      }).join('') + '</div>';
     } else {
       const positions = new Map(), compact = root.clientWidth < 600;
-      const width = compact ? Math.max(320, root.clientWidth - 40) : 1040;
-      const cardWidth = compact ? (width - 38) / 2 : 280;
-      const routineTop = 100 + Math.max(all.filter(n => n.kind === "task").length, all.filter(n => n.kind === "idea").length) * 86;
+      const width = compact ? Math.max(250, content.clientWidth - 24) : Math.max(600, content.clientWidth - 24);
+      const cardWidth = compact ? (width - 38) / 2 : Math.max(160, (width - 96) / 3);
+      const taskCount = all.filter(n => n.kind === "task").length;
+      const ideaCount = all.filter(n => n.kind === "idea").length;
+      const routineTop = 150 + Math.max(taskCount, ideaCount) * (compact ? 84 : 100);
       Object.keys(groups).forEach((key, column) => all.filter(node => node.kind === key).forEach((node, i) => positions.set(node.id,
-        compact ? { x: 12 + (key === "routine" ? i % 2 : column) * (cardWidth + 14), y: key === "routine" ? routineTop + Math.floor(i / 2) * 86 : 65 + i * 86 }
-          : { x: 30 + column * 345, y: 92 + i * 100 })));
-      graphSize = { width, height: compact ? Math.max(340, ...[...positions.values()].map(p => p.y + 90)) : Math.max(500, 160 + Math.max(...Object.keys(groups).map(key => all.filter(node => node.kind === key).length)) * 100) };
+        compact ? { x: 10 + (key === "routine" ? i % 2 : column) * (cardWidth + 14), y: key === "routine" ? routineTop + Math.floor(i / 2) * 82 : 122 + i * 82 }
+          : { x: 24 + column * (cardWidth + 24), y: 124 + i * 100 })));
+      graphSize = { width, height: Math.max(330, ...[...positions.values()].map(p => p.y + (compact ? 74 : 90))) };
       const links = overviewLinks.filter(link => positions.has(link.from) && positions.has(link.to));
       const lines = links.map(link => {
         const a = positions.get(link.from), b = positions.get(link.to);
         const x1 = a.x + cardWidth / 2, y1 = a.y + 37, x2 = b.x + cardWidth / 2, y2 = b.y + 37;
         return `<g><path d="M${x1} ${y1} C${x1} ${y1 + 50},${x2} ${y2 - 50},${x2} ${y2}" marker-end="url(#wsArrow)"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2 - 6}">${escape(relationNames[link.kind] || "相关")}</text></g>`;
       }).join('');
-      content.innerHTML = '<div class="ws-canvas" tabindex="0" role="group" aria-label="关系图，拖动空白平移，使用缩放按钮查看节点"><div class="ws-map-layer" style="width:' + graphSize.width + 'px;height:' + graphSize.height + 'px">' +
+      const stageHeight = Math.max(380, Math.min(graphSize.height + 24, window.innerHeight - 250));
+      content.innerHTML = '<div class="ws-canvas" tabindex="0" role="group" aria-label="关系图，拖动空白平移，使用缩放按钮查看节点" style="height:' + stageHeight + 'px"><div class="ws-map-layer" style="width:' + graphSize.width + 'px;height:' + graphSize.height + 'px">' +
         '<svg class="ws-lines" width="' + graphSize.width + '" height="' + graphSize.height + '" aria-hidden="true"><defs><marker id="wsArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>' + lines + '</svg>' +
-        Object.entries(groups).map(([key, label], i) => '<div class="ws-column-label" style="left:' + (compact ? 12 + (key === 'routine' ? 0 : i) * (cardWidth + 14) : 30+i*345) + 'px;top:' + (compact && key === 'routine' ? routineTop-34 : 25) + 'px">' + label + '<small>' + all.filter(n => n.kind === key).length + '</small></div>').join('') +
-        all.map(node => { const p = positions.get(node.id); return '<button type="button" class="ws-map-node ' + (compact ? 'is-compact ' : '') + (node.completed ? 'is-complete' : '') + '" data-node="' + escape(node.id) + '" style="width:' + cardWidth + 'px;left:' + p.x + 'px;top:' + p.y + 'px"><span class="ws-node-symbol" aria-hidden="true">' + ({ task: node.completed ? '✓' : '□', idea: '◇', routine: '↻' })[node.kind] + '</span><span><strong>' + escape(node.title) + '</strong><small>' + escape(node.meta) + '</small></span></button>'; }).join('') + '</div></div><p class="ws-map-note">按类型分组 · 连线为你添加的关联。拖动空白平移。</p>';
+        Object.entries(groups).map(([key, label], i) => '<div class="ws-column-label" style="left:' + (compact ? 10 + (key === 'routine' ? 0 : i) * (cardWidth + 14) : 24+i*(cardWidth+24)) + 'px;top:' + (compact && key === 'routine' ? routineTop-34 : 88) + 'px">' + label + '<small>' + all.filter(n => n.kind === key).length + '</small></div>').join('') +
+        all.map(node => { const p = positions.get(node.id); return '<button type="button" class="ws-map-node ' + (compact ? 'is-compact ' : '') + (node.completed ? 'is-complete' : '') + '" data-node="' + escape(node.id) + '" style="width:' + cardWidth + 'px;left:' + p.x + 'px;top:' + p.y + 'px"><span class="ws-node-symbol" aria-hidden="true">' + ({ task: node.completed ? '✓' : '□', idea: '◇', routine: '↻' })[node.kind] + '</span><span><strong>' + escape(node.title) + '</strong><small>' + escape(node.meta) + '</small></span></button>'; }).join('') + '</div>' + viewRail(true) + '</div>';
       const canvas = content.querySelector(".ws-canvas");
       let drag;
       canvas.onpointerdown = event => {
@@ -180,6 +183,12 @@
     }
     content.querySelectorAll("[data-node]").forEach(button => { button.onclick = () => choose(button.dataset.node); button.classList.toggle("is-selected", button.dataset.node === selected); });
     renderDetail();
+  }
+  function viewRail(withZoom) {
+    return '<div class="ws-view-rail" role="group" aria-label="全景显示方式">' +
+      '<button type="button" data-view="map" aria-label="Map 关系图" aria-pressed="' + (mode === "map") + '" title="Map">Map</button>' +
+      '<button type="button" data-view="list" aria-label="List 列表" aria-pressed="' + (mode === "list") + '" title="List">List</button>' +
+      '</div>' + (withZoom ? '<div class="ws-map-tools" role="group" aria-label="地图缩放"><button type="button" id="wsZoomOut" aria-label="缩小" title="缩小">−</button><button type="button" id="wsFit" aria-label="适合画布" title="适合画布">适合</button><button type="button" id="wsZoomIn" aria-label="放大" title="放大">＋</button></div>' : '');
   }
   async function loadRoutines() {
     const activeOwner = owner(), seq = ++request;
@@ -210,10 +219,8 @@
   function init() {
     try { const saved = sessionStorage.getItem("task-manage-section"); if (["todo","done","idea","routine"].includes(saved)) manage = saved; } catch {}
     root = document.createElement("section"); root.id = "overviewScreen"; root.className = "screen work hidden ws-overview";
-    root.innerHTML = '<header class="ws-heading"><div><h1>Overview</h1><p>把想法与行动连起来。</p></div><button type="button" id="wsOpenManage" class="ws-light-button">＋ 新增</button></header><p id="wsCounts" class="ws-counts"></p>' +
-      '<div class="ws-controls"><div class="ws-view-switch" role="group" aria-label="查看方式"><button type="button" data-view="map" aria-pressed="true">Map</button><button type="button" data-view="list" aria-pressed="false">List</button></div><div class="ws-zoom"><button type="button" id="wsZoomOut" aria-label="缩小">−</button><button type="button" id="wsFit">全景</button><button type="button" id="wsZoomIn" aria-label="放大">＋</button></div></div>' +
-      '<div class="ws-filter-row"><input type="search" id="wsSearch" placeholder="搜索全景" aria-label="搜索全景"><select id="wsKind" aria-label="筛选内容"><option value="all">全部内容</option><option value="task">Tasks</option><option value="idea">Ideas</option><option value="routine">Routines</option></select></div>' +
-      '<label class="ws-show-done"><input type="checkbox" id="wsIncludeDone">显示已完成任务</label><div id="wsRoutineStatus" role="status"></div><div id="wsContent"></div><aside id="wsDetail" class="ws-detail" aria-label="内容详情" hidden></aside>';
+    root.innerHTML = '<header class="ws-heading"><div><h1>Overview</h1></div><button type="button" id="wsOpenManage" class="ws-light-button">＋ 新增</button></header><p id="wsCounts" class="ws-counts"></p>' +
+      '<div class="ws-filter-row"><input type="search" id="wsSearch" placeholder="搜索全景" aria-label="搜索全景"><select id="wsKind" aria-label="筛选内容"><option value="all">全部内容</option><option value="task">Tasks</option><option value="idea">Ideas</option><option value="routine">Routines</option></select><label class="ws-show-done"><input type="checkbox" id="wsIncludeDone"><span>Done</span></label></div><div id="wsRoutineStatus" role="status"></div><div id="wsContent"></div><aside id="wsDetail" class="ws-detail" aria-label="内容详情" hidden></aside>';
     document.querySelector(".phone").appendChild(root); screens.overview = root;
     content = root.querySelector("#wsContent"); detail = root.querySelector("#wsDetail");
     tabs = document.createElement("div"); tabs.id = "wsManage";
@@ -225,15 +232,21 @@
     });
     B.dates.subscribe("today", () => { todayGlance.textContent = "正在汇总…"; });
     root.querySelector("#wsOpenManage").onclick = () => navigate("manage");
-    root.querySelectorAll("[data-view]").forEach(button => button.onclick = () => {
-      mode = button.dataset.view; root.querySelectorAll("[data-view]").forEach(item => item.setAttribute("aria-pressed", String(item === button))); render(); if (mode === "map") fit();
+    root.addEventListener("click", event => {
+      const view = event.target.closest("[data-view]");
+      if (!view) return;
+      mode = view.dataset.view;
+      render();
+      if (mode === "map") requestAnimationFrame(fit);
     });
-    root.querySelector("#wsKind").onchange = event => { kind = event.target.value; selected = null; render(); fit(); };
+    root.querySelector("#wsKind").onchange = event => { kind = event.target.value; selected = null; render(); if (mode === "map") requestAnimationFrame(fit); };
     root.querySelector("#wsSearch").oninput = event => { query = event.target.value; schedule(); };
     root.querySelector("#wsIncludeDone").onchange = event => { includeDone = event.target.checked; render(); fit(); };
-    root.querySelector("#wsZoomIn").onclick = () => zoom(1.3);
-    root.querySelector("#wsZoomOut").onclick = () => zoom(1/1.3);
-    root.querySelector("#wsFit").onclick = fit;
+    root.addEventListener("click", event => {
+      if (event.target.closest("#wsZoomIn")) zoom(1.25);
+      if (event.target.closest("#wsZoomOut")) zoom(1/1.25);
+      if (event.target.closest("#wsFit")) fit();
+    });
     const original = window.showScreen;
     window.showScreen = function (name) {
       if (name === "manage") name = manage;
