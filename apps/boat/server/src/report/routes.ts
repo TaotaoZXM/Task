@@ -109,7 +109,7 @@ function templateNarrative(stats: ReportStats) {
   if (stats.doneCount) parts.push(`今天完成了 ${stats.doneCount} 件事${stats.doneTitles.length ? `：${stats.doneTitles.slice(0, 3).join("、")}` : ""}。`);
   if (stats.focusMinutes) parts.push(`专注了 ${stats.focusMinutes} 分钟。`);
   if (stats.entryCount) parts.push(`也记下了 ${stats.entryCount} 条健康记录。`);
-  if (stats.routineDoneCount) parts.push(`Routine 勾掉了 ${stats.routineDoneCount} 项。`);
+  if (stats.routineDoneCount) parts.push(`Checklist 勾掉了 ${stats.routineDoneCount} 项。`);
   if (stats.ideaCount) parts.push(`还留了 ${stats.ideaCount} 个灵感。`);
   parts.push("慢慢来，已经很好了。想写两句的话，下面可以留一篇短日记。");
   return parts.join("");

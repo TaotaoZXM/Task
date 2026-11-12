@@ -8,12 +8,11 @@ import { Router, type Request, type Response } from "express";
 import { isoTimestamp, json, nowMsIso, readJson } from "../db/pool.js";
 import { asyncRoute } from "../http.js";
 import { authUser } from "../auth/session.js";
+import { storedStepError, validatePlan } from "../tasks/decompose.js";
 import type { AppDeps } from "../types.js";
 
 const STATE_VERSION = 1;
 const MAX_STATE_CHARS = 1_000_000;
-const MAX_TODO = 10;
-const DIFFICULTY_CAPS: Record<string, number> = { easy: 4, medium: 3, hard: 3 };
 
 export type AppState = Record<string, unknown> & { version: number; todo?: unknown[] };
 
@@ -37,17 +36,64 @@ export function validateTaskLimits(state: AppState): string | null {
     }
   }
   const todo = Array.isArray(state.todo) ? state.todo : [];
-  if (todo.length > MAX_TODO) return `当天任务最多 ${MAX_TODO} 件`;
-  const counts: Record<string, number> = { easy: 0, medium: 0, hard: 0 };
-  for (const item of todo) {
-    const difficulty = String((item as { difficulty?: unknown })?.difficulty || "easy");
-    if (difficulty in counts) counts[difficulty] += 1;
-  }
-  for (const [difficulty, cap] of Object.entries(DIFFICULTY_CAPS)) {
-    if (counts[difficulty] > cap) {
-      const labels: Record<string, string> = { easy: "简单", medium: "适中", hard: "困难" };
-      return `${labels[difficulty]}任务最多 ${cap} 件`;
+  const repeating = Array.isArray(state.repeatTasks) ? state.repeatTasks : [];
+  if (repeating.length > 1000) return "循环任务规则过多，请整理历史规则";
+  if (![...todo, ...(Array.isArray(state.done) ? state.done : []), ...repeating].every(raw => {
+    const item = raw as Record<string, unknown>;
+    return item && (!item.scenario || ["life", "work", "rest"].includes(String(item.scenario)));
+  })) return "场景格式不正确";
+  const validateStoredPlan = (value: unknown, mode: "task" | "draft" = "task") => {
+    if (!value || typeof value !== "object") return false;
+    const plan = value as { stages?: Array<{id?: unknown; steps?: Array<{id?: unknown; done?: unknown}>}> };
+    if (mode === "draft") {
+      if (!Array.isArray(plan.stages) || plan.stages.length > 20) return false;
+      const ids = new Set<string>();let count=0;
+      for(const stage of plan.stages){
+        if(!stage||typeof stage.id!=="string"||!stage.id||ids.has(stage.id)||typeof (stage as {title?:unknown}).title!=="string"||(stage as {title:string}).title.length>40||!Array.isArray(stage.steps))return false;
+        ids.add(stage.id);
+        for(const step of stage.steps){
+          if(!step||typeof step.id!=="string"||!step.id||ids.has(step.id)||typeof (step as {title?:unknown}).title!=="string"||Array.from((step as {title:string}).title).length>30||!Number.isInteger((step as {minutes?:unknown}).minutes)||(step as {minutes:number}).minutes<1||(step as {minutes:number}).minutes>240||!Number.isInteger((step as {waitDays?:unknown}).waitDays)||(step as {waitDays:number}).waitDays<0||(step as {waitDays:number}).waitDays>365||typeof (step as {done?:unknown}).done!=="boolean")return false;
+          const title=(step as {title:string}).title.trim();if(title&&storedStepError(title,(step as {minutes:number}).minutes,(step as {waitDays:number}).waitDays))return false;
+          if(++count>60)return false;ids.add(step.id);
+        }
+      }
+      return true;
     }
+    try { validatePlan(value, storedStepError); } catch { return false; }
+    const ids = new Set();
+    for (const stage of plan.stages || []) {
+      if (!stage || typeof stage.id !== "string" || !stage.id || ids.has(stage.id)) return false;
+      ids.add(stage.id);
+      for (const step of stage.steps || []) {
+        if (!step || typeof step.id !== "string" || !step.id || ids.has(step.id) || typeof step.done !== "boolean") return false;
+        ids.add(step.id);
+      }
+    }
+    return true;
+  };
+  if (state.planDrafts !== undefined && (!Array.isArray(state.planDrafts) || state.planDrafts.length > 100)) return "拆解草稿最多100份";
+  for (const draft of (Array.isArray(state.planDrafts) ? state.planDrafts : []) as Array<Record<string,unknown>>) {
+    if (!draft || typeof draft.id !== "string" || typeof draft.title !== "string" || !draft.title.trim() || !validateStoredPlan(draft.plan, "draft")) return "拆解草稿格式不正确";
+  }
+  if (state.checklists !== undefined && (!Array.isArray(state.checklists) || state.checklists.length > 1000)) return "Checklist 清单格式不正确";
+  for (const item of [...todo, ...(Array.isArray(state.done) ? state.done : []), ...repeating, ...(Array.isArray(state.checklists) ? state.checklists : [])] as Array<Record<string,unknown>>) {
+    if (item.plan != null && !validateStoredPlan(item.plan)) return "任务拆解清单格式不正确";
+    if (item.occurrencePlans != null) {
+      if (typeof item.occurrencePlans !== "object" || Array.isArray(item.occurrencePlans)) return "循环清单格式不正确";
+      for (const [day, plan] of Object.entries(item.occurrencePlans as object)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !validateStoredPlan(plan)) return "循环清单格式不正确";
+      }
+    }
+  }
+  const repeatIds = new Set<string>();
+  for (const raw of repeating) {
+    const item = raw as Record<string, unknown>;
+    if (!item || typeof item.id !== "string" || !item.id || typeof item.title !== "string" || !item.title.trim() ||
+      !Number.isInteger(item.repeatDays) || Number(item.repeatDays) < 1 || Number(item.repeatDays) > 365 ||
+      typeof item.startDay !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.startDay) || Number.isNaN(Date.parse(`${item.startDay}T12:00:00Z`)) ||
+      new Date(`${item.startDay}T12:00:00Z`).toISOString().slice(0, 10) !== item.startDay || repeatIds.has(item.id) ||
+      !["life", "work", "rest"].includes(String(item.scenario || "life"))) return "循环任务格式不正确";
+    repeatIds.add(item.id as string);
   }
   return null;
 }

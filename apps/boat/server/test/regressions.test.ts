@@ -21,8 +21,8 @@ describe("PRD v1.2 migration and ledger regressions", () => {
       });
       await migrate(db, cap);
       assert.deepEqual(versions, cap.startsWith("001")
-        ? ["001_init", "001_upgrade_ledger_routine", "001_voice_requests"]
-        : ["001_init", "001_upgrade_ledger_routine", "001_voice_requests", "002_memory"]);
+        ? ["001_init", "001_task_scenario", "001_upgrade_ledger_routine", "001_voice_requests"]
+        : ["001_init", "001_task_scenario", "001_upgrade_ledger_routine", "001_voice_requests", "002_memory"]);
     }
   });
 
@@ -35,7 +35,7 @@ describe("PRD v1.2 migration and ledger regressions", () => {
       sqls.push(sql);
       return { rows: [], rowCount: 0 };
     });
-    assert.equal(await migrate(db, "001"), 2);
+    assert.equal(await migrate(db, "001"), 3);
     assert.equal(await migrate(db, "001"), 0);
     const upgrade = sqls.find(sql => sql.includes("ALTER TABLE expenses")) || "";
     assert.match(upgrade, /ADD COLUMN IF NOT EXISTS kind/);
@@ -194,6 +194,7 @@ describe("PRD v1.2 frontend regressions", () => {
       return { diary: "server diary", narrative: "report" };
     });
     f.nodes.taskReportBody = f.element();
+    Object.assign(f.context, { renderCal() {}, readAppState: () => ({ feedback: [] }) });
     f.load("js/records.js");
     await f.B.records.renderReport();
     const diary = f.nodes.taskDiary;

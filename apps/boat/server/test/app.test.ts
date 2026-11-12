@@ -128,6 +128,11 @@ describe("authentication boundaries (§10)", () => {
     assert.equal(headers.get("access-control-allow-origin"), null);
   });
 
+  it("POST task decomposition requires a logged-in account", async () => {
+    const { status } = await call("/api/tasks/decompose", { method: "POST", body: JSON.stringify({title:"办签证"}) });
+    assert.equal(status, 401);
+  });
+
   it("a non-admin cannot read the back-office usage endpoint", async () => {
     const { status } = await call("/api/admin/usage", { auth: true });
     assert.equal(status, 403);
@@ -142,14 +147,15 @@ describe("WP1.4 state boundaries", () => {
     assert.equal((data as { updatedAt: string }).updatedAt, "2026-11-04T08:00:00.123Z");
   });
 
-  it("PUT enforces the 10-task cap server-side", async () => {
+  it("PUT allows more than 10 tasks", async () => {
+    stateRow = null;
     const todo = Array.from({ length: 11 }, (_, i) => ({ id: `t${i}`, difficulty: "easy" }));
     const { status, data } = await call("/api/state", {
       auth: true, method: "PUT",
       body: JSON.stringify({ state: { version: 1, todo, done: [] } }),
     });
-    assert.equal(status, 400);
-    assert.equal((data as { error: string }).error, "task_limit");
+    assert.equal(status, 200);
+    assert.equal((data as {state:{todo:unknown[]}}).state.todo.length,11);
   });
 
   it("PUT ignores legacy expenses/routines instead of overwriting split tables", async () => {

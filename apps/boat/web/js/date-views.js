@@ -1,81 +1,75 @@
-/* Adapters for legacy Task and Today DOM. No shared date leaks across modules. */
+/* Manage reads as a chronological feed; Today keeps its independent date picker. */
 (function () {
   const B = window.Task;
   if (!B?.dates) return;
   const D = B.dates;
-  let taskPicker;
-  function taskFilter() {
-    const selected = D.get('todo');
-    const sub = B.taskHub?.current();
-    document.querySelectorAll('#todoTasksView .task-row').forEach(row => {
-      const deadline = row.dataset.deadline;
-      row.classList.toggle('task-date-hidden', Boolean(deadline) && dateKey(deadline) !== selected);
+  const signatures = new WeakMap(), identities = new WeakMap();
+  let nextIdentity = 0;
+  const day = value => value ? dateKey(value) : '';
+  const label = value => value ? (value === dateKey(new Date()) ? '今天 · ' : '') + value.replaceAll('-', '.') : '更早';
+  function groupRows(holder, selector, getDay, todo) {
+    if (!holder) return;
+    const rows = [...holder.querySelectorAll(selector)];
+    rows.forEach(row => { if(!identities.has(row))identities.set(row,++nextIdentity); });
+    const key = JSON.stringify(rows.map(row => [identities.get(row),row.dataset.taskId || row.querySelector('.todo-check')?.dataset.taskId || row.dataset.ideaId, getDay(row), row.classList.contains('hidden')]).sort());
+    if (signatures.get(holder) === key) return;
+    signatures.set(holder, key);
+    const buckets = new Map();
+    rows.forEach(row => {
+      if(row.classList.contains('task-date-hidden'))row.classList.remove('task-date-hidden');
+      const value = getDay(row) || '';
+      if (!buckets.has(value)) buckets.set(value, []);
+      buckets.get(value).push(row);
     });
-    if (typeof window.applyDoneFilters === 'function') window.applyDoneFilters();
-    document.querySelectorAll('#feedbackList .feedback-row').forEach(row => {
-      row.classList.toggle('task-date-hidden', dateKey(row.dataset.createdAt) !== selected);
+    // Keep the same row elements and listeners, including swipe and completion.
+    const fragment = document.createDocumentFragment();
+    const keys = [...buckets.keys()].sort((a,b) => !a ? -1 : !b ? 1 : b.localeCompare(a));
+    if (todo && !keys.length) keys.push('');
+    keys.forEach(value => {
+      const section = document.createElement('section');
+      section.className = todo ? 'group manage-date-group' : 'manage-date-group';
+      const heading = document.createElement('div');
+      heading.className = todo ? 'group-title manage-date-title' : 'manage-date-title';
+      heading.textContent = label(value);
+      const count = document.createElement('small');
+      count.textContent = (buckets.get(value) || []).filter(row => !row.classList.contains('hidden')).length;
+      heading.appendChild(count);
+      section.appendChild(heading);
+      (buckets.get(value) || []).forEach(row => section.appendChild(row));
+      fragment.appendChild(section);
     });
-    document.querySelectorAll('#reviewsView [data-review-id]').forEach(row => {
-      const done = [...document.querySelectorAll('#doneList .done-row')].find(item => item.dataset.taskId === row.dataset.reviewId);
-      row.classList.toggle('task-date-hidden', !done || completedDateKey(done) !== selected);
-    });
-    const count = document.getElementById('completedTabCount');
-    if (count) count.textContent = String([...document.querySelectorAll('#doneList .done-row')].filter(row=>completedDateKey(row)===selected).length);
-    let hint = taskPicker?.querySelector('.task-task-date-note');
-    if (hint) hint.remove();
-    if (sub === 'todo' && taskPicker) {
-      hint=document.createElement('p');hint.className='task-task-date-note';hint.textContent='按截止日查看，未设日期的待办始终保留。';taskPicker.appendChild(hint);
-    }
+    holder.replaceChildren(fragment);
   }
-  function mountTask() {
-    const key = !document.getElementById('doneScreen')?.classList.contains('hidden') ? 'done'
-      : !document.getElementById('todoScreen')?.classList.contains('hidden') ? 'todo' : null;
-    if (!key) { if (taskPicker) taskPicker.hidden=true; return; }
-    const screen = document.getElementById(key === 'done' ? 'doneScreen' : 'todoScreen');
-    if (!screen) return;
-    if (!taskPicker) taskPicker=document.createElement('div');
-    taskPicker.hidden=false;
-    screen.querySelector('.work-head').insertAdjacentElement('afterend',taskPicker);
-    D.mount(taskPicker,key,key === 'done' ? '完成任务' : '待办');
-    taskFilter();
-  }
-  function ideaFilter() {
-    document.querySelectorAll('#ideaList .idea-row').forEach(row => {
-      row.classList.toggle('task-date-hidden', Boolean(row.dataset.createdAt) && dateKey(row.dataset.createdAt) !== D.get('idea'));
+  let queued = false;
+  function refresh() {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      window.renderRecurringTasks?.();
+      groupRows(document.getElementById('todoGroups'), '.task-row', row => row.dataset.occurrenceDay || day(row.dataset.createdAt), true);
+      groupRows(document.getElementById('doneList'), '.done-row', row => completedDateKey(row), false);
+      groupRows(document.getElementById('ideaList'), '.idea-row', row => day(row.dataset.createdAt), false);
     });
   }
   function init() {
-    const ideaPicker = document.getElementById('taskIdeaDate');
-    if (ideaPicker) D.mount(ideaPicker,'idea','灵感');
-    D.subscribe('idea', ideaFilter);
-    ideaFilter();
+    document.getElementById('taskIdeaDate')?.remove();
     const screen = document.getElementById('todayScreen');
     if (screen) {
-      const picker=document.createElement('div');picker.id='taskTodayDate';
-      const old=screen.querySelector('.cal-month');screen.insertBefore(picker,old);
-      if (old) old.hidden=true;
+      const picker = document.createElement('div');picker.id = 'taskTodayDate';
+      const old = screen.querySelector('.cal-month');screen.insertBefore(picker,old);
+      if (old) old.hidden = true;
       D.mount(picker,'today','回顾');
-      D.subscribe('today', value => {
-        calSelectedDate=new Date(value+'T12:00:00');calViewDate=new Date(value+'T12:00:00');renderCal();
-      });
+      D.subscribe('today',value => {calSelectedDate=new Date(value+'T12:00:00');calViewDate=new Date(value+'T12:00:00');renderCal();});
     }
-    D.subscribe('todo', taskFilter);
-    D.subscribe('done', taskFilter);
-    document.addEventListener('task-task-view',mountTask);
-    mountTask();
-    const screenObserver = new MutationObserver(mountTask);
-    ['todoScreen','doneScreen'].forEach(id => {
-      const screen = document.getElementById(id);
-      if (screen) screenObserver.observe(screen,{attributes:true,attributeFilter:['class']});
+    const observer = new MutationObserver(refresh);
+    ['todoGroups','doneList','ideaList'].forEach(id => {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     });
-    let queued=false;
-    const observer=new MutationObserver(()=>{
-      if (queued) return; queued=true;
-      queueMicrotask(()=>{queued=false; ideaFilter(); if(B.taskHub?.current())taskFilter();});
-    });
-    ['todoTasksView','doneList','ideaList','feedbackList','pendingReviews','reviewedList'].forEach(id=>{
-      const element=document.getElementById(id);if(element)observer.observe(element,{childList:true,subtree:true});
-    });
+    D.subscribe('todo', refresh);D.subscribe('done',refresh);D.subscribe('idea',refresh);
+    document.addEventListener('task-navigation', refresh);
+    refresh();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

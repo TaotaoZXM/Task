@@ -79,6 +79,11 @@ async function completeTask(db: Db, userId: string, command: VoiceCommand): Prom
     return { reply: matches.length > 1 ? "找到多条同名任务，请在 Task 中选择要完成的那条。" : `没有找到「${command.title}」。如果是补记，请说「补记完成：${command.title}」。`, cards: [], intent: "clarify", day: command.day };
   }
   const task = (command.action === "complete_task" ? matches[0] : undefined) || { id: randomUUID(), title: command.title, difficulty: "easy", project: "未分类" };
+  if (command.action === "complete_task" && task.plan) {
+    const plan = task.plan as {stages?: Array<{steps?: Array<{done?: boolean; title?: string}>}>};
+    const current = (plan.stages || []).flatMap(stage => stage.steps || []).find(step => !step.done);
+    if (current) return { reply: `「${command.title}」还有当前一步「${current.title}」，请在任务清单完成；全部步骤做完后父任务会自动完成。`, cards: [], intent: "task", day: command.day };
+  }
   const done = Array.isArray(state.done) ? state.done : [];
   const next = { ...state, todo: command.action === "complete_task" ? todo.filter(t => t.id !== task.id) : todo,
     done: [...done, { ...task, completed: command.day === todayShanghai() ? Date.now() : Date.parse(`${command.day}T12:00:00+08:00`), reviewNote: "" }] };

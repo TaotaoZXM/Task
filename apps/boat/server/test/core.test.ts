@@ -46,14 +46,29 @@ describe("WP1.4 server-side task caps and legacy field stripping", () => {
     assert.equal(validateTaskLimits(state), null);
   });
 
-  it("rejects more than 10 open tasks", () => {
+  it("allows more than 10 open tasks", () => {
     const state = makeState(Array.from({ length: 11 }, (_, i) => ({ id: `t${i}`, difficulty: "easy" })));
-    assert.match(validateTaskLimits(state) || "", /最多 10 件/);
+    assert.equal(validateTaskLimits(state), null);
   });
 
-  it("rejects the per-difficulty caps (4/3/3)", () => {
-    assert.match(validateTaskLimits(makeState(Array.from({ length: 5 }, (_, i) => ({ id: `t${i}`, difficulty: "easy" })))) || "", /简单/);
-    assert.match(validateTaskLimits(makeState(Array.from({ length: 4 }, (_, i) => ({ id: `t${i}`, difficulty: "hard" })))) || "", /困难/);
+  it("does not apply the removed per-difficulty caps", () => {
+    assert.equal(validateTaskLimits(makeState(Array.from({ length: 10 }, (_, i) => ({ id: `t${i}`, difficulty: "easy" })))), null);
+  });
+
+  it("accepts one-day repeat rules and validates their scene", () => {
+    assert.equal(validateTaskLimits({ version: 1, repeatTasks: [{ id: "r1", title: "喝水", repeatDays: 1, startDay: "2026-11-11", scenario: "life" }] }), null);
+    assert.match(validateTaskLimits({ version: 1, done: [{ id: "d1", scenario: "other" }] }) || "", /场景/);
+  });
+
+  it("counts overlapping repeat dates without charging expired series", () => {
+    const rules = Array.from({ length: 11 }, (_, index) => ({ id: `r${index}`, title: "重复", repeatDays: 3, startDay: "2099-01-01", scenario: "work" }));
+    assert.equal(validateTaskLimits({ version: 1, repeatTasks: rules }), null);
+    const separated = rules.map((rule, index) => ({ ...rule, startDay: `2099-${String(index + 1).padStart(2, "0")}-01` }));
+    assert.equal(validateTaskLimits({ version: 1, repeatTasks: separated }), null);
+    assert.equal(validateTaskLimits({ version: 1, todo: Array.from({length:10}, (_, index) => ({id:`t${index}`})), repeatTasks: [{ ...rules[0], startDay: "2000-01-01" }] }), null);
+    for (const invalid of [{...rules[0], startDay:"2099-02-30"}, {...rules[0], repeatDays:0}, {...rules[0], repeatDays:1.5}, {...rules[0], repeatDays:366}]) {
+      assert.match(validateTaskLimits({version:1, repeatTasks:[invalid]}) || "", /循环任务/);
+    }
   });
 
   it("old PWA payload cannot overwrite split tables", () => {

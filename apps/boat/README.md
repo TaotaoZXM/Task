@@ -4,7 +4,7 @@
 
 本仓库现为 **Task productivity tool**，已实现 Overview / Manage / Today 三栏第一版。具体功能、验证和限制以 [根 README](../../README.md) 及 [第一版说明](../../docs/WORKSPACE-V1.md) 为准。下文为从 BOAT 分叉保留的历史说明，应用目录暂沿用 `apps/boat`。
 
-本地运行 `npm run demo` 默认使用 `http://127.0.0.1:8896/task/`；生产端口 `3200`，服务 `task.service`，Cookie `task_session`，缓存 `task-v5`。Manage 为 To-do / Done / Ideas / Routines 四个同级分类，采用精简标题和紧凑日期栏。类型检查和 121 项测试通过。Expense 页面已停用，兼容接口仍保留；健康及任务复盘默认关闭。
+本地运行 `npm run demo` 默认使用 `http://127.0.0.1:8896/task/`；生产端口 `3200`，服务 `task.service`，Cookie `task_session`，缓存 `task-v11`。Manage 为 To-do / Done / Checklist / Ideas 四个同级分类，日期分组浏览历史。新增任务支持关联 Checklist 的 AI 拆解草稿、递归调整和逐步完成；每日10项上限已取消。规则与验证见 [任务拆解设计](../../docs/superpowers/specs/2026-11-11-task-decomposition.md)。Expense 页面已停用，兼容接口仍保留；健康及任务复盘默认关闭。
 
 Task 的唯一运行时应用：Web/PWA 前端 + Express / TypeScript API + PostgreSQL。产品由应用与桌面小方屏组成，本目录包含应用及设备共用后端，不包含已验收的小方屏固件或硬件交付。
 

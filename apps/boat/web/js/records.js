@@ -19,7 +19,7 @@
   let expenseCategory = "";
   let expenseKind = "expense";
   let expenseRequest = 0;
-  let routineDay = dayKey();
+  let routineDay = dayKey(), migrating = false;
   let routineRequest = 0;
   let diaryDraft;
   let diaryDay;
@@ -141,34 +141,43 @@
   }
 
   /* ---------------- Routines (M05-F2) ---------------- */
-  function routineStepRow(n) {
-    return '<div class="task-row task-step-row"><span class="task-step-no">step' + n + "</span>" +
-      '<input class="task-step-input" maxlength="60" placeholder="第 ' + n + ' 步做什么" style="flex:1;min-width:0">' +
-      (n > 1 ? '<button type="button" class="task-step-remove" aria-label="删除这一步">×</button>' : "") +
-      "</div>";
-  }
-
-  function renumberRoutineSteps(holder) {
-    const list = holder || document.getElementById("taskRoutineSteps");
-    if (!list) return;
-    Array.from(list.children).forEach(function (row, index) {
-      const label = row.querySelector(".task-step-no");
-      if (label) label.textContent = "step" + (index + 1);
-      const input = row.querySelector(".task-step-input");
-      if (input) input.placeholder = "第 " + (index + 1) + " 步做什么";
-    });
-  }
-
-  function bindRoutineSteps(holder) {
-    if (!holder || holder.dataset.bound === "1") return;
-    holder.dataset.bound = "1";
-    holder.addEventListener("click", function (event) {
-      const target = event.target.closest(".task-step-remove");
-      if (!target) return;
-      const row = target.closest(".task-step-row");
-      if (row) row.remove();
-      renumberRoutineSteps(holder);
-    });
+  let historyObserver, historyScreenObserver;
+  function mountRoutineHistory(body, anchor, request) {
+    historyObserver?.disconnect();historyScreenObserver?.disconnect();
+    let cursor = shift(anchor, -1), busy = false;
+    const button = body.querySelector('#routineHistoryMore');
+    const holder = body.querySelector('#routineHistory');
+    const load = async () => {
+      if (busy || request !== routineRequest || !button.isConnected) return;
+      busy = true;button.disabled = true;button.textContent = '正在读取…';
+      const to = cursor, from = shift(to, -29);
+      try {
+        const result = await api('/api/routines/timeline?from=' + from + '&to=' + to);
+        if (request !== routineRequest || !button.isConnected) return;
+        const groups = new Map();
+        (result.events || []).sort((a,b) => b.day.localeCompare(a.day)).forEach(item => {
+          if (!groups.has(item.day)) groups.set(item.day, []);
+          groups.get(item.day).push(item);
+        });
+        groups.forEach((items, day) => {
+          const section = document.createElement('section');section.className = 'manage-date-group';
+          section.innerHTML = '<div class="manage-date-title">' + escape(day.replaceAll('-', '.')) + '<small>' + items.length + '</small></div>' + items.map(item => '<div class="manage-history-entry"><strong>' + escape(item.title) + '</strong><small>已完成 · ' + escape(({life:'生活',work:'工作',rest:'休息'})[item.scenario] || '生活') + '</small></div>').join('');
+          holder.appendChild(section);
+        });
+        cursor = result.previousDay || '';
+        button.textContent = cursor ? '查看更早记录' : '已显示全部完成记录';
+        if (!cursor) { button.hidden = true;historyObserver?.disconnect(); }
+        else if (!groups.size) { queueMicrotask(load); }
+      } catch { button.textContent = '读取失败，点击重试';historyObserver?.disconnect(); }
+      finally { busy = false;button.disabled = false; }
+    };
+    button.onclick = load;
+    historyObserver = new IntersectionObserver(entries => { if(entries.some(entry=>entry.isIntersecting))load(); }, {rootMargin:'100px'});
+    if (document.getElementById('routineScreen').classList.contains('hidden')) {
+      historyScreenObserver = new MutationObserver(() => { if(!document.getElementById('routineScreen').classList.contains('hidden')){historyScreenObserver.disconnect();load();} });
+      historyScreenObserver.observe(document.getElementById('routineScreen'),{attributes:true,attributeFilter:['class']});
+    } else load();
+    historyObserver.observe(button);
   }
 
   async function renderRoutines(options) {
@@ -185,96 +194,62 @@
     }
     if (request !== routineRequest) return;
     if (B.emit) B.emit("routines-updated", { day: routineDay, items: data.items || [] });
-    // Refresh checklist state without discarding an editor the user has open.
-    const editor = body.querySelector("details.task-routine-form");
-    const keepDraft = editor && editor.open && !(options && options.resetEditor);
-    const draft = keepDraft ? {
-      title: document.getElementById("taskRoutineTitle").value,
-      steps: Array.from(document.querySelectorAll("#taskRoutineSteps .task-step-input")).map(function (input) { return input.value; })
-    } : null;
     const items = data.items || [];
-    const done = Number(data.doneCount || 0);
-    body.innerHTML =
-      '<div id="taskRoutineDate"></div>' +
-      '<div class="task-routine-progress"><div><strong>已完成 ' + escape(done) + ' 项</strong><span>共 ' + escape(items.length) + ' 项</span></div>' +
-      '<progress value="' + done + '" max="' + Math.max(items.length, 1) + '" aria-label="清单完成进度"></progress></div>' +
-      '<div class="task-routine-list">' + items.map(function (item) {
-        const steps = Array.isArray(item.steps) ? item.steps : [];
-        const stepLines = item.checked && steps.length
-          ? '<div class="task-steps">' + steps.map(function (step, index) {
-              return '<div class="task-step-line"><b>step' + (index + 1) + "</b>" + escape(step) + "</div>";
-            }).join("") + "</div>"
-          : "";
-        return '<article class="task-routine-item' + (item.checked ? " is-complete" : "") + '"><div class="task-row">' +
-          '<label class="task-routine-check"><input type="checkbox" data-rt-check="' + escape(item.id) + '"' + (item.checked ? " checked" : "") + '><span><strong>' + escape(item.title) + '</strong>' +
-          '<small>' + (steps.length ? escape(steps.length) + " 个步骤" : "日常清单") + (item.checked ? " · 已完成" : "") + '</small></span></label>' +
-          '<button type="button" data-rt-remove="' + escape(item.id) + '" aria-label="归档' + escape(item.title) + '">归档</button></div>' + stepLines + '</article>';
-      }).join("") + (items.length ? "" : '<div class="task-empty-state"><strong>从一个日常开始</strong><p>护肤、收拾桌面，或睡前的小步骤。</p></div>') + '</div>' +
-      '<details class="task-routine-form"><summary>＋ 新建清单</summary><div class="task-routine-editor">' +
-      '<label class="task-field-label" for="taskRoutineTitle">清单名称</label>' +
-      '<input id="taskRoutineTitle" maxlength="80" placeholder="例如：睡前整理">' +
-      '<div class="task-section-heading"><span>步骤（可选）</span><span>最多 10 步</span></div>' +
-      '<div id="taskRoutineSteps">' + routineStepRow(1) + routineStepRow(2) + routineStepRow(3) + "</div>" +
-      '<div class="task-editor-actions"><button class="task-primary" type="button" id="taskRoutineStepAdd">＋ 加一步</button><button class="task-primary" type="button" id="taskRoutineAdd">保存清单</button></div>' +
-      '<p class="task-subnote">勾选完成后，会展开这份清单的步骤。</p></div></details>' +
-      '<div id="taskRoutineStatus" class="task-inline-status" role="status"></div>';
-
-    if (B.dates) B.dates.mount(document.getElementById("taskRoutineDate"), "routine", "清单");
-    body.querySelectorAll("[data-rt-shift]").forEach(function (button) {
-      button.addEventListener("click", function () { routineDay = shift(routineDay, Number(button.getAttribute("data-rt-shift"))); renderRoutines(); });
-    });
-    const dateInput = document.getElementById("taskRoutineDay");
-    if (dateInput) dateInput.addEventListener("change", function () { if (dateInput.value) { routineDay = dateInput.value; renderRoutines(); } });
-    const stepsHolder = document.getElementById("taskRoutineSteps");
-    if (draft) {
-      const details = body.querySelector("details.task-routine-form");
-      details.open = true;
-      document.getElementById("taskRoutineTitle").value = draft.title;
-      stepsHolder.innerHTML = draft.steps.map(function (_value, index) { return routineStepRow(index + 1); }).join("");
-      stepsHolder.querySelectorAll(".task-step-input").forEach(function (input, index) { input.value = draft.steps[index]; });
-    }
-    bindRoutineSteps(stepsHolder);
-    const stepAdd = document.getElementById("taskRoutineStepAdd");
-    if (stepAdd) stepAdd.addEventListener("click", function () {
-      const holder = document.getElementById("taskRoutineSteps");
-      if (!holder || holder.children.length >= 10) return;
-      holder.insertAdjacentHTML("beforeend", routineStepRow(holder.children.length + 1));
-      renumberRoutineSteps(holder);
-    });
-    const add = document.getElementById("taskRoutineAdd");
-    if (add) add.addEventListener("click", async function () {
-      const title = document.getElementById("taskRoutineTitle").value.trim();
-      const status = document.getElementById("taskRoutineStatus");
-      if (!title) { status.textContent = "请先填写清单名称"; return; }
-      const steps = Array.from(document.querySelectorAll("#taskRoutineSteps .task-step-input"))
-        .map(function (input) { return input.value.trim(); })
-        .filter(Boolean);
-      add.disabled = true;
-      status.textContent = "正在保存…";
+    const state = typeof readAppState === "function" ? readAppState() : {};
+    // One-time move of client-only checklists into daily checklists, so every checklist has one home.
+    const strays = (Array.isArray(state.checklists) ? state.checklists : []).filter(item => !item.parentTaskId && item.plan);
+    if (strays.length && !migrating) {
+      migrating = true;
       try {
-        await api("/api/routines", { method: "POST", body: JSON.stringify({ title: title, steps: steps }) });
-        await renderRoutines({ resetEditor: true });
-      } catch (error) { status.textContent = error.message || "没有保存成功，清单内容已保留"; }
-      finally { add.disabled = false; }
-    });
-    body.querySelectorAll("[data-rt-check]").forEach(function (box) {
-      box.addEventListener("change", function () {
-        api("/api/routines/" + encodeURIComponent(box.getAttribute("data-rt-check")) + "/check", {
-          method: "PUT", body: JSON.stringify({ day: routineDay, checked: box.checked })
-        }).then(renderRoutines).catch(function () {
-          box.checked = !box.checked;
-          document.getElementById("taskRoutineStatus").textContent = "完成状态未保存，请重试";
-        });
-      });
-    });
-    body.querySelectorAll("[data-rt-remove]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        api("/api/routines/" + encodeURIComponent(button.getAttribute("data-rt-remove")), { method: "DELETE" }).then(renderRoutines).catch(function () {
-          document.getElementById("taskRoutineStatus").textContent = "归档失败，请稍后重试";
-        });
-      });
+        for (const item of strays) {
+   await api("/api/routines", { method: "POST", body: JSON.stringify({ title: item.title, scenario: item.scenario || "life", steps: item.plan.stages.flatMap(stage => stage.steps.map(step => ({ title: step.title, minutes: step.minutes || 10, stage: stage.title === "开始行动" ? "" : stage.title }))) }) });
+          checklists = checklists.filter(entry => entry.id !== item.id);
+ }
+        persistAppState();
+      } catch { /* keep them for the next attempt */ }
+      migrating = false;
+      if (request === routineRequest) return renderRoutines(options);
+    }
+    if (request !== routineRequest) return;
+    const progress = state.checklistProgress || {};
+    const D = B.decomposition;
+    const daily = items.map(item => ({ kind: "routine", id: item.id, title: item.title, scenario: item.scenario, plan: D.routineToPlan(item, progress[item.id + "|" + routineDay] || []), source: item }));
+    const tasks = [...(state.todo || []), ...(state.done || [])].filter(item => item?.plan).map(item => ({ kind: "task", id: item.id, title: item.title, scenario: item.scenario, plan: item.plan }));
+    const drafts = (state.planDrafts || []).map(item => ({ kind: "draft", id: item.id, title: item.title, scenario: item.task?.scenario, plan: item.plan }));
+    const all = [...daily, ...tasks, ...drafts];
+    const finished = all.filter(item => D.isComplete(item.plan)).length;
+    const card = item => {
+      const steps = D.steps(item.plan), done = steps.filter(step => step.done).length, next = steps.find(step => !step.done);
+      const line = item.kind === "draft" ? "草稿 · " + steps.length + " 步 · 待开始" : steps.length ? done + "/" + steps.length + (next ? " · 当前：" + next.title : " · 全部完成") : "还没有步骤";
+      const tag = item.kind === "routine" ? "每日" : item.kind === "task" ? "任务" : "草稿";
+      return '<button type="button" class="checklist-card' + (steps.length && !next ? " is-complete" : "") + (item.kind === "draft" ? " is-draft" : "") + '" data-checklist-open="' + item.kind + ":" + escape(item.id) + '">' +
+ '<span class="checklist-card-copy"><strong>' + escape(item.title) + '</strong><small>' + escape(tag + ' · ' + line) + '</small>' +
+        (item.kind === "draft" ? "" : '<span class="plan-card-progress"><i style="width:' + (steps.length ? Math.round(done / steps.length * 100) : 0) + '%"></i></span>') +
+        '</span>' + B.kindIcon(item.kind === "task" ? "task" : "routine") + '<span class="checklist-card-open" aria-hidden="true">›</span></button>';
+    };
+    body.innerHTML =
+      '<div class="manage-date-title">' + escape(routineDay === dayKey() ? '今天 · ' + routineDay.replaceAll('-', '.') : routineDay.replaceAll('-', '.')) + '</div>' +
+      '<div class="task-routine-progress"><div><strong>已完成 ' + finished + ' / ' + all.length + '</strong><span>每日清单明天自动重新开始</span></div>' +
+      '<span class="plan-card-progress"><i style="width:' + (all.length ? Math.round(finished / all.length * 100) : 0) + '%"></i></span></div>' +
+      '<div id="taskRoutineList" class="checklist-list">' + all.map(card).join("") +
+      (all.length ? "" : '<div class="task-empty-state"><strong>还没有清单</strong><p>新建一份，或在 To-do 里「添加并拆解任务」。</p></div>') + '</div>' +
+      '<button type="button" class="checklist-new" id="checklistNew">＋ 新建清单</button>' +
+      '<div id="taskRoutineStatus" class="task-inline-status" role="status"></div><div id="routineHistory"></div><button type="button" id="routineHistoryMore" class="manage-history-more">查看更早记录</button>';
+    mountRoutineHistory(body, routineDay, request);
+    document.getElementById("checklistNew").onclick = function () { D.newChecklist(); };
+    body.querySelectorAll("[data-checklist-open]").forEach(function (button) {
+      button.onclick = function () {
+ const [kind, ...rest] = button.dataset.checklistOpen.split(":"), id = rest.join(":");
+        const entry = all.find(item => item.kind === kind && String(item.id) === id);
+        if (!entry) return;
+        if (kind === "routine") D.openRoutine(entry.source, routineDay);
+        else if (kind === "draft") { const draft = (readAppState().planDrafts || []).find(item => item.id === id); if (draft) D.resume(draft); }
+        else { const row = [...document.querySelectorAll('#todoGroups .task-row,#doneList .done-row')].find(item => (item.dataset.taskId || item.querySelector('.todo-check')?.dataset.taskId) === id); if (row) D.open(row); }
+      };
     });
   }
+
+  function statusText(value) { const node = document.getElementById("taskRoutineStatus"); if (node) node.textContent = value; }
 
   /* ---------------- Daily report + diary (M01-F5) ---------------- */
   async function renderReport() {
@@ -295,13 +270,42 @@
     if (diaryDay !== reportDay) { diaryDay = reportDay; diaryDraft = diaryDrafts.get(reportDay); }
     if (diaryDraft === undefined) diaryDraft = data.diary || "";
     const stats = data.stats || {};
-    body.innerHTML = '<div class="task-report-narrative">' + escape(data.narrative || "今天的记录会在这里汇成一份回顾。") + "</div>" +
-      '<div class="task-section-heading"><h3>当天完成的 Routines</h3></div>' +
-      ((stats.routineTitles || []).map(title => '<div class="ws-routine-summary">✓ ' + escape(title) + '</div>').join('') || '<p class="task-muted">这一天还没有完成的日常。</p>') +
-      '<div class="task-section-heading task-diary-heading"><h3>留两句日记</h3><span>写给自己</span></div>' +
-      '<textarea id="taskDiary" maxlength="500" rows="3" style="width:100%;box-sizing:border-box;margin-top:10px" placeholder="想写两句就写两句（500 字以内）">' + escape(diaryDraft) + "</textarea>" +
-      '<div class="task-editor-actions"><button class="task-primary" type="button" id="taskDiarySave">保存日记</button>' +
-      '<button class="task-primary" type="button" id="taskReportRefresh">重新生成</button></div>';
+    B.completedChecklistTitles = B.completedChecklistTitles || {};
+    B.completedChecklistTitles[reportDay] = stats.routineTitles || [];
+    renderCal();
+    // Order: AI recap → reflection → positive feedback.
+    body.innerHTML = '<div class="task-report-narrative"><div class="task-report-head"><span>AI 回顾</span><button type="button" class="task-report-refresh" id="taskReportRefresh">重新生成</button></div><p>' + escape(data.narrative || "今天的记录会在这里汇成一份回顾。") + "</p></div>" +
+      '<div class="task-section-heading task-diary-heading"><h3>复盘</h3><span>写给自己</span></div>' +
+      '<textarea id="taskDiary" maxlength="500" rows="3" placeholder="回顾今天的收获和可以改进的地方（500 字以内）">' + escape(diaryDraft) + "</textarea>" +
+      '<div class="task-editor-actions"><button class="task-primary" type="button" id="taskDiarySave">完成复盘</button></div>' +
+      '<section class="today-positive-feedback"><div class="task-section-heading"><h3>正反馈</h3></div><form id="todayFeedbackForm" class="idea-input"><input id="todayFeedbackInput" maxlength="200" aria-label="正反馈" placeholder="今天有什么值得肯定的事？" autocomplete="off"><button type="submit" aria-label="保存正反馈">→</button></form><div id="todayFeedbackList" class="idea-list"></div></section>';
+    const feedbackList = document.getElementById("todayFeedbackList");
+    const renderFeedback = function () {
+      feedbackList.replaceChildren();
+      (readAppState().feedback || []).filter(item => dateKey(item.createdAt) === reportDay).forEach(item => {
+        const row = document.createElement("div");
+        row.className = "idea-row";
+        const text = document.createElement("span");
+        text.className = "idea-text";
+        text.textContent = item.text;
+        row.appendChild(text);
+        feedbackList.appendChild(row);
+      });
+    };
+    renderFeedback();
+    document.getElementById("todayFeedbackForm").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!requireAccount()) return;
+      const input = document.getElementById("todayFeedbackInput");
+      const value = input.value.trim();
+      if (!value) return;
+      const createdAt = reportDay === dayKey() ? new Date().toISOString() : new Date(reportDay + "T12:00:00+08:00").toISOString();
+      document.getElementById("feedbackList").prepend(makeFeedbackRow(value, createdAt));
+      input.value = "";
+      persistAppState();
+      renderFeedback();
+      renderCal();
+    });
     const diary = document.getElementById("taskDiary");
     const save = document.getElementById("taskDiarySave");
     const status = document.createElement("div");
@@ -378,9 +382,9 @@
     }
     hide("expenseForm"); hide("expenseList"); hide("expenseEmpty");
     hide("routineForm"); hide("routineList"); hide("routineEmpty");
-    const routine = panel("routineScreen", "taskRoutine", "生活秩序 · 今日完成");
+    const routine = panel("routineScreen", "taskRoutine", "Checklist");
     if (routine) routine.id = "taskRoutineBody";
-    const report = panel("todayScreen", "taskReport", "今日战报与日记");
+    const report = panel("todayScreen", "taskReport", "今日回顾");
     if (report) report.id = "taskReportBody";
     const account = panel("meScreen", "taskAccount", "数据与账号");
     if (account) account.id = "taskAccountBody";
@@ -389,7 +393,7 @@
     renderAccount();
     if (B.event) {
       B.event.addEventListener("task-record", function () { renderRoutines(); });
-      B.event.addEventListener("auth", function () { diaryDraft = undefined; diaryDrafts.clear(); renderRoutines(); renderReport(); });
+      B.event.addEventListener("auth", function () { diaryDraft = undefined; diaryDrafts.clear(); B.completedChecklistTitles = {}; renderRoutines(); renderReport(); });
       B.event.addEventListener("onboarded", function () { renderRoutines(); renderReport(); });
     }
   }

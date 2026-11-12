@@ -103,8 +103,8 @@ const expenses: ExpenseRow[] = [
 ];
 
 const routines: Array<Record<string, unknown>> = [
-  { id: "r1", title: "晨间护肤", steps: ["温水洗脸", "拍爽肤水", "涂防晒"], sort_order: 1, user_id: userRow.id, archived_at: null, created_at: at("08:02") },
-  { id: "r2", title: "睡前整理桌面", steps: ["清空杯子", "归位文具", "擦一遍桌面"], sort_order: 2, user_id: userRow.id, archived_at: null, created_at: at("08:02") },
+  { id: "r1", title: "晨间护肤", steps: [{ title: "温水洗脸", minutes: 3, stage: "" }, { title: "拍爽肤水", minutes: 2, stage: "" }, { title: "涂防晒", minutes: 2, stage: "" }], sort_order: 1, user_id: userRow.id, archived_at: null, created_at: at("08:02") },
+  { id: "r2", title: "睡前整理桌面", steps: [{ title: "清空杯子", minutes: 2, stage: "" }, { title: "归位文具", minutes: 5, stage: "" }, { title: "擦一遍桌面", minutes: 5, stage: "" }], sort_order: 2, user_id: userRow.id, archived_at: null, created_at: at("08:02") },
 ];
 const checkedKeys = new Set([`r1|${DAY}`]);
 
@@ -218,6 +218,16 @@ async function demoSql(sql: string, params: SqlParam[]): Promise<{ rows: Record<
     return many(expenses.filter((row) => !row.deleted_at && (!day || row.day === day)));
   }
   // --- routines ---
+  if (/SELECT MAX\(c.day\)::text AS day FROM routine_checks/.test(sql)) {
+    const before = String(params[1] || DAY);
+    const days = [...checkedKeys].map(key => key.split("|")[1]).filter(day => day < before).sort();
+    return one({ day: days.at(-1) || null });
+  }
+
+  if (/SELECT r.id, r.title, r.scenario, c.day::text AS day FROM routine_checks/.test(sql)) {
+    const from=String(params[1]||DAY), to=String(params[2]||DAY);
+    return many(routines.flatMap(row=>[...checkedKeys].filter(key=>key.startsWith(`${row.id}|`)).map(key=>({id:row.id,title:row.title,scenario:row.scenario||"life",day:key.split("|")[1]})).filter(row=>row.day>=from&&row.day<=to)));
+  }
   if (/INSERT INTO routines/.test(sql)) {
     const row = rowFromInsert(sql, params);
     row.user_id = userRow.id;
@@ -229,13 +239,21 @@ async function demoSql(sql: string, params: SqlParam[]): Promise<{ rows: Record<
     routines.push(row);
     return { rows: [], rowCount: 1 };
   }
+  if (/UPDATE routines SET title = \$3/.test(sql)) {
+    const row = routines.find((item) => item.id === params[0] && !item.archived_at);
+    if (!row) return { rows: [], rowCount: 0 };
+    row.title = params[2];
+    try { row.steps = JSON.parse(String(params[3])); } catch { row.steps = []; }
+    row.scenario = params[4];
+    return { rows: [], rowCount: 1 };
+  }
   if (/FROM routines r WHERE/.test(sql)) {
     const day = dayOfParam(params, 1) || DAY;
     return many(routines
       .filter((row) => !row.archived_at)
       .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
       .map((row) => ({
-        id: row.id, title: row.title, sort_order: row.sort_order,
+        id: row.id, title: row.title, scenario: row.scenario || "life", sort_order: row.sort_order,
         steps: Array.isArray(row.steps) ? row.steps : [],
         checked: checkedKeys.has(`${row.id}|${day}`),
       })));

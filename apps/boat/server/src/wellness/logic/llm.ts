@@ -53,6 +53,7 @@ export async function deepseekChat(input: {
   tools?: ToolDef[];
   toolChoice?: unknown;
   kind: string;
+  maxTokens?: number;
   fetchImpl?: typeof fetch;
   onUsage: (usage: TokenUsage, kind: string, status: "ok" | "error" | "timeout") => void | Promise<void>;
   onTool: (name: string, args: Record<string, unknown>) => string;
@@ -77,7 +78,7 @@ export async function deepseekChat(input: {
           tools: input.tools,
           tool_choice: input.toolChoice,
           thinking: { type: "disabled" },
-          max_tokens: 800,
+          max_tokens: input.maxTokens ?? 800,
         }),
         signal: AbortSignal.timeout(30000),
       });

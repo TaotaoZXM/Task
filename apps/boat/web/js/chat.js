@@ -28,7 +28,7 @@
     if (type === "expense") return "收支 · " + escape(card.text || "");
     if (type === "tasks") return "可以先从这些里挑一件：" + escape(card.text || "");
     if (type === "focus") return "专注 · " + escape(card.text || "");
-    if (type === "routine") return "Routine · " + escape(card.text || "");
+    if (type === "routine") return "Checklist · " + escape(card.text || "");
     if (type === "report") return "今日战报 · " + escape(card.text || "");
     if (type === "task") return "任务 · " + escape(card.text || "");
     return escape(card && card.text ? card.text : "");

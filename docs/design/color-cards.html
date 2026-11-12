@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task 色卡 · 浅色 / 深色</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 40px 28px 60px; background: #ebebeb; color: #262626;
+  font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+.page-head { max-width: 1240px; margin: 0 auto 28px; }
+.page-head h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.03em; }
+.page-head p { margin: 8px 0 0; color: #5f5f5f; font-size: 13px; line-height: 1.7; max-width: 760px; }
+.cards { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 24px; }
+@media (max-width: 600px) { .cards { grid-template-columns: 1fr; } body { padding: 24px 12px; } }
+
+/* A card is themed entirely by its own tokens. */
+.card { --r: 24px; border-radius: var(--r); padding: 28px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); box-shadow: 0 12px 40px var(--shadow); }
+.card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 22px; }
+.card-head h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.03em; }
+.card-head small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.tag { font-size: 11px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-2); background: var(--surface-subtle); white-space: nowrap; }
+
+.top { display: grid; grid-template-columns: 220px 1fr; gap: 20px; margin-bottom: 24px; }
+@media (max-width: 600px) { .top { grid-template-columns: 1fr; } }
+
+/* Mini app preview */
+.preview { border-radius: 20px; background: var(--canvas); padding: 10px; border: 1px solid var(--line); }
+.phone { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; height: 340px; display: flex; flex-direction: column; position: relative; }
+.appbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
+.brand { font-size: 14px; font-weight: 650; letter-spacing: -.04em; }
+.acct { font-size: 9px; padding: 4px 7px; border: 1px solid var(--line); border-radius: 7px; color: var(--text-3); }
+.body { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.greet { font-size: 13px; font-weight: 550; line-height: 1.45; letter-spacing: -.02em; }
+.date { font-size: 9px; color: var(--muted); }
+.bubble-u { align-self: flex-end; background: var(--selected); color: var(--text); font-size: 10px; padding: 6px 9px; border-radius: 11px 11px 3px 11px; }
+.bubble-a { font-size: 10px; line-height: 1.6; color: var(--text); }
+.mini-card { border: 1px solid var(--line); background: var(--surface-subtle); border-radius: 9px; padding: 7px 8px; font-size: 9.5px; }
+.mini-card small { color: var(--muted); display: block; margin-top: 2px; }
+.compose { margin-top: auto; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
+.compose span { flex: 1; font-size: 9.5px; color: var(--muted); padding-left: 5px; }
+.send { font-size: 9px; padding: 5px 8px; border-radius: 8px; background: var(--primary); color: var(--on-primary); }
+.dock { display: flex; gap: 5px; padding: 0 8px 8px; }
+.dock-ai { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); display: grid; place-items: center; font-size: 8px; color: var(--text-2); }
+.dock-pill { flex: 1; display: flex; border: 1px solid var(--line-strong); border-radius: 12px; padding: 3px; background: var(--surface); }
+.dock-pill i { flex: 1; font-style: normal; font-size: 8px; text-align: center; padding: 6px 0; border-radius: 9px; color: var(--muted); position: relative; }
+.dock-pill i.on { background: var(--selected); color: var(--text); font-weight: 600; }
+.dock-pill i b { position: absolute; top: 1px; right: 6px; min-width: 10px; height: 10px; border-radius: 5px; background: var(--badge); color: var(--on-badge); font-size: 6.5px; line-height: 10px; font-weight: 600; }
+
+/* Hero scale */
+.scale { display: flex; flex-direction: column; gap: 10px; }
+.strip { display: flex; height: 82px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+.strip div { flex: 1; display: flex; align-items: flex-end; padding: 8px; font: 10px/1.2 ui-monospace, Menlo, monospace; }
+.principles { font-size: 12px; line-height: 1.75; color: var(--text-2); margin: 0; }
+.principles b { color: var(--text); font-weight: 600; }
+
+/* Swatch groups */
+.group { margin-top: 20px; }
+.group h3 { font-size: 12px; font-weight: 600; color: var(--text-3); margin: 0 0 10px; letter-spacing: .02em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.sw { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.chip { height: 64px; display: flex; align-items: flex-end; justify-content: space-between; padding: 7px 9px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 600; }
+.chip em { font-style: normal; font-size: 9.5px; font-weight: 500; padding: 2px 5px; border-radius: 5px; background: rgba(127,127,127,.18); }
+.meta { padding: 8px 10px 10px; }
+.meta strong { display: block; font-size: 12.5px; font-weight: 600; }
+.meta code { display: block; font: 11px/1.5 ui-monospace, Menlo, monospace; color: var(--text-3); margin-top: 2px; }
+.meta p { margin: 4px 0 0; font-size: 11px; line-height: 1.55; color: var(--muted); }
+
+.tokens { margin-top: 22px; border-radius: 14px; background: var(--surface-subtle); border: 1px solid var(--line); padding: 14px 16px; font: 11px/1.7 ui-monospace, Menlo, monospace; color: var(--text-2); white-space: pre; overflow-x: auto; }
+.note { margin-top: 14px; font-size: 11.5px; line-height: 1.7; color: var(--muted); }
+.note b { color: var(--text-2); font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Task 色卡</h1>
+  <p>依据 Task 当前的 <code>web/css/monochrome.css</code> 与 <code>workspace.css</code> 提炼：保持白、灰、黑的单色体系，层级靠明度与细边框，不引入彩色。浅色卡对应现有界面并规整为语义令牌；深色卡按相同角色推导，主按钮反转为浅底深字。色块角标为文字在该色上的 WCAG 对比度（主文字或配对文字）。</p>
+</header>
+<main class="cards" id="cards"></main>
+
+<script>
+const THEMES = [
+  { id: 'light', name: '浅色主题', sub: 'Light · 现行界面规整', tag: 'color-scheme: light',
+    principle: '<b>白色表面 + 浅灰选中态。</b>大面积卡片、宽按钮保持白 / 浅灰，只有发送等小按钮使用深色填充；阴影极轻（4–5% 黑）。',
+    note: '<b>注意：</b><code>--muted #737373</code> 在白底为 4.74:1，达到 AA；但放在 <code>#f0f0f0</code>（用户气泡、选中项）上降到 4.16:1，小字略低于 AA。如在选中底上放 11px 辅助文字，建议改用 <code>--text-3 #525252</code>。',
+    groups: [
+      ['背景与表面', [
+ ['canvas', '#f5f5f5', '页面底色', '外层画布、手机框外背景', 'text'],
+ ['surface', '#ffffff', '主表面', '手机页面、卡片、输入框、底栏', 'text'],
+        ['surface-subtle', '#fafafa', '次表面', '任务卡、关系图画布、分组导轨', 'text'],
+        ['hover', '#f5f5f5', '悬停', '按钮、底栏项、分组标题', 'text'],
+        ['selected', '#f0f0f0', '选中 / 次按钮', '用户消息气泡、底栏选中项、次级按钮', 'text'],
+      ]],
+      ['文字', [
+ ['text', '#262626', '主文字', '标题、正文、选中标签', 'surface'],
+        ['text-2', '#404040', '次强调文字', '按钮文字、AI 小人标签', 'surface'],
+        ['text-3', '#525252', '辅助强调', '账户按钮、下拉框、错误提示', 'surface'],
+        ['muted', '#737373', '弱化文字', '说明、时间、元信息、占位符、未选中图标', 'surface'],
+        ['disabled', '#a3a3a3', '禁用 / 装饰', '禁用态、非文字装饰（不用于正文）', 'surface'],
+      ]],
+      ['边框与线条', [
+        ['line-soft', '#f0f0f0', '分隔线', '顶栏底线等最弱分隔', 'text'],
+        ['line', '#e5e5e5', '常规边框', '卡片、面板、筛选控件', 'text'],
+        ['line-strong', '#dedede', '强调边框', '输入栏、底栏、AI 圆形入口', 'text'],
+        ['line-active', '#a3a3a3', '激活边框', '选中状态块、悬停节点', 'text'],
+ ['connector', '#8a8a8a', '关系连线', '任务关系图连线与箭头', 'surface'],
+        ['dot-grid', '#d4d4d4', '点阵 / 滚动条', '画布点阵、滚动条滑块', 'text'],
+      ]],
+      ['交互与反馈', [
+        ['primary', '#262626', '主操作填充', '发送等紧凑按钮', 'on-primary'],
+        ['on-primary', '#ffffff', '主操作文字', '深色填充上的文字', 'primary'],
+ ['badge', '#525252', '角标', '底栏 / 任务计数角标', 'on-badge'],
+        ['focus', '#525252', '焦点环', '2px 描边，offset 3px', 'surface'],
+        ['shadow', 'rgba(0,0,0,.045)', '阴影', '卡片 0 3px 12px；菜单可到 .08', null],
+      ]],
+    ],
+  },
+  { id: 'dark', name: '深色主题', sub: 'Dark · 由同一角色推导', tag: 'color-scheme: dark',
+    principle: '<b>近黑而非纯黑。</b>层级用 #0f0f0f → #171717 → #262626 逐级提亮表达；主按钮反转为浅灰底深字；阴影改为边框主导，避免在深底上发灰。',
+    note: '<b>落地提示：</b>深色下的 <code>theme-color</code> 建议用 <code>#171717</code>；PWA 图标灰阶可沿用。所有文字对比度 ≥ 5.5:1（muted 在 #171717 上 5.54:1，在选中底 #262626 上 4.68:1）。',
+    groups: [
+      ['背景与表面', [
+        ['canvas', '#0f0f0f', '页面底色', '外层画布、手机框外背景', 'text'],
+        ['surface', '#171717', '主表面', '手机页面、卡片、输入框、底栏', 'text'],
+        ['surface-subtle', '#1c1c1c', '次表面', '任务卡、关系图画布、分组导轨', 'text'],
+        ['hover', '#212121', '悬停', '按钮、底栏项、分组标题', 'text'],
+        ['selected', '#262626', '选中 / 次按钮', '用户消息气泡、底栏选中项、次级按钮', 'text'],
+      ]],
+      ['文字', [
+        ['text', '#ededed', '主文字', '标题、正文、选中标签', 'surface'],
+        ['text-2', '#d4d4d4', '次强调文字', '按钮文字、AI 小人标签', 'surface'],
+        ['text-3', '#b5b5b5', '辅助强调', '账户按钮、下拉框、错误提示', 'surface'],
+ ['muted', '#8f8f8f', '弱化文字', '说明、时间、元信息、占位符、未选中图标', 'surface'],
+        ['disabled', '#5c5c5c', '禁用 / 装饰', '禁用态、非文字装饰（不用于正文）', 'surface'],
+      ]],
+      ['边框与线条', [
+        ['line-soft', '#212121', '分隔线', '顶栏底线等最弱分隔', 'text'],
+        ['line', '#2a2a2a', '常规边框', '卡片、面板、筛选控件', 'text'],
+        ['line-strong', '#333333', '强调边框', '输入栏、底栏、AI 圆形入口', 'text'],
+        ['line-active', '#5c5c5c', '激活边框', '选中状态块、悬停节点', 'text'],
+ ['connector', '#6b6b6b', '关系连线', '任务关系图连线与箭头', 'surface'],
+        ['dot-grid', '#2e2e2e', '点阵 / 滚动条', '画布点阵、滚动条滑块', 'text'],
+      ]],
+      ['交互与反馈', [
+        ['primary', '#ededed', '主操作填充', '发送等紧凑按钮（反转）', 'on-primary'],
+        ['on-primary', '#171717', '主操作文字', '浅色填充上的文字', 'primary'],
+        ['badge', '#a3a3a3', '角标', '底栏 / 任务计数角标', 'on-badge'],
+        ['focus', '#a3a3a3', '焦点环', '2px 描边，offset 3px', 'surface'],
+        ['shadow', 'rgba(0,0,0,.5)', '阴影', '仅浮层使用 0 8px 24px；卡片以边框为主', null],
+      ]],
+    ],
+  },
+];
+// badge text colours (not shown as separate swatches)
+const EXTRA = { light: { 'on-badge': '#ffffff' }, dark: { 'on-badge': '#171717' } };
+
+function lum(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+}
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+
+const root = document.getElementById('cards');
+for (const t of THEMES) {
+  const map = { ...EXTRA[t.id] };
+  t.groups.forEach(([, items]) => items.forEach(([k, v]) => map[k] = v));
+  const card = document.createElement('section');
+  card.className = 'card';
+  Object.entries(map).forEach(([k, v]) => card.style.setProperty('--' + k, v));
+  card.style.colorScheme = t.id;
+
+  const strip = ['canvas', 'surface', 'selected', 'line-strong', 'disabled', 'muted', 'text-3', 'text'].map(k => {
+    const bg = map[k], fg = lum(bg) > .2 ? '#262626' : '#ededed';
+    return `<div style="background:${bg};color:${fg}">${bg}</div>`;
+  }).join('');
+
+  const groups = t.groups.map(([title, items]) => `
+    <div class="group"><h3>${title}</h3><div class="grid">${items.map(([k, v, name, use, pair]) => {
+      const solid = v.startsWith('#');
+      let chipFg = solid && lum(v) > .2 ? '#262626' : '#ededed', badge = '';
+      if (solid && pair && map[pair]) {
+        // text-type tokens are measured as foreground on their pair; surfaces measured against text
+        chipFg = map[pair];
+        badge = `<em>${ratio(v, map[pair]).toFixed(2)}:1</em>`;
+      }
+      const chipBg = solid ? v : `linear-gradient(135deg, ${map.surface}, ${map.surface})`;
+      const shadowDemo = solid ? '' : `<span style="display:block;width:46px;height:28px;border-radius:8px;background:${map.surface};border:1px solid ${map.line};box-shadow:0 6px 18px ${v}"></span>`;
+      return `<div class="sw"><div class="chip" style="background:${chipBg};color:${chipFg}">${solid ? 'Aa' : shadowDemo}${badge}</div>
+        <div class="meta"><strong>${name}</strong><code>--${k} · ${v}</code><p>${use}</p></div></div>`;
+    }).join('')}</div></div>`).join('');
+
+  const css = `:root${t.id === 'dark' ? '[data-theme="dark"]' : ''} {\n  color-scheme: ${t.id};\n` +
+    Object.entries(map).map(([k, v]) => `  --${k}: ${v};`).join('\n') + '\n}';
+
+  card.innerHTML = `
+    <div class="card-head"><div><h2>${t.name}</h2><small>${t.sub}</small></div><span class="tag">${t.tag}</span></div>
+    <div class="top">
+      <div class="preview"><div class="phone">
+        <div class="appbar"><span class="brand">Task</span><span class="acct">admin ▾</span></div>
+        <div class="body">
+   <span class="date">11月11日 星期三</span>
+   <div class="greet">下午好，先挑一件小事开始？</div>
+          <div class="bubble-u">帮我拆一下“交季度报告”</div>
+   <div class="bubble-a">好的，拆成 3 个阶段，先做第一步：</div>
+   <div class="mini-card">整理上季度数据<small>预计 30 分钟 · 1/6</small></div>
+   <div class="compose"><span>说点什么…</span><span class="send">发送</span></div>
+        </div>
+ <div class="dock"><span class="dock-ai">AI</span><span class="dock-pill">
+   <i class="on">To-do<b>3</b></i><i>Done</i><i>Idea</i><i>Today</i></span></div>
+      </div></div>
+      <div class="scale"><div class="strip">${strip}</div><p class="principles">${t.principle}</p></div>
+    </div>
+    ${groups}
+    <div class="tokens">${css}</div>
+    <p class="note">${t.note}</p>`;
+  root.appendChild(card);
+}
+</script>
+</body>
+</html>

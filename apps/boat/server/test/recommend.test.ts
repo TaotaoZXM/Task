@@ -79,8 +79,8 @@ describe("WP2.6 server-side 轻启动 matches the front end", () => {
 describe("D1.6: index.html existing slice-tested functions are untouched", () => {
   const names = (html: string) => [...html.matchAll(/function\s+([A-Za-z0-9_]+)\s*\(/g)].map((m) => m[1]);
 
-  it("no function was renamed, removed or reordered", () => {
-    assert.deepEqual(names(webIndex), names(oldIndex));
+  it("preserves legacy function order except the removed difficulty selector", () => {
+    assert.deepEqual(names(webIndex), names(oldIndex).filter(name => name !== "updateDifficultyChoices"));
   });
 
   it("new modules load as deferred scripts, with no build step", () => {
@@ -97,7 +97,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "task-v5"/);
+    assert.match(sw, /const CACHE = "task-v24"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -241,7 +241,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.equal(/cal-month|calRecords|LOOKING BACK/.test(webIndex.slice(calStart, calEnd)), false);
     // The report panel follows the Cal content inside todayScreen.
     const records = readFileSync(join(root, "web", "js", "records.js"), "utf8");
-    assert.ok(records.includes('panel("todayScreen", "taskReport", "今日战报与日记")'));
+    assert.ok(records.includes('panel("todayScreen", "taskReport", "今日回顾")'));
     assert.ok(webIndex.includes("if(name==='cal'||name==='today')renderCal();"));
   });
 
@@ -278,15 +278,16 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("M05: routines carry ordered steps, shown line by line once checked", () => {
     const records = readFileSync(join(root, "web", "js", "records.js"), "utf8");
-    assert.ok(records.includes("routineStepRow(1) + routineStepRow(2) + routineStepRow(3)"));
-    assert.ok(records.includes('body: JSON.stringify({ title: title, steps: steps })'));
-    assert.ok(records.includes("<b>step"));
-    assert.ok(records.includes('task-step-line'));
+    assert.equal(records.includes("function routineStepRow(n)"), false);
+    assert.ok(records.includes('data-checklist-open'));
+    assert.equal(records.includes('class="task-step-no"'), false);
+    assert.ok(readFileSync(join(root, "web", "index.html"), "utf8").includes('checklists:mergeRecords'));
     const migration = readFileSync(join(root, "server", "src", "db", "migrations", "001_init.sql"), "utf8");
     assert.match(migration, /steps jsonb NOT NULL DEFAULT '\[\]'::jsonb/);
     const routes = readFileSync(join(root, "server", "src", "routine", "routes.ts"), "utf8");
     assert.match(routes, /\$4::jsonb/);
-    assert.match(routes, /MAX_STEPS = 10/);
+    assert.match(routes, /MAX_STEPS = 60/);
+    assert.match(routes, /UPDATE routines SET title = \$3/);
     assert.match(routes, /steps: stepsOf\(row\.steps\)/);
   });
 
