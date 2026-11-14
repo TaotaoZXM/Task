@@ -4,7 +4,7 @@
   let editId=null;
   const find=id=>[...document.querySelectorAll('#todoGroups .task-row')].find(row=>row.querySelector('.todo-check')?.dataset.taskId===id);
   const edit=row=>{
-    const meta=row.querySelector('.todo-check')?taskMeta(row.querySelector('.todo-check')):{id:row.dataset.taskId,title:taskTitle(row),project:row.dataset.project||'未分类',priority:row.dataset.priority||'other',scenario:row.dataset.scenario||'life',deadline:row.dataset.deadline||'',createdAt:row.dataset.createdAt||'',difficulty:row.dataset.difficulty||'easy'};
+    const meta=row.querySelector('.todo-check')?taskMeta(row.querySelector('.todo-check')):{id:row.dataset.taskId,title:taskTitle(row),project:row.dataset.project||'未分类',priority:row.dataset.priority||'other',scenario:['life','work','rest'].includes(row.dataset.scenario)?row.dataset.scenario:'',deadline:row.dataset.deadline||'',createdAt:row.dataset.createdAt||'',difficulty:row.dataset.difficulty||'easy'};
     openTaskForm(meta.title);editId=meta.id;
     sheet.querySelector('h2').textContent='编辑任务';sheet.querySelector('.sheet-submit').textContent='保存修改';
     document.getElementById('addAndDecompose').hidden=true;
@@ -25,7 +25,8 @@
     const repeating=document.getElementById('newTaskRepeatToggle').checked,days=Number(document.getElementById('newTaskRepeatDays').value);
     if(repeating&&(!Number.isInteger(days)||days<1||days>365)){document.getElementById('newTaskRepeatDays').reportValidity();return null;}
     const date=taskDeadlineValue,time=document.getElementById('taskDeadlineTime').value;
-    const item={id:meta.id,title,scenario:document.getElementById('newTaskScenario').value,priority:sheet.querySelector('[data-priority].active')?.dataset.priority||'other',project:sheet.querySelector('.project.active')?.textContent.trim()||'未分类',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty};
+    const chosen=document.getElementById('newTaskScenario').value;
+    const item={id:meta.id,title,scenario:['life','work','rest'].includes(chosen)?chosen:'',priority:sheet.querySelector('[data-priority].active')?.dataset.priority||'other',project:sheet.querySelector('.project.active')?.textContent.trim()||'未分类',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty};
     const rule=repeatTasks.find(rule=>rule.id===meta.repeatId);
     if(rule&&repeating){Object.assign(rule,{title:item.title,scenario:item.scenario,priority:item.priority,project:item.project,repeatDays:days});}
     else if(repeating){repeatTasks.push({...item,id:meta.id,startDay:dateKey(new Date()),repeatDays:days});row.remove();}
@@ -33,7 +34,7 @@
       if(rule){repeatTasks=repeatTasks.filter(value=>value.id!==rule.id);item.id='task_'+crypto.randomUUID();}
       row.replaceWith(createTodoRow(item));
     }
-    renderedRepeatDay='';renderRecurringTasks();updateCounts();persistAppState();B.decomposition?.refresh();sheet.classList.add('hidden');
+    renderedRepeatDay='';renderRecurringTasks();updateCounts();persistAppState();B.decomposition?.refresh();window.TaskScenes?.refreshPush();document.dispatchEvent(new CustomEvent('task-delivery'));sheet.classList.add('hidden');
     const updated=rule&&repeating?[...document.querySelectorAll('#todoGroups .repeat-instance')].find(item=>item.dataset.repeatId===rule.id&&item.dataset.occurrenceDay===row.dataset.occurrenceDay)||row:row;
     if(decomposeAfter){await saveCloudAppState(true).catch(()=>{});B.decomposition.decomposeTask(updated);}
     return updated;

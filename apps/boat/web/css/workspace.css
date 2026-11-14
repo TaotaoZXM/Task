@@ -35,6 +35,25 @@
 #todoScreen:has(#wsManage) > .work-head h1,#doneScreen:has(#wsManage) > .work-head h1 { font-size:19px; }
 #ideaScreen:has(#wsManage) > .work-head,#routineScreen:has(#wsManage) > .work-head,#routineBack { display:none; }
 .ws-highlight { background:#f0f0f0!important; border-radius:10px; }
+.scene-bar { flex:none; padding:10px 16px 12px; background:#fff; border-bottom:1px solid #f0f0f0; text-align:left; }
+.scene-label { color:#737373; font-size:12px; }
+.scene-hint { margin:8px 0 0; color:#737373; font-size:12px; line-height:1.5; }
+.unassigned-tray { margin:8px 0 4px; padding:12px; border:1px solid #e5e5e5; border-radius:14px; background:#fafafa; }
+.unassigned-tray h2 { margin:0; font-size:14px; font-weight:600; }
+.unassigned-tray h2 small { margin-left:6px; color:#737373; font-size:12px; font-weight:500; }
+.unassigned-tray p { margin:6px 0 0; color:#737373; font-size:12px; line-height:1.5; }
+.unassigned-row { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #eee; }
+.unassigned-row strong { flex:1; min-width:0; font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.unassigned-scenes { display:flex; gap:4px; flex:none; }
+.unassigned-scenes button { min-height:32px; padding:4px 8px; border:1px solid #e5e5e5; border-radius:8px; background:#fff; color:#525252; font:inherit; font-size:12px; }
+.ws-draw { margin:0 0 18px; padding:16px; border:1px solid #e5e5e5; border-radius:16px; background:#fafafa; }
+.ws-draw-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.ws-draw h2 { margin:0; font-size:16px; font-weight:600; letter-spacing:-.03em; }
+.ws-draw p, .ws-draw-card p { margin:8px 0 0; color:#737373; font-size:13px; line-height:1.6; }
+.ws-draw-card span { color:#737373; font-size:12px; }
+.ws-draw-card h3 { margin:6px 0 0; font-size:18px; font-weight:550; line-height:1.45; }
+.ws-draw-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.ws-draw-notice { color:#525252; }
 .task-scenario-choice { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .task-scenario-choice button { min-height:40px; border:1px solid #e5e5e5; border-radius:10px; background:#fff; color:#525252; font:inherit; font-size:13px; }
 .task-scenario-choice button.active { background:#eeeeee; border-color:#a3a3a3; color:#262626; }
