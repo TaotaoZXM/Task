@@ -16,13 +16,13 @@ export type Intent =
   | "routine"
   | "focus"
   | "report"
-  | "lightstart"
   | "task"
+  | "retired"
   | "clarify";
 
-/** Writes first, then task advice (PRD §3: 先写入可记账部分，再任务建议). */
+/** Writes first. The old energy recommendation is not an executable intent. */
 const EXECUTION_ORDER: Intent[] = [
-  "wellness", "expense", "routine", "focus", "report", "lightstart", "task",
+  "wellness", "expense", "routine", "focus", "report", "task",
 ];
 
 const EXPENSE_RE = /(?:花了|花掉|花|买了|买|付了|支付|消费|支出|开销|充值|记一笔|记账)\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)\s*(?:块钱|块|元|人民币|rmb|¥|￥)?/i;
@@ -30,7 +30,7 @@ const EXPENSE_SYMBOL_RE = /[¥￥]\s*(\d+(?:\.\d{1,2})?)/;
 const INCOME_RE = /(?:工资|薪水|奖金|兼职|报销|理财收益|收入|到账|收款|收到)(?:[^\d，,。；;\n]{0,12})[¥￥]?\s*(\d+(?:\.\d{1,2})?)(?:\s*(?:元|块钱|块|人民币))?(?=$|[\s，,。；;！!])/;
 const SHORT_EXPENSE_RE = /(?:早餐|午饭|午餐|晚饭|晚餐|外卖|咖啡|奶茶|打车|地铁|公交|购物|停车)\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)(?:\s*(?:元|块钱|块))?(?=$|[\s，,。；;！!])/;
 const EXPENSE_BARE_RE = /\d+(?:\.\d{1,2})?\s*(?:块钱|块|元)(?!\s*(?:钱)?\s*(?:的|一斤|每))/;
-const LIGHTSTART_RE = /现在做什么|今天能做点什么|现在干点什么|做什么好|轻启动|推荐.{0,4}任务|给我推.{0,4}任务|今天先做|挑.{0,3}件/;
+const RETIRED_RECOMMEND_RE = /现在做什么|今天能做点什么|现在干点什么|做什么好|轻启动|推荐.{0,4}任务|给我推.{0,4}任务|今天先做|挑.{0,3}件/;
 const TASK_RE = /加(?:个|一个|条)?任务|新建任务|记(?:一个|下|条)?任务|添加任务|新任务|加个待办|加待办/;
 const FOCUS_RE = /专注|番茄钟?|倒计时|开始计时|结束专注|暂停专注/;
 const ROUTINE_RE = /routine|日常清单|打卡|勾一下|勾了|完成了护肤|睡前清单/i;
@@ -53,13 +53,16 @@ export function detectIntents(text: string): Intent[] {
   if (ROUTINE_RE.test(t)) hit.add("routine");
   if (FOCUS_RE.test(t)) hit.add("focus");
   if (REPORT_RE.test(t)) hit.add("report");
-  if (LIGHTSTART_RE.test(t)) hit.add("lightstart");
+  if (RETIRED_RECOMMEND_RE.test(t)) hit.add("retired");
   if (TASK_RE.test(t)) hit.add("task");
 
   const ordered = EXECUTION_ORDER.filter((intent) => hit.has(intent));
   // "专注 25 分钟" looks like a duration but is not a Wellness log: parseLog() already
   // returns `none`, so no extra exclusion is needed here.
-  return ordered.length ? ordered : ["clarify"];
+  // A sentence that also writes a record does not also answer the retired picker.
+  if (ordered.length) return ordered;
+  if (hit.has("retired")) return ["retired"];
+  return ["clarify"];
 }
 
 export type ExpenseDraft = {
@@ -127,12 +130,6 @@ export function parseRoutineTitle(text: string) {
   return matched[1].replace(/[，,。;；!！\n].*$/, "").trim().slice(0, 40) || null;
 }
 
-export function energyFrom(text: string): "low" | "some" | "ready" {
-  if (/低能量|没劲|累|不想动|状态差|疲惫/.test(text)) return "low";
-  if (/高能量|状态好|状态特别好|状态很好|精力充沛|满血|很有劲/.test(text)) return "ready";
-  return "some";
-}
-
 /** Optional model fallback: intent enum only, no numbers, no advice. */
 export const INTENT_TOOL = {
   type: "function" as const,
@@ -144,9 +141,8 @@ export const INTENT_TOOL = {
       properties: {
         intent: {
           type: "string",
-          enum: ["wellness", "expense", "routine", "focus", "report", "lightstart", "task", "clarify"],
+          enum: ["wellness", "expense", "routine", "focus", "report", "task", "clarify"],
         },
-        energy: { type: "string", enum: ["low", "some", "ready"] },
       },
       required: ["intent"],
     },
@@ -155,6 +151,6 @@ export const INTENT_TOOL = {
 
 export function parseModelIntent(args: Record<string, unknown>): Intent {
   const value = String(args.intent || "clarify");
-  const allowed: Intent[] = ["wellness", "expense", "routine", "focus", "report", "lightstart", "task", "clarify"];
+  const allowed: Intent[] = ["wellness", "expense", "routine", "focus", "report", "task", "clarify"];
   return allowed.includes(value as Intent) ? (value as Intent) : "clarify";
 }

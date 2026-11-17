@@ -1,5 +1,5 @@
-/* WP2.1 / F-S3: keep the existing 轻启动 block, add a message stream + fixed
-   input below it. Voice capture is provided by the shared voice.js module. No usage / quota / RMB text anywhere in this file. */
+/* Message stream under the chat heading. Voice capture is voice.js.
+   No usage / quota / RMB text anywhere in this file. */
 (function () {
   "use strict";
   const B = (window.Task = window.Task || {});
@@ -26,7 +26,7 @@
     if (type === "sleep") return "睡眠 · " + escape(card.minutes == null ? "已记录" : card.minutes + " 分钟");
     if (type === "exercise") return "运动 · " + escape(card.text || "") + " · " + escape(card.kcal) + " kcal" + (card.estimated ? " · 估算" : "");
     if (type === "expense") return "收支 · " + escape(card.text || "");
-    if (type === "tasks") return "可以先从这些里挑一件：" + escape(card.text || "");
+    if (type === "tasks") return escape(card.text || "");
     if (type === "focus") return "专注 · " + escape(card.text || "");
     if (type === "routine") return "Checklist · " + escape(card.text || "");
     if (type === "report") return "今日战报 · " + escape(card.text || "");
@@ -43,7 +43,7 @@
       const box = document.createElement("div");
       box.className = "task-card";
       box.textContent = cardText(card);
-      if ((card.type === "tasks" || card.type === "focus" || card.type === "task") && B.focus && B.focus.start) {
+      if ((card.type === "focus" || card.type === "task") && B.focus && B.focus.start) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "og-action";
@@ -140,7 +140,7 @@
     wrap.className = "task-chat";
     wrap.id = "taskChat";
     wrap.innerHTML = '<div class="section-label">和 Task 说一句</div><div class="task-chat-list" id="taskChatList"></div>' +
-      '<form class="task-chat-form" id="taskChatForm"><input id="taskChatInput" maxlength="2000" autocomplete="off" placeholder="记录生活，或问「现在做什么」"><button type="submit">发送</button></form>';
+      '<form class="task-chat-form" id="taskChatForm"><input id="taskChatInput" maxlength="2000" autocomplete="off" placeholder="记下一件，或完成日常清单"><button type="submit">发送</button></form>';
     start.appendChild(wrap);
     list = document.getElementById("taskChatList");
     input = document.getElementById("taskChatInput");

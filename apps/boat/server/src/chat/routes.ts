@@ -32,7 +32,7 @@ export function postChatHandler(deps: AppDeps, source: "web" | "device" = "web")
     const body = (req.body || {}) as { text?: string; message?: string; day?: string; source?: string; requestId?: string };
     const text = String(body.text || body.message || "");
     const mode = source === "device" ? "device" : body.source === "voice" ? "voice" : source;
-    const recordIntent = !detectIntents(text).some(intent => ["lightstart", "focus", "report", "routine"].includes(intent));
+    const recordIntent = !detectIntents(text).some(intent => ["retired", "focus", "report", "routine"].includes(intent));
     // Preserve existing companion actions; record utterances from either input
     // use the same multilingual parser when configured.
     if (!wellnessGate(text) && (recordIntent && (mode === "voice" || env.deepseekKey))) {
