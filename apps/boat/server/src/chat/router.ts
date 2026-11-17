@@ -178,10 +178,10 @@ async function runHandler(
         model: env.deepseekKey ? "deepseek" : "rules",
       };
     }
-    case "lightstart": {
+    case "retired": {
       return {
         reply: "现在可以到 Overview 抽一张任务卡，从眼前这叠里挑一件开始。",
-        intent: "lightstart",
+        intent: "retired",
         cards: [],
         model: "rules",
       };
