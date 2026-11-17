@@ -14,7 +14,6 @@ import { loadProfile } from "../profile/routes.js";
 import { generateReport } from "../report/routes.js";
 import { checkRoutine, createRoutine, findRoutineByTitle } from "../routine/routes.js";
 import { startFocus } from "../focus/routes.js";
-import { recommendTasks } from "../tasks/recommend.js";
 import type { AppDeps } from "../types.js";
 import { monthUsage, QUOTA_MESSAGE, recordMetric, recordUsage } from "../usage/quota.js";
 import { deepseekChat } from "../wellness/logic/llm.js";
@@ -25,7 +24,6 @@ import { validateTaskLimits, type AppState } from "../state/routes.js";
 import {
   INTENT_TOOL,
   detectIntents,
-  energyFrom,
   parseExpense,
   parseFocusSeconds,
   parseModelIntent,
@@ -51,8 +49,8 @@ export type ChatInput = {
 };
 
 const clarifyReply = () => env.wellnessEnabled
-  ? "我在的。可以直接说吃了什么、运动多久、喝了多少水、花了多少钱，或者说「现在做什么」。"
-  : "我在的。可以添加任务、完成日常清单，或者问「现在做什么」。";
+  ? "我在的。可以直接说吃了什么、运动多久、喝了多少水、花了多少钱，或加一个任务。"
+  : "我在的。可以添加任务，或完成日常清单。";
 
 async function classifyWithModel(db: AppDeps["db"], userId: string, text: string): Promise<Intent> {
   if (!env.deepseekKey) return "clarify";
@@ -180,19 +178,13 @@ async function runHandler(
         model: env.deepseekKey ? "deepseek" : "rules",
       };
     }
-    case "lightstart": {
-      const tasks = await recommendTasks(db, userId, energyFrom(text));
-      if (!tasks.length) {
-        return { reply: "现在还没有待办。可以先加一件很小的事，我陪你从那一件开始。", intent: "lightstart", cards: [], model: "rules" };
-      }
-      const titles = tasks.map((task) => String(task.title || "")).filter(Boolean);
+    case "retired":
       return {
-        reply: `先不用安排好全部，从这几件里挑一件就好：\n${titles.map((title, i) => `${i + 1}. ${title}`).join("\n")}`,
-        intent: "lightstart",
-        cards: [{ type: "tasks", text: titles.join("、") }],
+        reply: "不再按状态挑选任务。要记一件事，可以说「加任务：标题」。",
+        intent: "retired",
+        cards: [],
         model: "rules",
       };
-    }
     case "task":
       return addTaskToState(db, userId, text);
     default:

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  detectIntents, energyFrom, parseExpense, parseFocusSeconds, parseModelIntent, parseTaskTitle,
+  detectIntents, parseExpense, parseFocusSeconds, parseModelIntent, parseTaskTitle,
 } from "../src/chat/intent.js";
 import { parseLog } from "../src/wellness/logic/parse.js";
 import { countsAsWater, recalcItem, resolveModelItem, resolveTableItem, sumItems } from "../src/wellness/logic/food.js";
@@ -25,8 +25,10 @@ describe("WP2.6 rule-first intent routing (PRD §3)", () => {
     assert.deepEqual(detectIntents("早饭吃了面包，花了12块"), ["wellness", "expense"]);
   });
 
-  it("routes task, lightstart, focus, routine and report requests", () => {
-    assert.deepEqual(detectIntents("现在做什么"), ["lightstart"]);
+  it("routes task, focus, routine and report requests, and retires task picking", () => {
+    assert.deepEqual(detectIntents("现在做什么"), ["retired"]);
+    assert.deepEqual(detectIntents("推荐一个任务"), ["retired"]);
+    assert.deepEqual(detectIntents("花了12块，现在做什么"), ["expense"]);
     assert.deepEqual(detectIntents("加任务：给客户回邮件"), ["task"]);
     assert.deepEqual(detectIntents("专注25分钟"), ["focus"]);
     assert.deepEqual(detectIntents("routine 护肤"), ["routine"]);
@@ -54,14 +56,13 @@ describe("WP2.6 structured field parsers", () => {
     assert.equal(parseExpense("今天天气不错"), null);
   });
 
-  it("task title, focus duration and energy", () => {
+  it("task title and focus duration", () => {
     assert.equal(parseTaskTitle("加任务：给客户回邮件"), "给客户回邮件");
     assert.equal(parseFocusSeconds("专注25分钟"), 25 * 60);
     assert.equal(parseFocusSeconds("专注1小时"), 3600);
     assert.equal(parseFocusSeconds("专注"), 25 * 60);
-    assert.equal(energyFrom("今天很累，没劲"), "low");
-    assert.equal(energyFrom("状态特别好"), "ready");
     assert.equal(parseModelIntent({ intent: "expense" }), "expense");
+    assert.equal(parseModelIntent({ intent: "lightstart" }), "clarify");
     assert.equal(parseModelIntent({ intent: "unknown" }), "clarify");
   });
 });

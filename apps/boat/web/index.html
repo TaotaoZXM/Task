@@ -440,13 +440,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
   <section id="startScreen" class="screen start">
     <div class="start-date-block"><div id="startDate" class="start-date"></div><i class="start-date-line" aria-hidden="true"></i></div>
-    <h1 class="greeting" id="startGreeting" role="button" tabindex="0" aria-label="选择现在的状态，开始轻启动">现在状态如何，<br><span>要不要先开始？</span></h1>
-    <div id="stateBlock" class="state-block hidden">
-      <div class="section-label">现在的状态</div>
-      <div class="states"><button type="button" class="state" data-state="low">低能量</button><button type="button" class="state" data-state="some">中能量</button><button type="button" class="state" data-state="ready">高能量</button></div>
-      <div id="stateHint" class="state-hint">选一个最接近现在的状态</div>
-    </div>
-    <div id="recommendations" class="recommendations hidden"><div class="recommendation-set"><div class="recommendation-head"><small id="recommendationCount">按此刻的状态为你挑选 3 件事</small><button id="refreshRecommendations" class="refresh-recommendations" type="button">刷新任务</button></div><h2 id="recommendationHeading">现在适合开始这些</h2><div id="startEmptyState" class="todo-empty-state hidden"><button type="button" class="todo-empty-add" id="startEmptyAdd" aria-label="新任务">＋</button><strong>当前没有要完成的任务</strong></div><div id="recommendationItems"></div></div></div>
+    <h1 class="greeting" id="startGreeting">记下一件，或直接说出来。</h1>
     <div id="feedbackBlock" class="feedback-block hidden">
       <form class="feedback-form" id="feedbackForm"><input id="feedbackInput" maxlength="200" placeholder="今天有什么正反馈？" autocomplete="off"><button type="submit" aria-label="保存正反馈">→</button></form>
       <p class="feedback-motto">值得记住的小进步，留在这里。</p>
@@ -490,9 +484,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
   <section id="modulesScreen" class="screen work hidden">
     <div class="work-head"><div><div class="eyebrow">MODULES</div><h1>模块</h1></div></div>
-    <p class="module-lead">从这里进入四件事。默认仍停在对话里的轻启动。</p>
+    <p class="module-lead">从这里进入任务、清单和记录。</p>
     <div class="module-grid">
-      <button type="button" class="module-card" id="openTasks"><span>01</span><strong>任务</strong><small>轻启动、待办、Done、正反馈。每天最多 10 件。</small></button>
+      <button type="button" class="module-card" id="openTasks"><span>01</span><strong>任务</strong><small>待办、Done、灵感。</small></button>
       <button type="button" class="module-card" id="openWellness"><span>02</span><strong>健康</strong><small>健康四卡与当日明细，就在「记录」页。</small></button>
       <button type="button" class="module-card" id="openLedger" hidden inert><span>03</span><strong>记账</strong><small>记一笔开销，列表里可以回看。</small></button>
       <button type="button" class="module-card" id="openRoutine"><span>04</span><strong>Checklist</strong><small>日常清单，勾完即可。</small></button>
@@ -502,7 +496,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <section id="wellnessScreen" class="screen work hidden">
     <div class="work-head"><div><div class="eyebrow">WELLNESS</div><h1>健康</h1></div><button class="add" id="wellnessBack" type="button">返回模块</button></div>
     <p class="module-lead">健康记录（运动、饮食热量、喝水、睡眠时间）已内置在 Task：在对话里说一句就能记，「记录」页顶部有四卡与当日明细。</p>
-    <p class="module-lead">血氧、心率、压力只保留空接口，不写入、不进入任何建议；轻启动仍只看你选的能量。</p>
+    <p class="module-lead">血氧、心率、压力只保留空接口，不写入，也不参与任务。</p>
   </section>
 
   <section id="ledgerScreen" class="screen work hidden" hidden inert>
@@ -566,38 +560,19 @@ let planDrafts=[];
 let checklists=[];
 let checklistProgress={};
 let renderedRepeatDay='';
-const stateBlock=document.getElementById('stateBlock');
-const stateHint=document.getElementById('stateHint');
 const priorityLabels={'urgent-important':'重要且紧急',important:'重要不紧急',urgent:'紧急不重要',other:'其他'};
 const priorityIds={'重要+紧急':'urgent-important','重要':'important','紧急':'urgent','其他':'other'};
 const priorityShort={'urgent-important':'重+急',important:'重要',urgent:'紧急',other:'其他'};
 const scenarioLabels={life:'生活',work:'工作',rest:'休息'};
-const priorityRank={'urgent-important':4,important:3,urgent:2,other:1};
 const difficultyLabels={easy:'简单',medium:'适中',hard:'困难'};
-const difficultyRank={easy:1,medium:2,hard:3};
-let activeEnergy=null;
 let startPanel=null;
 let taskIdCounter=0;
 let currentReviewId=null;
 let pendingDeleteRow=null;
 let pendingDeleteType='task';
 const completedReviewNotes=new Map();
-let recommendedTaskIds=[];
-let recommendedTaskIdsByState={};
 let settledTodoIds=[];
-let settledTaskIdsByState={};
-let recommendationsGenerated=false;
-let recommendationState=null;
-let loadedRecommendationDay='';
-function recommendationStorageKey(){return 'lighttask-recommendations-'+dateKey(new Date())}
-// Low never includes hard: when easy and medium run out, the list stays short.
-// 轻启动 uses this energy map only. Wearable fields are not an input.
-const recommendationRuleVersion='difficulty-priority-v6';
-const recommendationRules={
-  low:{target:'easy',order:['easy','medium']},
-  some:{target:'medium',order:['medium','easy','hard']},
-  ready:{target:'hard',order:['hard','medium','easy']}
-};
+let loadedSettledDay='';
 const appStateStorageKey='lighttask-app-state-v1';
 const appStateOwnerKey='lighttask-app-state-owner-v1';
 const cloudMetaKeyPrefix='lighttask-cloud-base-v1:';
@@ -629,34 +604,31 @@ function normalizeIdeas(ideas){
 }
 
 function loadDailyRecommendations(){
-  loadedRecommendationDay=dateKey(new Date());
+  loadedSettledDay=dateKey(new Date());
+  settledTodoIds=[];
   try{
-    const stored=JSON.parse(localStorage.getItem(recommendationStorageKey())||'null');
-    if(stored&&stored.version===recommendationRuleVersion&&stored.taskIdsByState&&typeof stored.taskIdsByState==='object'){
-      recommendedTaskIdsByState=stored.taskIdsByState;
-      recommendationState=stored.state||null;
-      recommendedTaskIds=Array.isArray(recommendedTaskIdsByState[recommendationState])?recommendedTaskIdsByState[recommendationState]:[];
-      recommendationsGenerated=Boolean(recommendationState&&recommendedTaskIds.length);
-      settledTodoIds=Array.isArray(stored.settledTodoIds)?stored.settledTodoIds.map(String):[];
-      settledTaskIdsByState=stored.settledIdsByState&&typeof stored.settledIdsByState==='object'?stored.settledIdsByState:{};
+    const key='lighttask-recommendations-'+dateKey(new Date());
+    const stored=JSON.parse(localStorage.getItem(key)||'null');
+    if(stored&&Array.isArray(stored.settledTodoIds))settledTodoIds=stored.settledTodoIds.map(String);
+    const stale=stored&&(stored.taskIdsByState||stored.version||stored.state||stored.settledIdsByState);
+    if(stale)saveDailyRecommendations();
+    const doomed=[];
+    for(let i=0;i<localStorage.length;i++){
+      const name=localStorage.key(i);
+      if(name&&name.startsWith('lighttask-recommendations-')&&name!==key)doomed.push(name);
     }
-  }catch(error){recommendedTaskIds=[]}
+    doomed.forEach(name=>localStorage.removeItem(name));
+  }catch(error){settledTodoIds=[]}
 }
 function saveDailyRecommendations(){
-  try{localStorage.setItem(recommendationStorageKey(),JSON.stringify({version:recommendationRuleVersion,state:recommendationState,taskIdsByState:recommendedTaskIdsByState,settledTodoIds,settledIdsByState:settledTaskIdsByState}))}catch(error){}
+  try{localStorage.setItem('lighttask-recommendations-'+dateKey(new Date()),JSON.stringify({settledTodoIds}))}catch(error){}
 }
 function rollRecommendationDay(){
   const today=dateKey(new Date());
-  if(today===loadedRecommendationDay)return;
-  recommendedTaskIds=[];
-  recommendedTaskIdsByState={};
+  if(today===loadedSettledDay)return;
   settledTodoIds=[];
-  settledTaskIdsByState={};
-  recommendationsGenerated=false;
-  recommendationState=null;
   loadDailyRecommendations();
   renderTodoSettled();
-  if(startPanel==='begin')renderRecommendations(activeEnergy||document.querySelector('.screen.start [data-state].active')?.dataset.state||'some');
 }
 
 function setAuthStatus(message,error=false){
@@ -738,16 +710,13 @@ function clearVisibleData(){
   document.querySelectorAll('#doneList .done-row').forEach(row=>row.remove());
   document.getElementById('ideaList').replaceChildren();
   completedReviewNotes.clear();
-  recommendedTaskIds=[];
-  recommendedTaskIdsByState={};
-  recommendationsGenerated=false;
+  settledTodoIds=[];
   document.getElementById('feedbackList').replaceChildren();
   expenses=[];
   routines=[];
   renderExpenses();
   renderRoutines();
   closeStartPanels();
-  document.getElementById('recommendations').classList.add('hidden');
   updateCounts();
   applyDoneFilters();
   renderReviewList();
@@ -972,7 +941,6 @@ function deleteTodoRow(row){
   row.remove();
   updateCounts();
   applyTodoFilters();
-  if(activeEnergy)renderRecommendations(activeEnergy);
   persistAppState();
 }
 function deleteIdeaRow(row){
@@ -989,7 +957,6 @@ function deleteDoneRow(row){
   renderReviewList();
   renderCal();
   renderTodoSettled();
-  if(activeEnergy)renderRecommendations(activeEnergy);
   persistAppState();
 }
 function requestDeleteRow(row,type){
@@ -1138,7 +1105,6 @@ function applyAppState(state){
   renderExpenses();
   renderRoutines();
   updateCounts();applyTodoFilters();applyDoneFilters();renderReviewList();renderCal();renderTodoSettled();renderRecurringTasks();
-  if(startPanel==='begin'&&activeEnergy)renderRecommendations(activeEnergy);
   return true;
 }
 const demoIdeaText=new Set(['把每周复盘变成一张很短的卡片','给常见任务准备可复用的下一步']);
@@ -1480,95 +1446,6 @@ const renderRecurringTasks=()=>{
 };
 window.renderRecurringTasks=renderRecurringTasks;
 const taskLimitAllows=()=>true;
-function chooseRecommendationIdsFrom(items, state, options){
-  const rule=recommendationRules[state]||recommendationRules.some;
-  const exclude=options&&options.exclude||null;
-  const limit=options&&Number.isInteger(options.limit)?options.limit:3;
-  const random=options&&typeof options.random==='function'?options.random:Math.random;
-  const pools={easy:[],medium:[],hard:[]};
-  (Array.isArray(items)?items:[]).forEach(item=>{
-    if(!item||item.id==null||item.id==='')return;
-    if(exclude&&(exclude.has(item.id)||exclude.has(String(item.id))))return;
-    if(!pools[item.difficulty])return;
-    pools[item.difficulty].push(item);
-  });
-  Object.keys(pools).forEach(level=>{
-    const priorityGroups={};
-    pools[level].forEach(item=>(priorityGroups[item.priority]||(priorityGroups[item.priority]=[])).push(item));
-    pools[level]=Object.entries(priorityGroups)
-      .sort(([a],[b])=>(priorityRank[b]||0)-(priorityRank[a]||0))
-      .flatMap(([,group])=>{
-        for(let i=group.length-1;i>0;i--){
-          const j=Math.floor(random()*(i+1));
-          [group[i],group[j]]=[group[j],group[i]];
-        }
-        return group;
-      });
-  });
-  const chosen=[];
-  const levels=[rule.target,...rule.order.filter(level=>level!==rule.target)];
-  for(const level of levels){
-    const remaining=limit-chosen.length;
-    if(remaining<=0)break;
-    chosen.push(...pools[level].slice(0,remaining));
-  }
-  return chosen.map(item=>item.id);
-}
-function chooseRecommendationIds(state=activeEnergy||'some', options){
-  return chooseRecommendationIdsFrom(allTodoItems(), state, options);
-}
-function fillSavedPushIds(saved, items, state, random){
-  const openIds=new Set();
-  (Array.isArray(items)?items:[]).forEach(item=>{
-    if(item&&item.id!=null&&item.id!=='')openIds.add(String(item.id));
-  });
-  if(!Array.isArray(saved)||saved.length===0)return null;
-  const valid=[];
-  const seen=new Set();
-  saved.forEach(id=>{
-    if(id==null||id==='')return;
-    const key=String(id);
-    if(seen.has(key)||!openIds.has(key))return;
-    seen.add(key);
-    valid.push(id);
-  });
-  if(valid.length>=3)return null;
-  const extra=chooseRecommendationIdsFrom(items, state, {exclude:seen, limit:3-valid.length, random});
-  if(!extra.length)return null;
-  return valid.concat(extra).slice(0,3);
-}
-function refreshRecommendationIds(state=activeEnergy||'some'){
-  recommendedTaskIds=chooseRecommendationIds(state);
-  recommendedTaskIdsByState[state]=recommendedTaskIds;
-  recommendationState=state;
-  recommendationsGenerated=true;
-  saveDailyRecommendations();
-}
-function ensureRecommendationIds(state){
-  const saved=recommendedTaskIdsByState[state];
-  const openIds=new Set(allTodoItems().map(item=>item.id));
-  if(!Array.isArray(saved)||(saved.length===0&&openIds.size>0)){
-    refreshRecommendationIds(state);
-    return;
-  }
-  recommendedTaskIds=saved.filter(id=>openIds.has(id));
-  recommendationState=state;
-}
-function currentPushEnergy(){
-  const selected=document.querySelector('.screen.start [data-state].active');
-  return activeEnergy||(selected&&selected.dataset.state)||recommendationState||null;
-}
-function fillCurrentPushSlots(){
-  const state=currentPushEnergy();
-  if(!state||!recommendationRules[state])return;
-  const next=fillSavedPushIds(recommendedTaskIdsByState[state], allTodoItems(), state);
-  if(!next)return;
-  recommendedTaskIdsByState[state]=next;
-  recommendationState=state;
-  recommendedTaskIds=next;
-  recommendationsGenerated=true;
-  saveDailyRecommendations();
-}
 function greyFooterIds(entries, todayKey){
   const ids=[];
   (Array.isArray(entries)?entries:[]).forEach(entry=>{
@@ -1581,97 +1458,10 @@ function greyFooterIds(entries, todayKey){
   });
   return ids;
 }
-function pushColumnPlan(unfinishedIds, settledIds){
-  const unfinished=[];
-  const seen=new Set();
-  (Array.isArray(unfinishedIds)?unfinishedIds:[]).forEach(id=>{
-    const key=String(id);
-    if(!key||seen.has(key)||unfinished.length>=3)return;
-    seen.add(key);
-    unfinished.push(key);
-  });
-  const settled=[];
-  (Array.isArray(settledIds)?settledIds:[]).forEach(id=>{
-    const key=String(id);
-    if(!key||seen.has(key))return;
-    seen.add(key);
-    settled.push(key);
-  });
-  return {unfinished,settled};
-}
 function noteSettledTask(id){
   const key=String(id);
   if(!settledTodoIds.map(String).includes(key))settledTodoIds.push(key);
-  Object.keys(recommendationRules).forEach(state=>{
-    const saved=recommendedTaskIdsByState[state];
-    if(!Array.isArray(saved)||!saved.map(String).includes(key))return;
-    const list=settledTaskIdsByState[state]||(settledTaskIdsByState[state]=[]);
-    if(!list.map(String).includes(key))list.push(key);
-  });
   saveDailyRecommendations();
-}
-function recommendationBits(item){
-  const bits=[item.project||''].filter(Boolean);
-  if(item.display&&item.display!=='未设置截止时间')bits.unshift(item.display);
-  return bits.join(' · ');
-}
-function appendRecommendationRow(list, item, settled){
-  const row=document.createElement('div');
-  row.className='recommendation-row'+(settled?' is-settled':'');
-  const check=document.createElement('button');
-  check.type='button';
-  check.className=settled?'check':'check start-check';
-  check.dataset.taskId=item.id;
-  check.textContent=settled?'●':'○';
-  if(settled){check.disabled=true;check.tabIndex=-1}
-  const copy=document.createElement('span');
-  copy.className='recommendation-copy';
-  const title=document.createElement('strong');
-  title.textContent=item.title;
-  const meta=document.createElement('small');
-  meta.textContent=recommendationBits(item);
-  copy.append(title,meta);
-  const chevron=document.createElement('span');
-  chevron.className='recommendation-chevron';
-  chevron.setAttribute('aria-hidden','true');
-  chevron.textContent='›';
-  row.append(check,copy,chevron);
-  list.appendChild(row);
-}
-function settledPushItems(state){
-  const ids=Array.isArray(settledTaskIdsByState[state])?settledTaskIdsByState[state]:[];
-  return ids.map(id=>{
-    const done=[...document.querySelectorAll('#doneList .done-row')].find(row=>String(row.dataset.taskId)===String(id));
-    if(!done||!isDoneToday(done))return null;
-    const parts=(done.querySelector('.done-copy small')?.textContent.trim()||'').split(' · ');
-    return {id:String(id),title:done.querySelector('.done-copy strong')?.textContent.trim()||'',project:done.dataset.project||'',difficulty:done.dataset.difficulty||'',display:parts.slice(2).join(' · ')};
-  }).filter(Boolean);
-}
-function renderRecommendations(state){
-  ensureRecommendationIds(state);
-  activeEnergy=state;
-  const currentItems=allTodoItems();
-  const unfinished=recommendedTaskIds.map(id=>currentItems.find(item=>item.id===id)).filter(Boolean);
-  const settledItems=settledPushItems(state);
-  const plan=pushColumnPlan(unfinished.map(item=>item.id),settledItems.map(item=>item.id));
-  const displayState=state;
-  const stateNames={low:'低能量',some:'中能量',ready:'高能量'};
-  const noTasks=!currentItems.length&&!plan.settled.length;
-  document.getElementById('recommendationHeading').classList.remove('hidden');
-  document.getElementById('recommendationHeading').textContent='现在适合开始这些';
-  document.getElementById('startEmptyState').classList.toggle('hidden',!noTasks);
-  document.getElementById('recommendationCount').textContent=noTasks?'':stateNames[displayState]+' · 为你挑了 '+plan.unfinished.length+' 件';
-  const list=document.getElementById('recommendationItems');
-  list.innerHTML='';
-  plan.unfinished.forEach(id=>{
-    const item=unfinished.find(entry=>entry.id===id);
-    if(item)appendRecommendationRow(list,item,false);
-  });
-  plan.settled.forEach(id=>{
-    const item=settledItems.find(entry=>entry.id===id);
-    if(item)appendRecommendationRow(list,item,true);
-  });
-  if(startPanel==='begin')document.getElementById('recommendations').classList.remove('hidden');
 }
 function settledTaskRow(doneRow){
   const row=document.createElement('div');
@@ -1726,7 +1516,6 @@ function completeTask(button){
     if(check){check.textContent='●';check.disabled=true}
   };
   mark(item.row);
-  mark(button.closest('.recommendation-row'));
   const doneRow=document.createElement('div');
   doneRow.taskPlan=item.plan||null;doneRow.className='done-row';
   doneRow.dataset.taskId=item.id;
@@ -1753,18 +1542,16 @@ function completeTask(button){
   renderReviewList();
   persistAppState();
   if(item.repeatId)renderRecurringTasks();
-  const state=activeEnergy||currentPushEnergy();
   setTimeout(()=>{
     if(item.row.isConnected)item.row.remove();
     renderTodoSettled();
     updateCounts();
     renderRecurringTasks();
-    if(state)renderRecommendations(state);
     persistAppState();
   },280);
 }
 document.addEventListener('click',event=>{
-  const target=event.target.closest('.todo-check,.start-check');
+  const target=event.target.closest('.todo-check');
   if(!target||target.disabled||target.closest('.is-settled'))return;
   completeTask(target);
 });
@@ -1773,8 +1560,7 @@ function applyStartPanel(panel){
   startPanel=panel;
   const begin=panel==='begin';
   const feedback=panel==='feedback';
-  // The two entry tiles were removed; the greeting itself now toggles the
-  // light-start panel, so every legacy element lookup stays optional.
+  // Entry tiles are gone. Lookups stay optional so an older shell cannot throw.
   const beginTile=document.getElementById('beginTile');
   const feedbackTile=document.getElementById('feedbackTile');
   if(beginTile){
@@ -1789,35 +1575,15 @@ function applyStartPanel(panel){
   }
   const startSub=document.getElementById('startSub');
   if(startSub)startSub.classList.toggle('hidden',Boolean(panel));
-  stateBlock.classList.toggle('hidden',!begin);
-  document.getElementById('feedbackBlock').classList.toggle('hidden',!feedback);
-  if(!begin)document.getElementById('recommendations').classList.add('hidden');
-  if(begin){
-    const active=document.querySelector('.screen.start [data-state].active');
-    selectEnergy(active?active.dataset.state:'some');
-  }
-  if(feedback)document.getElementById('feedbackInput').focus();
+  const feedbackBlock=document.getElementById('feedbackBlock');
+  if(feedbackBlock)feedbackBlock.classList.toggle('hidden',!feedback);
+  if(feedback)document.getElementById('feedbackInput')?.focus();
 }
 function closeStartPanels(){applyStartPanel(null)}
 function setStartPanel(next){
   if(next&&!requireAccount())return;
   applyStartPanel(startPanel===next?null:next);
 }
-function selectEnergy(state){
-  if(!currentUser){openAuthDialog();return}
-  document.querySelectorAll('.screen.start [data-state]').forEach(item=>item.classList.toggle('active',item.dataset.state===state));
-  stateHint.textContent='选一个最接近现在的状态';
-  stateHint.classList.remove('hidden');
-  renderRecommendations(state);
-}
-document.getElementById('startGreeting').onclick=()=>setStartPanel('begin');
-document.getElementById('startGreeting').onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setStartPanel('begin')}};
-document.querySelectorAll('.screen.start [data-state]').forEach(button=>button.onclick=()=>selectEnergy(button.dataset.state));
-document.getElementById('refreshRecommendations').onclick=()=>{
-  refreshRecommendationIds(activeEnergy||'some');
-  renderRecommendations(activeEnergy||'some');
-};
-
 function showTodoTab(tab){
   if(tab==='ideas'){showScreen('idea');return;}
   document.getElementById('todoTasksTab').classList.add('active');
@@ -1971,7 +1737,6 @@ function openTaskForm(idea){
   updateCounts();
   document.getElementById('todoSheet').classList.remove('hidden');
 }
-document.getElementById('startEmptyAdd').onclick=()=>openTaskForm('');
 document.getElementById('todoEmptyAdd').onclick=()=>openTaskForm('');
 document.getElementById('taskDeadlineDate').onclick=()=>{
   const picker=document.getElementById('taskDeadlinePicker');
@@ -2288,8 +2053,6 @@ function addTaskToList(){
   updateCounts();
   applyTodoFilters();
   persistAppState();
-  fillCurrentPushSlots();
-  if(startPanel==='begin')renderRecommendations(currentPushEnergy()||'some');
 }
 document.querySelector('#todoSheet form').onsubmit=event=>{event.preventDefault();addTaskToList()};
 document.getElementById('newTodo').onclick=()=>openTaskForm('');

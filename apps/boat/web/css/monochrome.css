@@ -53,13 +53,6 @@ input::placeholder, textarea::placeholder { color: #737373; opacity: 1; }
 .phone .screen.start .start-topline #startDate { font-size: 12px; }
 .phone .screen.start .greeting { flex: none; max-width: 310px; margin: 0; font-size: 26px; font-weight: 550; line-height: 1.5; letter-spacing: -.035em; }
 .phone .screen.start .greeting:focus-visible { outline-offset: 6px; }
-.phone .screen.start .states { gap: 8px; }
-.phone .screen.start .state { min-height: 44px; padding: 10px 8px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; box-shadow: none; background: #fff; }
-.phone .screen.start .state.active { border-color: #a3a3a3; background: #f0f0f0; box-shadow: none; transform: none; }
-.phone .state-hint, .phone .recommendation-head small, .phone .refresh-recommendations { font-size: 12px; line-height: 1.6; }
-.phone .recommendations h2 { font-size: 20px; line-height: 1.45; }
-.phone .recommendation-copy strong { font-size: 15px; line-height: 1.55; }
-.phone .recommendation-copy small { font-size: 12px; }
 .phone .start-button { min-height: 48px; background: #f5f5f5; color: #262626; border: 1px solid var(--line); box-shadow: 0 2px 4px rgba(0,0,0,.025); }
 .phone .task-chat { flex: 1; min-height: 220px; display: flex; flex-direction: column; margin-top: 24px; padding-top: 0; border: 0; text-align: left; }
 .phone .task-chat-list { flex: 1; min-height: 100px; max-height: none; gap: 18px; padding: 4px 0 20px; overflow-y: auto; }
