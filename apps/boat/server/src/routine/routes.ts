@@ -12,12 +12,13 @@ import type { AppDeps } from "../types.js";
 
 /** A routine is a daily checklist in the same shape as a task plan: ordered steps with time and stage. */
 const MAX_STEPS = 60;
+/** `rest` stays readable for tasks and checklists saved before that scene stopped being offered. */
 const SCENARIOS = new Set(["life", "work", "rest"]);
 export type RoutineStep = { title: string; minutes: number; stage: string };
 
 function cleanScenario(value: unknown) {
   const scenario = String(value || "life");
-  if (!SCENARIOS.has(scenario)) throw new HttpError(400, "scenario", "场景请选择生活、工作或休息");
+  if (!SCENARIOS.has(scenario)) throw new HttpError(400, "scenario", "场景请选择生活或工作");
   return scenario;
 }
 

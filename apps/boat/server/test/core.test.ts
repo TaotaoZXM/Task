@@ -60,6 +60,12 @@ describe("WP1.4 server-side task caps and legacy field stripping", () => {
     assert.match(validateTaskLimits({ version: 1, done: [{ id: "d1", scenario: "other" }] }) || "", /场景/);
   });
 
+  it("keeps stored rest labels and rejects a scene that was never valid", () => {
+    assert.equal(validateTaskLimits({ version: 1, todo: [{ id: "t1", title: "散步", scenario: "rest" }], done: [{ id: "d1", scenario: "rest" }] }), null);
+    assert.equal(validateTaskLimits({ version: 1, repeatTasks: [{ id: "r1", title: "散步", repeatDays: 2, startDay: "2026-11-11", scenario: "rest" }] }), null);
+    assert.match(validateTaskLimits({ version: 1, todo: [{ id: "t2", scenario: "sleep" }] }) || "", /场景/);
+  });
+
   it("counts overlapping repeat dates without charging expired series", () => {
     const rules = Array.from({ length: 11 }, (_, index) => ({ id: `r${index}`, title: "重复", repeatDays: 3, startDay: "2099-01-01", scenario: "work" }));
     assert.equal(validateTaskLimits({ version: 1, repeatTasks: rules }), null);

@@ -35,7 +35,7 @@
 #todoScreen:has(#wsManage) > .work-head h1,#doneScreen:has(#wsManage) > .work-head h1 { font-size:19px; }
 #ideaScreen:has(#wsManage) > .work-head,#routineScreen:has(#wsManage) > .work-head,#routineBack { display:none; }
 .ws-highlight { background:#f0f0f0!important; border-radius:10px; }
-.task-scenario-choice { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.task-scenario-choice { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 .task-scenario-choice button { min-height:40px; border:1px solid #e5e5e5; border-radius:10px; background:#fff; color:#525252; font:inherit; font-size:13px; }
 .task-scenario-choice button.active { background:#eeeeee; border-color:#a3a3a3; color:#262626; }
 .task-entry-form .priority-choice { grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:6px; }

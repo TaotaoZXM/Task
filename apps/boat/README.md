@@ -20,7 +20,7 @@ Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅�
 | --- | --- | --- |
 | 登录与引导 | 邮箱注册、验证、登录、密码重置；性别 → 水量 → 出生年月 → 云端同意，无目标步 | `server/src/auth/`、`profile/`、`web/js/onboarding.js` |
 | AI 对话 | 规则优先、模型意图兜底、同句多意图处理；文字输入及共享语音面板（Fun-ASR + DeepSeek，需配置）。不再按能量挑选任务 | `server/src/chat/`、`web/js/chat.js` |
-| To-do / Done | 与 Idea 并列的独立主导航；任务上限、完成事件补记、灵感转任务；独立日期筛选；原复盘、正反馈暂时停用 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
+| To-do / Done | 与 Idea 并列的独立主导航；任务上限、完成事件补记、灵感转任务；独立日期筛选；原复盘、正反馈暂时停用。新建场景为生活、工作；旧的休息标签仍可读 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
 | Wellness（停用保留） | 四卡顺序为运动 / 饮食 / 睡眠 / 喝水；开关恢复页面、日期、记录及接口；医疗拒答在停用时仍执行 | `server/src/wellness/`、`web/js/wellness.js`、`web/js/features.js` |
 | Idea | 独立灵感页、独立周日期选择、记录与转任务；原有灵感数据沿用 | `web/index.html`、`web/js/date-views.js` |
 | Routine | 自建、按日勾选；可选有序步骤，最多 10 步、每步最多 60 字，完成后分行展开 | `server/src/routine/`、`web/js/records.js` |
