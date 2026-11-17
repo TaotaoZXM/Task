@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Task 硬件屏设计预览（假定 320×320）</title>
+  <style>
+    :root {
+      --canvas: #f5f5f5;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --selected: #f0f0f0;
+      --line: #e5e5e5;
+      --line-strong: #dedede;
+      --text: #262626;
+      --text-2: #404040;
+      --text-3: #525252;
+      --muted: #737373;
+      --disabled: #a3a3a3;
+      --primary: #2a4b8d;
+      --on-primary: #ffffff;
+      --accent-text: #233f78;
+      --accent-soft: #edf2fa;
+      --accent-line: #c9d6ec;
+      --focus: #3d63b0;
+      --shadow: 0 3px 12px rgba(0, 0, 0, .045);
+      --ring-soft: 0 0 0 4px rgba(42, 75, 141, .10);
+      --screen: 320px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      --font-num: Georgia, "Songti SC", "Songti TC", serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100dvh;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    h1, h2, p, ol { margin: 0; }
+
+    .page {
+      width: min(100%, 640px);
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    .page-head { max-width: 36em; }
+    .kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      color: var(--accent-text);
+    }
+    .page-head h1 {
+      margin-top: 6px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -.03em;
+      line-height: 1.35;
+      text-wrap: balance;
+    }
+    .notice {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stage-wrap { margin-top: 28px; }
+    .stage {
+      width: min(100%, 520px);
+      margin: 0 auto;
+      position: relative;
+    }
+    .device {
+      width: var(--screen);
+      height: var(--screen);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform-origin: top left;
+    }
+    .caption {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .chrome {
+      flex: none;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 4px;
+      gap: 2px;
+    }
+    .nav {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      background: transparent;
+      color: var(--text-3);
+      border-radius: 10px;
+    }
+    .nav:hover { background: var(--surface-subtle); color: var(--text); }
+    .nav:focus-visible,
+    .actions button:focus-visible,
+    .reset:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .chrome-mid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .scene {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      line-height: 1;
+    }
+    .pos {
+      color: var(--muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    .track {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: pan-y;
+      cursor: grab;
+    }
+    .track.is-dragging { cursor: grabbing; }
+    .strip {
+      display: flex;
+      height: 100%;
+      will-change: transform;
+      transition: transform 280ms ease;
+    }
+    .strip.no-anim { transition: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .strip { transition-duration: 1ms; }
+    }
+    .card {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      padding: 4px 20px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      user-select: none;
+    }
+    .done-flag {
+      display: none;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      color: var(--accent-text);
+    }
+    .card.is-done .done-flag { display: block; }
+    .title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -.04em;
+      line-height: 1.3;
+      text-wrap: balance;
+      max-width: 16em;
+    }
+    .card.is-focus .title {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -.02em;
+      color: var(--text-2);
+    }
+    .card.is-done .title { color: var(--text-2); }
+    .focus-block { display: none; margin-top: 8px; }
+    .card.is-focus .focus-block { display: block; }
+    .timer {
+      font-family: var(--font-num);
+      font-size: 44px;
+      font-weight: 700;
+      letter-spacing: -.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .status {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .card.is-running .status { color: var(--accent-text); }
+    .stars-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      min-height: 22px;
+    }
+    .card.is-focus .stars-row { margin-top: 10px; }
+    .stars {
+      display: flex;
+      gap: 3px;
+    }
+    .star {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+    .star path { fill: none; stroke: var(--disabled); stroke-width: 1.4; stroke-linejoin: round; }
+    .star.is-on path { fill: var(--accent-text); stroke: var(--accent-text); stroke-width: 0; }
+    .count {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-3);
+      letter-spacing: -.01em;
+    }
+
+    .actions {
+      flex: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+      background: var(--surface-subtle);
+      min-height: 72px;
+    }
+    .actions button {
+      margin: 0;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      min-height: 72px;
+      padding: 8px 4px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      color: var(--text);
+    }
+    .actions button:last-child { border-right: 0; }
+    .actions button:hover:not(:disabled) { background: var(--selected); }
+    .actions button:active:not(:disabled) { background: var(--accent-soft); }
+    .actions button.is-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .actions button.is-primary:hover:not(:disabled) { background: var(--accent-text); }
+    .actions button.is-undo {
+      color: var(--accent-text);
+      background: var(--accent-soft);
+    }
+    .actions button:disabled {
+      color: var(--disabled);
+      cursor: default;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .page-actions { margin-top: 20px; }
+    .reset {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .reset:hover { border-color: var(--primary); color: var(--text); }
+
+    .test-notes {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      max-width: 40em;
+    }
+    .test-notes h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .test-notes ol {
+      margin-top: 8px;
+      padding-left: 1.2em;
+      color: var(--text-3);
+      font-size: 13px;
+    }
+    .test-notes li + li { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <!-- Icons inlined in controls and stars; no external sprite / CDN. -->
+
+  <main class="page">
+    <header class="page-head">
+      <p class="kicker">Task 硬件屏设计预览</p>
+      <h1>假定视口 320×320，非实机分辨率</h1>
+      <p class="notice">屏内是三张标注过的示例任务，不是你的真实数据。演示状态只留在本页内存，刷新或点「重置示例」会恢复初始样子。</p>
+    </header>
+
+    <div class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="device" id="device" role="application" aria-label="假定 320 乘 320 的硬件屏任务卡">
+          <header class="chrome">
+            <button type="button" class="nav" id="prevBtn" aria-label="上一张任务">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M14.5 5.5 8.5 12l6 6.5"/></svg>
+            </button>
+            <div class="chrome-mid">
+              <span class="scene" id="sceneLabel">生活</span>
+              <span class="pos" id="posLabel">1 / 3</span>
+            </div>
+            <button type="button" class="nav" id="nextBtn" aria-label="下一张任务">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9.5 5.5 15.5 12l-6 6.5"/></svg>
+            </button>
+          </header>
+
+          <div class="track" id="track">
+            <div class="strip" id="strip"></div>
+          </div>
+
+          <div class="actions" id="actions">
+            <button type="button" id="btnFocus">专注</button>
+            <button type="button" id="btnDone">完成</button>
+            <button type="button" id="btnProgress">进展</button>
+          </div>
+          <div class="sr-only" id="live" aria-live="polite"></div>
+        </div>
+      </div>
+      <p class="caption">假定 320×320 · 外框可随窗口等比缩放</p>
+    </div>
+
+    <div class="page-actions">
+      <button type="button" class="reset" id="resetDemo">重置示例</button>
+    </div>
+
+    <section class="test-notes">
+      <h2>如何试</h2>
+      <ol>
+        <li>在任务区域左右滑动，或点上一张 / 下一张，或按键盘左右方向键，查看三张分属生活、工作、休息的示例卡。</li>
+        <li>点「进展」：当前任务加一颗星和一次计数；换卡再回来应仍在。超过 5 次时只画 5 颗星，右边数字是完整总数，不会截断。</li>
+        <li>点「专注」开始 25:00 倒计时，按钮变为「暂停」，状态为「进行中」；再点可暂停 / 继续。到 0:00 显示「已结束」，不会自动完成，也不会自动加星。计时按卡保存，滑到其他卡后仍可在后台走表。</li>
+        <li>点「完成」后，「专注」和「进展」不可用；可在卡上点「撤销完成」。页外的「重置示例」会恢复全部演示数据。</li>
+      </ol>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var FOCUS_SEC = 25 * 60;
+    var SWIPE_THRESHOLD = 48;
+    var INITIAL = [
+      { id: "life", scene: "生活", title: "给绿植浇水", stars: 2 },
+      { id: "work", scene: "工作", title: "写周报初稿", stars: 0 },
+      { id: "rest", scene: "休息", title: "散步十五分钟", stars: 8 }
+    ];
+
+    var tasks = [];
+    var index = 0;
+    var drag = null;
+    var ticking = null;
+
+    var stage = document.getElementById("stage");
+    var device = document.getElementById("device");
+    var strip = document.getElementById("strip");
+    var track = document.getElementById("track");
+    var sceneLabel = document.getElementById("sceneLabel");
+    var posLabel = document.getElementById("posLabel");
+    var btnFocus = document.getElementById("btnFocus");
+    var btnDone = document.getElementById("btnDone");
+    var btnProgress = document.getElementById("btnProgress");
+    var live = document.getElementById("live");
+
+    function cloneInitial() {
+      return INITIAL.map(function (item) {
+        return {
+          id: item.id,
+          scene: item.scene,
+          title: item.title,
+          stars: item.stars,
+          done: false,
+          focusStatus: "idle",
+          planned: FOCUS_SEC,
+          remaining: FOCUS_SEC,
+          startedAt: null
+        };
+      });
+    }
+
+    function clock(seconds) {
+      var s = Math.max(0, Math.round(seconds));
+      var mm = String(Math.floor(s / 60)).padStart(2, "0");
+      var ss = String(s % 60).padStart(2, "0");
+      return mm + ":" + ss;
+    }
+
+    function remainingOf(task) {
+      if (task.focusStatus !== "running" || !task.startedAt) return task.remaining;
+      var left = task.remaining - (Date.now() - task.startedAt) / 1000;
+      return Math.max(0, left);
+    }
+
+    function syncRunning(task) {
+      if (task.focusStatus !== "running") return;
+      var left = remainingOf(task);
+      if (left <= 0) {
+        task.remaining = 0;
+        task.startedAt = null;
+        task.focusStatus = "ended";
+        if (task === tasks[index]) {
+          announce(task.title + "专注已结束，未自动完成，也未自动加星");
+        }
+      }
+    }
+
+    function statusText(task) {
+      if (task.focusStatus === "running") return "进行中";
+      if (task.focusStatus === "paused") return "已暂停";
+      if (task.focusStatus === "ended") return "已结束";
+      return "";
+    }
+
+    function starSvg(on) {
+      return '<svg class="star' + (on ? " is-on" : "") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7l2.62 5.31 5.86.85-4.24 4.13 1 5.84L12 16.9l-5.24 2.93 1-5.84-4.24-4.13 5.86-.85L12 2.7z"/></svg>';
+    }
+
+    function starsHtml(count) {
+      var visual = Math.min(5, count);
+      var html = '<div class="stars" aria-hidden="true">';
+      var i;
+      for (i = 0; i < 5; i += 1) html += starSvg(i < visual);
+      html += '</div><span class="count">' + count + " 次</span>";
+      return html;
+    }
+
+    function cardClass(task) {
+      var cls = "card";
+      if (task.done) cls += " is-done";
+      if (!task.done && task.focusStatus !== "idle") cls += " is-focus";
+      if (task.focusStatus === "running") cls += " is-running";
+      return cls;
+    }
+
+    function renderCards() {
+      strip.innerHTML = tasks.map(function (task, i) {
+        syncRunning(task);
+        var focus = !task.done && task.focusStatus !== "idle";
+        return (
+          '<article class="' + cardClass(task) + '" data-index="' + i + '">' +
+            '<p class="done-flag">已完成</p>' +
+            '<h2 class="title" id="title-' + task.id + '">' + task.title + "</h2>" +
+            '<div class="focus-block">' +
+              '<p class="timer">' + clock(remainingOf(task)) + "</p>" +
+              '<p class="status">' + statusText(task) + "</p>" +
+            "</div>" +
+            '<div class="stars-row" aria-label="' + task.title + "已记录 " + task.stars + ' 次">' +
+              starsHtml(task.stars) +
+            "</div>" +
+          "</article>"
+        );
+      }).join("");
+    }
+
+    function announce(text) {
+      live.textContent = text;
+    }
+
+    function renderChrome() {
+      var task = tasks[index];
+      sceneLabel.textContent = task.scene;
+      posLabel.textContent = (index + 1) + " / " + tasks.length;
+      if (task.done) {
+        btnFocus.textContent = "专注";
+        btnFocus.className = "";
+        btnFocus.disabled = true;
+        btnDone.textContent = "撤销完成";
+        btnDone.className = "is-undo";
+        btnDone.disabled = false;
+        btnProgress.disabled = true;
+      } else {
+        btnFocus.disabled = false;
+        btnProgress.disabled = false;
+        btnDone.textContent = "完成";
+        btnDone.className = "";
+        if (task.focusStatus === "running") {
+          btnFocus.textContent = "暂停";
+          btnFocus.className = "is-primary";
+        } else if (task.focusStatus === "paused") {
+          btnFocus.textContent = "继续";
+          btnFocus.className = "is-primary";
+        } else {
+          btnFocus.textContent = "专注";
+          btnFocus.className = "";
+        }
+      }
+    }
+
+    function offsetOf(i, dragX) {
+      var x = -i * 100;
+      if (dragX) x += (dragX / 320) * 100;
+      return "translateX(" + x + "%)";
+    }
+
+    function render(options) {
+      var opts = options || {};
+      renderCards();
+      renderChrome();
+      if (!opts.keepDrag) {
+        strip.classList.toggle("no-anim", !!opts.immediate);
+        strip.style.transform = offsetOf(index, 0);
+      }
+    }
+
+    function go(next, immediate) {
+      var len = tasks.length;
+      index = ((next % len) + len) % len;
+      render({ immediate: immediate });
+      announce(tasks[index].scene + "，" + tasks[index].title + "，第 " + (index + 1) + " 张，共 " + len + " 张");
+    }
+
+    function tick() {
+      var needsFull = false;
+      var running = false;
+      var i, task, before, el;
+      for (i = 0; i < tasks.length; i += 1) {
+        task = tasks[i];
+        if (task.focusStatus === "running") {
+          running = true;
+          before = task.focusStatus;
+          syncRunning(task);
+          if (task.focusStatus !== before) needsFull = true;
+          else if (!drag) {
+            el = strip.querySelector('.card[data-index="' + i + '"] .timer');
+            if (el) el.textContent = clock(remainingOf(task));
+          }
+        }
+      }
+      if (needsFull && !drag) render({ immediate: true });
+      if (!running && ticking) {
+        clearInterval(ticking);
+        ticking = null;
+      }
+    }
+
+    function ensureTick() {
+      var hasRunning = tasks.some(function (task) { return task.focusStatus === "running"; });
+      if (hasRunning && !ticking) ticking = setInterval(tick, 200);
+      if (!hasRunning && ticking) {
+        clearInterval(ticking);
+        ticking = null;
+      }
+    }
+
+    function onFocus() {
+      var task = tasks[index];
+      if (task.done) return;
+      if (task.focusStatus === "running") {
+        task.remaining = remainingOf(task);
+        task.startedAt = null;
+        task.focusStatus = "paused";
+        announce(task.title + "已暂停，" + clock(task.remaining));
+      } else if (task.focusStatus === "paused") {
+        task.startedAt = Date.now();
+        task.focusStatus = "running";
+        announce(task.title + "继续专注");
+      } else {
+        if (task.focusStatus !== "ended") {
+          task.remaining = FOCUS_SEC;
+        }
+        if (task.remaining <= 0) task.remaining = FOCUS_SEC;
+        task.startedAt = Date.now();
+        task.focusStatus = "running";
+        announce(task.title + "开始专注 25 分钟");
+      }
+      render({ immediate: true });
+      ensureTick();
+    }
+
+    function onDone() {
+      var task = tasks[index];
+      if (task.done) {
+        task.done = false;
+        announce(task.title + "已撤销完成");
+      } else {
+        if (task.focusStatus === "running") {
+          task.remaining = remainingOf(task);
+          task.startedAt = null;
+          task.focusStatus = "paused";
+        }
+        task.done = true;
+        announce(task.title + "已标记完成，可撤销。星数仍为 " + task.stars + " 次");
+      }
+      render({ immediate: true });
+      ensureTick();
+    }
+
+    function onProgress() {
+      var task = tasks[index];
+      if (task.done) return;
+      task.stars += 1;
+      render({ immediate: true });
+      announce(task.title + "进展 +1，共 " + task.stars + " 次，未自动完成");
+    }
+
+    function resetDemo() {
+      if (ticking) {
+        clearInterval(ticking);
+        ticking = null;
+      }
+      tasks = cloneInitial();
+      index = 0;
+      render({ immediate: true });
+      announce("已重置为示例数据");
+    }
+
+    function fit() {
+      var available = Math.min(stage.clientWidth, Math.max(280, window.innerHeight * 0.62), 520);
+      var scale = available / 320;
+      device.style.transform = "scale(" + scale + ")";
+      stage.style.height = (320 * scale) + "px";
+    }
+
+    function pointerDown(event) {
+      if (event.button != null && event.button !== 0) return;
+      if (event.target.closest && event.target.closest("button")) return;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        dx: 0,
+        axis: null,
+        moved: false
+      };
+      track.classList.add("is-dragging");
+      try { track.setPointerCapture(event.pointerId); } catch (err) {}
+    }
+
+    function pointerMove(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      var dx = event.clientX - drag.x;
+      var dy = event.clientY - drag.y;
+      if (!drag.axis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      }
+      if (drag.axis !== "x") return;
+      event.preventDefault();
+      drag.dx = dx;
+      drag.moved = Math.abs(dx) > 6;
+      strip.classList.add("no-anim");
+      strip.style.transform = offsetOf(index, dx);
+    }
+
+    function pointerUp(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      var dx = drag.dx;
+      var moved = drag.moved;
+      drag = null;
+      track.classList.remove("is-dragging");
+      strip.classList.remove("no-anim");
+      if (moved && dx <= -SWIPE_THRESHOLD) go(index + 1);
+      else if (moved && dx >= SWIPE_THRESHOLD) go(index - 1);
+      else {
+        strip.style.transform = offsetOf(index, 0);
+      }
+    }
+
+    function onKey(event) {
+      if (event.target && (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA")) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        go(index - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        go(index + 1);
+      }
+    }
+
+    tasks = cloneInitial();
+    render({ immediate: true });
+    fit();
+    window.addEventListener("resize", fit);
+
+    document.getElementById("prevBtn").addEventListener("click", function () { go(index - 1); });
+    document.getElementById("nextBtn").addEventListener("click", function () { go(index + 1); });
+    btnFocus.addEventListener("click", onFocus);
+    btnDone.addEventListener("click", onDone);
+    btnProgress.addEventListener("click", onProgress);
+    document.getElementById("resetDemo").addEventListener("click", resetDemo);
+    document.addEventListener("keydown", onKey);
+
+    track.addEventListener("pointerdown", pointerDown);
+    track.addEventListener("pointermove", pointerMove);
+    track.addEventListener("pointerup", pointerUp);
+    track.addEventListener("pointercancel", pointerUp);
+    track.addEventListener("lostpointercapture", function (event) {
+      if (drag && event.pointerId === drag.id) pointerUp(event);
+    });
+  }());
+  </script>
+</body>
+</html>
