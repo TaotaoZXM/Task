@@ -161,7 +161,7 @@
         });
         groups.forEach((items, day) => {
           const section = document.createElement('section');section.className = 'manage-date-group';
-          section.innerHTML = '<div class="manage-date-title">' + escape(day.replaceAll('-', '.')) + '<small>' + items.length + '</small></div>' + items.map(item => '<div class="manage-history-entry"><strong>' + escape(item.title) + '</strong><small>已完成 · ' + escape(({life:'生活',work:'工作',rest:'休息'})[item.scenario] || '生活') + '</small></div>').join('');
+          section.innerHTML = '<div class="manage-date-title">' + escape(day.replaceAll('-', '.')) + '<small>' + items.length + '</small></div>' + items.map(item => '<div class="manage-history-entry"><strong>' + escape(item.title) + '</strong><small>已完成 · ' + escape(({life:'生活',work:'工作'})[item.scenario] || '生活') + '</small></div>').join('');
           holder.appendChild(section);
         });
         cursor = result.previousDay || '';

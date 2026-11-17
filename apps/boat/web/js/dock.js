@@ -29,6 +29,7 @@
     '<path d="M27 53l9 8 9-8" stroke="#f0f0f0" stroke-width="2" fill="none" stroke-linecap="round"/>',
     '</svg>'
   ].join("");
+  B.aiFace = AI_FACE;
 
   var ICONS = {
     task: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h3.5"/><path d="M16 16.4l1.3 1.3 2.4-2.5"/>',
@@ -48,7 +49,8 @@
     start: "ai", todo: "manage", taskHub: "manage", overview: "overview", cal: "manage",
     idea: "manage", routine: "manage", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
-    done: "manage"
+    done: "manage",
+    all: "manage"
   };
 
   function init() {
@@ -97,7 +99,7 @@
       go("start");
       var start = document.getElementById("startScreen");
       if (start) start.scrollTop = start.scrollHeight;
-      var input = document.getElementById("taskChatInput");
+      var input = document.getElementById("taskAssistInput") || document.getElementById("taskChatInput");
       if (input) {
         window.setTimeout(function () {
           try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }

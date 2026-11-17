@@ -29,6 +29,7 @@ import { createProfileRouter, requireOnboarded } from "./profile/routes.js";
 import { createReportRouter } from "./report/routes.js";
 import { createRoutineRouter } from "./routine/routes.js";
 import { createDecompositionRouter } from "./tasks/decompose.js";
+import { createExtractLinkRouter } from "./tasks/extract-link.js";
 import { createStateRouter } from "./state/routes.js";
 import type { AppDeps } from "./types.js";
 import { adminUsage } from "./usage/quota.js";
@@ -119,6 +120,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   app.use("/v1/voice", voice.router);
   app.use("/api", createStateRouter(deps));
   app.use("/api", createDecompositionRouter(deps));
+  app.use("/api", createExtractLinkRouter(deps));
   app.use("/api", createProfileRouter(deps));
 
   const wellnessAvailable: express.RequestHandler = (_req, res, next) => {

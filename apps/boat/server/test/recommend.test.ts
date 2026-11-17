@@ -4,83 +4,57 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  chooseRecommendationIdsFrom, PRIORITY_RANK, RECOMMENDATION_RULES, RECOMMENDATION_RULE_VERSION,
-  type RecommendItem,
-} from "../src/tasks/recommend.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const webIndex = readFileSync(join(root, "web", "index.html"), "utf8");
 // Baseline snapshot now lives in the archive layer; keep comparing against it.
 const oldIndex = readFileSync(join(root, "legacy", "qingzhou", "index.html"), "utf8");
 
-/** Extract the front-end rule exactly as the five slice tests do. */
-function frontEndChooser(): typeof chooseRecommendationIdsFrom {
-  const rankStart = webIndex.indexOf("const priorityRank=");
-  const rankEnd = webIndex.indexOf("\n", rankStart);
-  const rulesStart = webIndex.indexOf("const recommendationRules={");
-  const rulesEnd = webIndex.indexOf("\n};", rulesStart) + 3;
-  const fnStart = webIndex.indexOf("function chooseRecommendationIdsFrom(");
-  const fnEnd = webIndex.indexOf("function chooseRecommendationIds(", fnStart);
-  assert.ok(rankStart > 0 && rulesStart > 0 && fnStart > 0 && fnEnd > fnStart);
-  const source = [
-    webIndex.slice(rankStart, rankEnd),
-    webIndex.slice(rulesStart, rulesEnd),
-    webIndex.slice(fnStart, fnEnd),
-    "chooseRecommendationIdsFrom",
-  ].join("\n");
-  return vm.runInNewContext(source, { Math, Object, Array, Set, Number, String }) as typeof chooseRecommendationIdsFrom;
-}
-
-const items: RecommendItem[] = [
-  { id: "e1", difficulty: "easy", priority: "other", title: "回邮件" },
-  { id: "e2", difficulty: "easy", priority: "urgent-important", title: "交表" },
-  { id: "e3", difficulty: "easy", priority: "important", title: "整理桌面" },
-  { id: "m1", difficulty: "medium", priority: "urgent", title: "写方案" },
-  { id: "m2", difficulty: "medium", priority: "other", title: "看文档" },
-  { id: "h1", difficulty: "hard", priority: "other", title: "改架构" },
-  { id: "h2", difficulty: "hard", priority: "important", title: "复盘" },
-];
-
-describe("WP2.6 server-side 轻启动 matches the front end", () => {
-  it("same rule version and priority ranking", () => {
-    assert.equal(RECOMMENDATION_RULE_VERSION, "difficulty-priority-v6");
-    assert.deepEqual(RECOMMENDATION_RULES.low, { target: "easy", order: ["easy", "medium"] });
-    assert.equal(PRIORITY_RANK["urgent-important"], 4);
+describe("energy selection and difficulty-priority recommendations are gone", () => {
+  it("the start screen no longer offers energy buttons or a 3-task picker", () => {
+    assert.equal(webIndex.includes(">低能量<"), false);
+    assert.equal(webIndex.includes(">中能量<"), false);
+    assert.equal(webIndex.includes(">高能量<"), false);
+    assert.equal(webIndex.includes('id="stateBlock"'), false);
+    assert.equal(webIndex.includes('id="recommendations"'), false);
+    assert.equal(webIndex.includes("const recommendationRules={"), false);
+    assert.equal(webIndex.includes("function chooseRecommendationIdsFrom("), false);
+    assert.equal(webIndex.includes("function selectEnergy("), false);
+    assert.equal(webIndex.includes("按此刻的状态为你挑选 3 件事"), false);
   });
-
-  it("identical output for every energy level with an injected random", () => {
-    const front = frontEndChooser();
-    const random = () => 0.42;
-    for (const energy of ["low", "some", "ready"]) {
-      const server = chooseRecommendationIdsFrom(items, energy, { random });
-      const client = front(items as never, energy, { random } as never);
-      // vm arrays have a different realm prototype; normalise before deepEqual.
-      assert.deepEqual(Array.from(server), Array.from(client), `energy=${energy}`);
-    }
-  });
-
-  it("low energy never includes hard tasks", () => {
-    const chosen = chooseRecommendationIdsFrom(items, "low", { random: () => 0.5, limit: 3 });
-    assert.ok(!chosen.includes("h1") && !chosen.includes("h2"));
-    assert.ok(chosen.length <= 3);
-  });
-
-  it("PRD P1: the recommendation function has no physiology input", () => {
-    const source = readFileSync(join(root, "server", "src", "tasks", "recommend.ts"), "utf8");
-    const code = source
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
-    assert.equal(/spo2|heartRate|heart_rate|stress|physiology/i.test(code), false);
-    assert.equal(/\/api\/physiology/.test(code), false);
+  it("chat lightstart no longer ranks three tasks by energy or difficulty", () => {
+    const router = readFileSync(join(root, "server", "src", "chat", "router.ts"), "utf8");
+    assert.equal(router.includes("recommendTasks"), false);
+    assert.equal(router.includes("energyFrom"), false);
+    assert.match(router, /Overview 抽一张任务卡/);
   });
 });
 
 describe("D1.6: index.html existing slice-tested functions are untouched", () => {
   const names = (html: string) => [...html.matchAll(/function\s+([A-Za-z0-9_]+)\s*\(/g)].map((m) => m[1]);
 
-  it("preserves legacy function order except the removed difficulty selector", () => {
-    assert.deepEqual(names(webIndex), names(oldIndex).filter(name => name !== "updateDifficultyChoices"));
+  it("preserves legacy function order except the removed difficulty selector and retired energy recommendations", () => {
+    const removed = new Set([
+      "updateDifficultyChoices",
+      "recommendationStorageKey",
+      "loadDailyRecommendations",
+      "saveDailyRecommendations",
+      "rollRecommendationDay",
+      "chooseRecommendationIdsFrom",
+      "chooseRecommendationIds",
+      "fillSavedPushIds",
+      "refreshRecommendationIds",
+      "ensureRecommendationIds",
+      "currentPushEnergy",
+      "fillCurrentPushSlots",
+      "pushColumnPlan",
+      "recommendationBits",
+      "appendRecommendationRow",
+      "settledPushItems",
+      "renderRecommendations",
+      "selectEnergy",
+    ]);
+    assert.deepEqual(names(webIndex), names(oldIndex).filter((name) => !removed.has(name)));
   });
 
   it("new modules load as deferred scripts, with no build step", () => {
@@ -97,7 +71,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "task-v24"/);
+    assert.match(sw, /const CACHE = "task-v32"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -291,12 +265,12 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.match(routes, /steps: stepsOf\(row\.steps\)/);
   });
 
-  it("F-S3: the chat home drops the entry tiles, greeting asks for the state", () => {
+  it("F-S3: the chat home drops the entry tiles, greeting stays static", () => {
     // User request: remove 今天请开始吧 / 今天的正反馈 / 给今天留出一个可以进入的入口.
     assert.equal(/今天请开始吧|今天的正反馈|给今天留出一个可以进入的入口/.test(webIndex), false);
     assert.ok(webIndex.includes("现在状态如何，<br><span>要不要先开始？</span>"));
-    // The greeting itself now toggles the light-start panel.
-    assert.ok(webIndex.includes("getElementById('startGreeting').onclick"));
+    // Greeting is static copy, not a light-start / energy-panel trigger.
+    assert.equal(webIndex.includes("getElementById('startGreeting').onclick"), false);
     // Legacy lookups in applyStartPanel must be optional (no null deref).
     assert.ok(webIndex.includes("if(beginTile){"));
     assert.ok(webIndex.includes("if(startSub)startSub.classList"));

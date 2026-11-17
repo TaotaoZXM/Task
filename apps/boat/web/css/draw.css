@@ -1,0 +1,92 @@
+/* Overview draw: a fan of task cards. Neutral porcelain greys; 霁蓝 marks the front card and the primary action.
+   The card back-drop is quiet on purpose so the task text on the face is the thing you read. */
+.draw { --w:min(228px,62vw); --d-serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif; display:flex; flex-direction:column; min-height:100%; padding:2px 0 0; text-align:left; }
+.draw, .draw * { box-sizing:border-box; }
+.draw button { font:inherit; color:inherit; -webkit-appearance:none; appearance:none; cursor:pointer; }
+.draw :focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+.draw .dr-head { display:flex; align-items:center; gap:10px; margin:0 0 6px; }
+.draw .dr-head h1 { flex:1; margin:0; font-size:20px; font-weight:700; letter-spacing:-.4px; line-height:1.2; }
+.draw .dr-add { width:34px; height:34px; border:0; border-radius:11px; background:var(--primary); color:var(--on-primary); font-size:19px; line-height:1; }
+.draw .dr-lead { margin:10px 0 0; font-family:var(--d-serif); font-size:26px; font-weight:700; letter-spacing:-.02em; line-height:1.3; color:var(--text); text-align:center; }
+
+/* ---------- the fan ---------- */
+.phone #overviewScreen { overflow-x:hidden; }
+.draw .dr-stage { position:relative; flex:none; height:calc(var(--w) * 1.62 + 84px); margin:6px -22px 0; clip-path:inset(0 -100vw 0 -100vw); touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.draw .dr-stage::before { content:''; position:absolute; left:50%; top:42%; width:320px; height:320px; transform:translate(-50%,-50%); background:radial-gradient(closest-side,rgba(42,75,141,.09),rgba(42,75,141,0)); pointer-events:none; }
+.draw .dr-deck { position:absolute; inset:0; perspective:1100px; }
+.draw .dr-card { position:absolute; left:50%; top:22px; width:var(--w); height:calc(var(--w) * 1.62); margin-left:calc(var(--w) / -2); border-radius:22px; outline:none;
+  transform-origin:50% 130%; transform:translateX(calc(var(--d) * 58px + var(--dx,0px))) translateY(calc(var(--abs) * 10px + var(--dy,0px))) rotate(calc(var(--d) * 7deg)) scale(calc(1 - var(--abs) * .045));
+  transition:transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s ease, filter .3s ease; will-change:transform; cursor:grab; }
+.draw .dr-card.is-hidden { opacity:0; pointer-events:none; }
+.draw.is-dragging .dr-card { transition:none; cursor:grabbing; }
+.draw .dr-card:not(.is-front) { filter:saturate(.7) brightness(.985); }
+.draw.is-shuffling .dr-card { transition-duration:.14s; }
+
+/* ---------- card face ---------- */
+.draw .dr-face { position:relative; height:100%; display:flex; flex-direction:column; padding:18px 20px 20px; border:1px solid var(--line); border-radius:22px; background:linear-gradient(170deg,#ffffff 0%,#fafafa 100%); box-shadow:0 18px 40px rgba(0,0,0,.09), 0 2px 6px rgba(0,0,0,.04); overflow:hidden; }
+.draw .dr-face::before { content:''; position:absolute; inset:7px; border:1px solid var(--line-soft); border-radius:16px; pointer-events:none; }
+.draw .dr-face::after { content:''; position:absolute; left:50%; top:46%; width:230px; height:230px; transform:translate(-50%,-50%); border-radius:50%; background:repeating-radial-gradient(circle at center,transparent 0 17px,rgba(42,75,141,.05) 17px 18px); -webkit-mask-image:radial-gradient(closest-side,#000 40%,transparent); mask-image:radial-gradient(closest-side,#000 40%,transparent); pointer-events:none; }
+.draw .dr-card.is-front .dr-face { border-color:var(--accent-line); box-shadow:0 22px 46px rgba(42,75,141,.16), 0 2px 8px rgba(0,0,0,.05); }
+.draw .dr-card.is-front .dr-face::before { border-color:var(--accent-line); opacity:.6; }
+.draw .dr-corner { position:absolute; width:14px; height:14px; border:1.5px solid var(--line-strong); pointer-events:none; }
+.draw .dr-corner.c1 { right:15px; bottom:15px; border-width:0 1.5px 1.5px 0; border-radius:0 0 6px 0; }
+.draw .dr-corner.c2 { left:15px; bottom:15px; border-width:0 0 1.5px 1.5px; border-radius:0 0 0 6px; }
+.draw .dr-top { position:relative; display:flex; align-items:center; gap:7px; }
+.draw .dr-scene { padding:3px 10px; border-radius:999px; background:var(--selected); font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--text-3); }
+.draw .scene-work .dr-scene { background:var(--accent-soft); color:var(--accent-text); }
+.draw .dr-tag { padding:3px 8px; border:1px solid var(--line); border-radius:999px; font-size:11px; color:var(--muted); }
+.draw .dr-no { margin-left:auto; font-style:normal; font-size:11px; font-variant-numeric:tabular-nums; color:var(--disabled); }
+.draw .dr-title { position:relative; flex:1; display:flex; align-items:center; margin:0; padding:6px 2px; font-family:var(--d-serif); font-size:22px; font-weight:700; line-height:1.42; letter-spacing:-.01em; color:var(--text); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; align-content:center; }
+.draw .dr-meta { position:relative; display:flex; flex-direction:column; gap:10px; padding:0 2px 16px; }
+.draw .dr-due { display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding-top:11px; border-top:1px dashed var(--line-strong); }
+.draw .dr-due b { font-size:13px; font-weight:700; color:var(--accent-text); }
+.draw .dr-due span { font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.draw .dr-due.is-soon b { color:var(--danger-text); }
+.draw .dr-due.is-late b { color:var(--danger-text); }
+.draw .dr-due.is-none b { color:var(--text-3); }
+.draw .dr-prog { display:flex; flex-direction:column; gap:6px; }
+.draw .dr-bar { height:4px; border-radius:4px; background:var(--selected); overflow:hidden; }
+.draw .dr-bar i { display:block; height:100%; border-radius:4px; background:var(--primary); }
+.draw .dr-prog p { display:flex; flex-direction:column; gap:1px; margin:0; font-size:12px; line-height:1.45; color:var(--muted); }
+.draw .dr-prog p b { font-weight:600; color:var(--text-2); }
+.draw .dr-prog p span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.draw .dr-plain { margin:0; font-size:12px; color:var(--disabled); }
+
+/* ---------- pager, hint, actions ---------- */
+.draw .dr-pager { position:relative; z-index:2; display:flex; justify-content:center; gap:5px; min-height:6px; margin-top:6px; }
+.draw .dr-pager i { width:5px; height:5px; border-radius:50%; background:var(--line-strong); transition:width .2s ease, background-color .2s ease; }
+.draw .dr-pager i.is-on { width:16px; border-radius:4px; background:var(--primary); }
+.draw .dr-hint { position:relative; z-index:2; min-height:18px; margin:10px 0 0; font-size:12px; text-align:center; color:var(--muted); }
+.draw .dr-actions { display:flex; align-items:center; gap:10px; margin:12px 0 0; }
+.draw .dr-primary { flex:1; min-height:50px; padding:0 20px; border:0; border-radius:16px; background:var(--primary); font-size:15px; font-weight:600; color:var(--on-primary); box-shadow:0 8px 20px rgba(42,75,141,.2); transition:background-color .15s ease, transform .1s ease; }
+.draw .dr-primary:hover { background:#233f78; }
+.draw .dr-primary:active { transform:scale(.985); }
+.draw .dr-ghost-btn { flex:none; min-height:50px; padding:0 18px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); font-size:14px; color:var(--text-2); transition:border-color .15s ease, background-color .15s ease; }
+.draw .dr-ghost-btn:hover { border-color:var(--accent-line); background:var(--accent-soft); color:var(--accent-text); }
+
+/* ---------- drawn ---------- */
+.draw .dr-card.is-drawn { z-index:30 !important; transform:translateX(0) translateY(-6px) rotate(0deg) scale(1.1); animation:dr-lift .5s cubic-bezier(.2,.8,.2,1) both; }
+.draw .dr-card.is-drawn .dr-face { border-color:var(--primary); box-shadow:0 0 0 4px var(--accent-soft), 0 28px 54px rgba(42,75,141,.22); }
+.draw[data-view=drawn] .dr-card:not(.is-drawn) { opacity:0; transform:translateX(calc(var(--d) * 90px)) translateY(40px) rotate(calc(var(--d) * 14deg)) scale(.85); }
+@keyframes dr-lift { 0% { transform:translateY(40px) scale(.96); } 60% { transform:translateY(-14px) scale(1.12); } 100% { transform:translateY(-6px) scale(1.1); } }
+.draw .dr-result { margin:20px 0 0; text-align:center; animation:dr-up .4s .18s ease both; }
+@keyframes dr-up { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+.draw .dr-say { margin:0; font-family:var(--d-serif); font-size:20px; font-weight:700; color:var(--text); }
+.draw .dr-next { margin:6px 8px 0; font-size:13px; line-height:1.6; color:var(--muted); }
+.draw .dr-actions.is-result { flex-direction:column; align-items:stretch; margin-top:16px; }
+.draw .dr-links { display:flex; justify-content:center; gap:18px; }
+.draw .dr-links button { min-height:42px; padding:0 4px; border:0; background:transparent; font-size:13px; color:var(--text-3); text-decoration:underline; text-decoration-color:var(--line-strong); text-underline-offset:4px; }
+.draw .dr-links button:hover { color:var(--accent-text); }
+
+/* ---------- empty ---------- */
+.draw .dr-empty { display:flex; flex-direction:column; align-items:center; margin-top:46px; text-align:center; }
+.draw .dr-empty h2 { margin:26px 0 0; font-family:var(--d-serif); font-size:22px; font-weight:700; color:var(--text); }
+.draw .dr-empty p { max-width:250px; margin:8px 0 22px; font-size:13px; line-height:1.65; color:var(--muted); }
+.draw .dr-empty .dr-primary { flex:none; width:auto; min-width:180px; }
+.draw .dr-ghost { position:relative; width:150px; height:110px; }
+.draw .dr-ghost i { position:absolute; left:50%; top:0; width:78px; height:104px; margin-left:-39px; border:1.5px dashed var(--line-strong); border-radius:14px; background:var(--surface); }
+.draw .dr-ghost i:nth-child(1) { transform:translateX(-34px) rotate(-10deg); } .draw .dr-ghost i:nth-child(2) { transform:translateX(34px) rotate(10deg); } .draw .dr-ghost i:nth-child(3) { transform:translateY(-4px); border-color:var(--accent-line); }
+
+@media(max-width:360px) { .draw .dr-title { font-size:20px; } .draw .dr-lead { font-size:23px; } }
+@media(max-height:700px) { .draw { --w:min(204px,58vw); } .draw .dr-lead { font-size:22px; margin-top:8px; } }
+@media(prefers-reduced-motion:reduce) { .draw .dr-card, .draw .dr-card.is-drawn, .draw .dr-result { transition:none !important; animation:none !important; } }

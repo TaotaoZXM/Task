@@ -9,8 +9,9 @@
   let routines = [], loading = false, loadError = "", request = 0;
   let timelineMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1), timelineRoutines = [], timelineRange = "", timelineRequest = 0;
   let mode = "timeline", kind = "all", query = "", includeDone = false, selected = null;
+  const MANAGE_PAGES = ["todo", "done", "routine", "idea", "all"];
   let manage = "todo", userKey = null;
-  let root, content, detail, tabs;
+  let root, board, content, detail, tabs;
   let todayGlance;
   let refreshScheduled = false;
 
@@ -30,7 +31,7 @@
         const end = shiftDay(rule.startDay, Number(rule.repeatDays));
         while (day < end && state.done.some(item => item.repeatId === rule.id && item.occurrenceDay === day)) day = shiftDay(day, 1);
         return day < end ? [{ id: "task:repeat:" + rule.id, sourceId: rule.id, kind: "task", title: rule.title,
-          meta: "循环 · " + (rule.project || "未分类"), completed: false, repeating: true, repeatDay: day }] : [];
+          meta: "循环 · " + (rule.project || "未分类"), completed: false, scenario: rule.scenario || "life", repeating: true, repeatDay: day }] : [];
       }),
       ...state.ideas.map(item => ({ id: "idea:" + item.id, sourceId: item.id, kind: "idea", title: item.text, meta: "灵感", completed: false, createdAt: item.createdAt || "" })),
       ...routines.map(item => ({ id: "routine:" + item.id, sourceId: item.id, kind: "routine", title: item.title,
@@ -52,32 +53,41 @@
     const date = new Date(typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T12:00:00" : value);
     return Number.isNaN(date.getTime()) ? "" : `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
   }
-  function timeOf(value) {
+  // 23:59 is the "no clock time" deadline default, so it stays hidden unless the time is a real record (exact).
+  function timeOf(value, exact) {
     if (!value || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))) return "";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
     const text = `${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
-    return text === "23:59" ? "" : text;
+    return text === "23:59" && !exact ? "" : text;
+  }
+  function gapText(minutes) {
+    const m = Math.round(minutes);
+    if (m < 1) return "";
+    return "间隔 " + (m < 60 ? m + " 分钟" : Math.floor(m / 60) + " 小时" + (m % 60 ? " " + (m % 60) + " 分" : ""));
   }
   const KIND_ICON = { task: "□", idea: "◇", routine: "↻" };
   function timelineItems() {
     const { from, to } = monthRange(), state = readAppState(), events = [];
     const inRange = day => day && day >= from && day <= to;
     const dims = item => typeof taskDimsText === "function" ? taskDimsText(item, false) : "";
-    const add = (day, kind, title, label, id, completed, at, info = "") => {
+    const add = (day, kind, title, label, id, completed, at, info = "", scenario = "life", exact = false) => {
       if (inRange(day) &&
-        (!query || (title + " " + label + " " + info).toLocaleLowerCase().includes(query.toLocaleLowerCase()))) events.push({ day, kind, title, label, id, completed: Boolean(completed), time: timeOf(at), info });
+        (!query || (title + " " + label + " " + info).toLocaleLowerCase().includes(query.toLocaleLowerCase()))) {
+        const time = timeOf(at, exact);
+        events.push({ day, kind, title, label, id, completed: Boolean(completed), time, ms: time ? new Date(at).getTime() : NaN, info });
+      }
     };
     const completedByOccurrence = new Set(state.done.filter(item => item.repeatId).map(item => `${item.repeatId}|${item.occurrenceDay}`));
-    state.done.forEach(item => add(dayOf(item.completed), "task", item.title, "", item.id, true, null, dims(item)));
-    state.todo.forEach(item => { const day = dayOf(item.deadline || item.createdAt); if(day) add(day, "task", item.title, item.deadline ? "截止" : "", item.id, false, item.deadline || null, dims(item)); });
-    state.ideas.forEach(item => add(dayOf(item.createdAt), "idea", item.text, "", item.id, false, item.createdAt));
-    timelineRoutines.forEach(item => add(item.day, "routine", item.title, "", item.id, true, null, dims({ scenario: item.scenario })));
+    state.done.forEach(item => add(dayOf(item.completed), "task", item.title, "", item.id, true, item.completed, dims(item), item.scenario, true));
+    state.todo.forEach(item => { const day = dayOf(item.deadline || item.createdAt); if(day) add(day, "task", item.title, item.deadline ? "截止" : "", item.id, false, item.deadline || item.createdAt || null, dims(item), item.scenario, !item.deadline); });
+    state.ideas.forEach(item => add(dayOf(item.createdAt), "idea", item.text, "", item.id, false, item.createdAt, "", "life", true));
+    timelineRoutines.forEach(item => add(item.day, "routine", item.title, "", item.id, true, null, dims({ scenario: item.scenario }), item.scenario));
     (state.repeatTasks || []).forEach(rule => {
       let day = rule.startDay;
       for (let index = 0; index < Number(rule.repeatDays) && day <= to; index++, day = shiftDay(day, 1)) {
         if (day < from || completedByOccurrence.has(`${rule.id}|${day}`)) continue;
-        add(day, "task", rule.title, "", rule.id, false, null, dims({ ...rule, repeatId: rule.id }));
+        add(day, "task", rule.title, "", rule.id, false, null, dims({ ...rule, repeatId: rule.id }), rule.scenario);
       }
     });
     return events.sort((a,b) => b.day.localeCompare(a.day) || (a.time || '99').localeCompare(b.time || '99'));
@@ -172,11 +182,11 @@
   function render() {
     if (!content) return;
     const all = filtered();
-    root.querySelector("#wsMonth").textContent = `${timelineMonth.getFullYear()}.${String(timelineMonth.getMonth()+1).padStart(2,"0")}`;
-    root.querySelector("#wsRoutineStatus").innerHTML = loadError ? '日常清单加载失败 <button type="button" id="wsRetry">重试</button>' : '';
-    root.querySelector("#wsRetry")?.addEventListener("click", loadRoutines);
+    board.querySelector("#wsMonth").textContent = `${timelineMonth.getFullYear()}.${String(timelineMonth.getMonth()+1).padStart(2,"0")}`;
+    board.querySelector("#wsRoutineStatus").innerHTML = loadError ? '日常清单加载失败 <button type="button" id="wsRetry">重试</button>' : '';
+    board.querySelector("#wsRetry")?.addEventListener("click", loadRoutines);
     if (!owner()) {
-      root.querySelector("#wsChips").innerHTML = "";
+      board.querySelector("#wsChips").innerHTML = "";
       content.innerHTML = '<div class="ws-empty"><h2>给想法和行动一个位置。</h2><p>登录后，在这里按时间看见任务、灵感和日常。</p><button type="button" class="ws-light-button" id="wsSignIn">登录或注册</button></div>';
       content.querySelector("#wsSignIn").onclick = () => openAuthDialog();
       detail.hidden = true; return;
@@ -184,7 +194,7 @@
     const everything = timelineItems(), today = B.dayKey();
     const counts = { all: everything.length, task: 0, idea: 0, routine: 0 };
     everything.forEach(item => { counts[item.kind] += 1; });
-    root.querySelector("#wsChips").innerHTML = [["all","全部"],["task","任务"],["idea","灵感"],["routine","清单"]].map(([key, label]) =>
+    board.querySelector("#wsChips").innerHTML = [["all","全部"],["task","任务"],["idea","灵感"],["routine","清单"]].map(([key, label]) =>
       '<button type="button" data-kind="' + key + '" aria-pressed="' + (kind === key) + '">' + label + '<b>' + counts[key] + '</b></button>').join('');
     const events = everything.filter(item => kind === "all" || item.kind === kind), grouped = new Map();
     events.forEach(item => { if (!grouped.has(item.day)) grouped.set(item.day, []); grouped.get(item.day).push(item); });
@@ -192,11 +202,15 @@
     content.innerHTML = grouped.size ? '<ol class="ws-tl">' + [...grouped.entries()].map(([day, items]) => {
       const when = day === today ? "is-today" : day > today ? "is-future" : "is-past";
       return '<li class="ws-tl-day ' + when + '"><div class="ws-tl-date"><strong>' + Number(day.slice(-2)) + '</strong><span>' + (day === today ? '今天' : '周' + week[new Date(day + 'T12:00:00').getDay()]) + '</span></div><div class="ws-tl-events">' +
- items.map(item => {
- const check = item.kind === "task" ? (item.completed ? '<span class="tcheck is-done" aria-label="已完成"></span>' : '<button type="button" class="tcheck" data-tl-done="' + escape(item.id) + '" data-tl-day="' + item.day + '" aria-label="完成 ' + escape(item.title) + '"></button>') : item.kind === "routine" ? '<span class="tcheck is-done" aria-label="已完成"></span>' : '<span class="tcheck is-none" aria-hidden="true"></span>';
-        return '<div class="ws-tl-event tcard is-' + item.kind + (item.completed ? ' is-complete' : '') + (item.label === '截止' ? ' is-deadline' : '') + '">' + check + '<button type="button" class="ws-tl-open" data-timeline-kind="' + item.kind + '" data-timeline-day="' + item.day + '" data-timeline-id="' + escape(item.id) + '"><strong>' + escape(item.title) + '</strong>' + (item.label === '截止' || item.info || item.time ? '<small>' + [item.label === '截止' ? '<span class="ws-tl-due">截止' + (item.time ? ' ' + item.time : '') + '</span>' : '', escape(item.info || (item.kind === 'idea' ? item.time : ''))].filter(Boolean).join(' · ') + '</small>' : '') + '</button>' + B.kindIcon(item.kind) + '</div>';
-      }).join('') +
- '</div></li>';
+        items.map((item, index) => {
+          const check = item.kind === "task" ? (item.completed ? '<span class="tcheck is-done" aria-label="已完成"></span>' : '<button type="button" class="tcheck" data-tl-done="' + escape(item.id) + '" data-tl-day="' + item.day + '" aria-label="完成 ' + escape(item.title) + '"></button>') : item.kind === "routine" ? '<span class="tcheck is-done" aria-label="已完成"></span>' : '<span class="tcheck is-none" aria-hidden="true"></span>';
+          const small = [item.label === '截止' ? '<span class="ws-tl-due">截止</span>' : '', escape(item.info)].filter(Boolean).join(' · ');
+          const previous = items[index - 1], gap = previous && Number.isFinite(previous.ms) && Number.isFinite(item.ms) ? gapText((item.ms - previous.ms) / 60000) : "";
+          return (gap ? '<div class="ws-tl-gap" aria-label="' + gap + '"><i aria-hidden="true"></i><span>' + gap + '</span></div>' : '') +
+            '<div class="ws-tl-event is-' + item.kind + (item.completed ? ' is-complete' : '') + (item.label === '截止' ? ' is-deadline' : '') + '"><time class="ws-tl-time">' + (item.time || '') + '</time>' + check +
+            '<button type="button" class="ws-tl-open" data-timeline-kind="' + item.kind + '" data-timeline-day="' + item.day + '" data-timeline-id="' + escape(item.id) + '"><strong>' + escape(item.title) + '</strong>' + (small ? '<small>' + small + '</small>' : '') + '</button>' + B.kindIcon(item.kind) + '</div>';
+        }).join('') +
+        '</div></li>';
     }).join('') + '</ol>' : '<div class="ws-timeline-empty"><strong>' + (query || kind !== "all" ? '没有匹配的记录' : '这个月还没有记录') + '</strong><span>完成任务、写下灵感或勾完清单后，会按天出现在这里。</span></div>';
     content.querySelectorAll('[data-timeline-kind]').forEach(button => button.onclick = () => openTimelineItem(button.dataset.timelineKind, button.dataset.timelineDay, button.dataset.timelineId));
     content.querySelectorAll('[data-tl-done]').forEach(button => button.onclick = () => {
@@ -235,16 +249,16 @@
     } finally { if (seq === request) { loading = false; schedule(); } }
   }
   function mountManage(name) {
-    if (!["todo","done","idea","routine"].includes(name)) { tabs.hidden = true; return; }
+    if (!MANAGE_PAGES.includes(name)) { tabs.hidden = true; return; }
     manage = name;
     try { sessionStorage.setItem("task-manage-section", name); } catch {}
     const screen = document.getElementById(name + "Screen");
     screen.prepend(tabs); tabs.hidden = false;
-    tabs.innerHTML = '<header class="ws-bar"><h1>Manage</h1><button type="button" class="ws-add" id="wsManageAdd" aria-label="新增">＋</button></header><nav class="ws-manage-tabs ws-chips" aria-label="管理内容">' + [["todo","To-do"],["done","Done"],["routine","Checklist"],["idea","Ideas"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + (key === name ? 'page' : 'false') + '" aria-pressed="' + (key === name) + '">' + label + '</button>').join('') + '</nav>';
+    tabs.innerHTML = '<header class="ws-bar"><h1>Manage</h1><button type="button" class="ws-add" id="wsManageAdd" aria-label="新增">＋</button></header><nav class="ws-manage-tabs ws-chips" aria-label="管理内容">' + [["todo","To-do"],["done","Done"],["routine","Checklist"],["idea","Ideas"],["all","All"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + (key === name ? 'page' : 'false') + '" aria-pressed="' + (key === name) + '">' + label + '</button>').join('') + '</nav>';
     tabs.querySelectorAll("[data-manage]").forEach(button => button.onclick = () => navigate("manage", button.dataset.manage));
     // One add button per section, in the compact bar; the screens' own headers are hidden by CSS.
     tabs.querySelector("#wsManageAdd").onclick = () => {
-      if (name === "todo") document.getElementById("newTodo")?.click();
+      if (name === "all" || name === "todo") document.getElementById("newTodo")?.click();
       else if (name === "done") document.getElementById("newEvent")?.click();
       else if (name === "routine") document.getElementById("checklistNew")?.click();
       else { const input = document.getElementById("ideaInput"); input?.scrollIntoView({ block: "center" }); input?.focus(); }
@@ -255,12 +269,14 @@
     else window.showScreen(destination);
   }
   function init() {
-    try { const saved = sessionStorage.getItem("task-manage-section"); if (["todo","done","idea","routine"].includes(saved)) manage = saved; } catch {}
+    try { const saved = sessionStorage.getItem("task-manage-section"); if (MANAGE_PAGES.includes(saved)) manage = saved; } catch {}
     root = document.createElement("section"); root.id = "overviewScreen"; root.className = "screen work hidden ws-overview";
-    root.innerHTML = '<header class="ws-bar"><h1>Overview</h1><div class="ws-month"><button type="button" data-month-shift="-1" aria-label="上个月">‹</button><span id="wsMonth"></span><button type="button" data-month-shift="1" aria-label="下个月">›</button></div><button type="button" id="wsOpenManage" class="ws-add" aria-label="新增">＋</button></header>' +
-      '<div class="ws-tools"><input type="search" id="wsSearch" placeholder="搜索" aria-label="搜索"><div id="wsChips" class="ws-chips" role="group" aria-label="类型筛选"></div></div><div id="wsRoutineStatus" role="status"></div><div id="wsContent" class="ws-timeline"></div><aside id="wsDetail" class="ws-detail" aria-label="内容详情" hidden></aside>';
+    root.innerHTML = '<header class="ws-bar"><h1>Overview</h1></header>';
     document.querySelector(".phone").appendChild(root); screens.overview = root;
-    content = root.querySelector("#wsContent"); detail = root.querySelector("#wsDetail");
+    board = document.createElement("section"); board.id = "allScreen"; board.className = "screen work hidden ws-all";
+    board.innerHTML = '<div class="ws-tools"><div class="ws-tools-row"><input type="search" id="wsSearch" placeholder="搜索" aria-label="搜索"><div class="ws-month"><button type="button" data-month-shift="-1" aria-label="上个月">‹</button><span id="wsMonth"></span><button type="button" data-month-shift="1" aria-label="下个月">›</button></div></div><div id="wsChips" class="ws-chips" role="group" aria-label="类型筛选"></div></div><div id="wsRoutineStatus" role="status"></div><div id="wsContent" class="ws-timeline"></div><aside id="wsDetail" class="ws-detail" aria-label="内容详情" hidden></aside>';
+    document.querySelector(".phone").appendChild(board); screens.all = board;
+    content = board.querySelector("#wsContent"); detail = board.querySelector("#wsDetail");
     tabs = document.createElement("div"); tabs.id = "wsManage";
     todayGlance = document.createElement("div"); todayGlance.id = "wsTodayGlance";
     document.getElementById("calRecords").before(todayGlance);
@@ -270,21 +286,20 @@
     });
     B.dates.subscribe("today", () => { todayGlance.textContent = "正在汇总…"; });
     B.dates.subscribe("routine", () => { if (mode === "timeline") { timelineRange = ""; loadTimelineRoutines(); } });
-    root.querySelector("#wsOpenManage").onclick = () => navigate("manage");
-    root.addEventListener("click", event => {
+    board.addEventListener("click", event => {
       const chip = event.target.closest("[data-kind]");
       if (chip) { kind = chip.dataset.kind; render(); return; }
       const shift = event.target.closest("[data-month-shift]");
       if (shift) { timelineMonth = new Date(timelineMonth.getFullYear(), timelineMonth.getMonth() + Number(shift.dataset.monthShift), 1); timelineRange = ""; render(); loadTimelineRoutines(); }
     });
-    root.querySelector("#wsSearch").oninput = event => { query = event.target.value; schedule(); };
+    board.querySelector("#wsSearch").oninput = event => { query = event.target.value; schedule(); };
     const original = window.showScreen;
     window.showScreen = function (name) {
       if (name === "manage") name = manage;
       original(name);
       const active = Object.entries(screens).find(([, screen]) => !screen.classList.contains("hidden"))?.[0];
       mountManage(active);
-      if (active === "overview") { render(); loadTimelineRoutines(); }
+      if (active === "all") { render(); loadTimelineRoutines(); }
       document.dispatchEvent(new Event("task-navigation"));
     };
     const observer = new MutationObserver(schedule);

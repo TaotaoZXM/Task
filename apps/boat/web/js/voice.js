@@ -1,5 +1,6 @@
 /* Shared voice capture: MediaRecorder -> decoded 16 kHz mono WAV -> Fun-ASR.
-   Completed transcripts are automatically sent through the shared AI chat. */
+   Dock flow (no options): a dialog shows progress and the transcript is sent through the shared AI chat.
+   Inline flow (beginHold({ onText, onState })): no dialog, no chat; the transcript goes to onText, e.g. the Overview guide. */
 (function () {
   "use strict";
   const B = (window.Task = window.Task || {});
@@ -9,6 +10,9 @@
   let mode = "idle";
   let pendingBlob = null;
   let config;
+  let sink = null;
+  const busy = () => ["loading", "recording", "recognizing"].includes(mode);
+  const retry = () => sink ? "可以再按住试一次，或直接打字" : "请关闭后重新长按 AI 或直接打字";
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const id = () => crypto.randomUUID();
   const api = async (path, options) => {
@@ -20,6 +24,7 @@
   function state(next, message) {
     mode = next; status.textContent = message || "";
     cancelButton.disabled = next === "sending";
+    if (sink?.onState) sink.onState(next, message || "");
   }
   function release() {
     clearTimeout(timer);
@@ -33,7 +38,9 @@
     if (recorder && recorder.state !== "inactive") recorder.stop();
     release(); pendingBlob = null;
     if (jobId) api("/api/voice/transcriptions/" + jobId, { method: "DELETE" }).catch(() => {});
-    jobId = null;
+    jobId = null; mode = "idle";
+    const target = sink; sink = null;
+    if (target?.onState) target.onState("idle", "");
     dialog.close();
   }
   function encodeWav(samples) {
@@ -76,19 +83,23 @@
         if (result.state === "done") {
           pendingBlob = null;
           const text = result.text;
+          if (sink && !String(text || "").trim()) { state("error", "没听清，再按住说一次"); return; }
           // The transcript is the user message, just like typed text.
           if (jobId) api("/api/voice/transcriptions/" + jobId, { method: "DELETE" }).catch(() => {});
-          jobId = null;
+          jobId = null; mode = "idle";
+          const target = sink; sink = null;
+          if (target) { if (target.onState) target.onState("idle", ""); await target.onText(text); return; }
           dialog.close();
           if (B.taskHub?.leave) B.taskHub.leave();
           if (typeof window.showScreen === "function") window.showScreen("start");
+          if (B.assistant?.say) { await B.assistant.say(text, "voice"); return; }
           await B.chat.sendText(text, "voice");
           return;
         }
       }
       if (token === generation) throw new Error("识别等待超时，请取消后重新录音");
     } catch (error) {
-      if (token === generation) state("error", error.message + "。可关闭后重新长按 AI，或直接打字。");
+      if (token === generation) state("error", error.message + "。" + retry() + "。");
     }
   }
   async function record() {
@@ -102,7 +113,7 @@
       const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
       recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-      recorder.onerror = () => { if (token !== generation) return; release(); state("error", "录音失败，请关闭后重新长按 AI 或直接打字"); };
+      recorder.onerror = () => { if (token !== generation) return; release(); state("error", "录音失败，" + retry()); };
       recorder.onstop = async () => {
         if (token !== generation) return;
         release();
@@ -112,10 +123,10 @@
           if (token !== generation) return;
           jobId = id();
           await upload(token);
-        } catch (error) { if (token === generation) state("error", "无法读取录音，请关闭后重新长按 AI 或直接打字"); }
+        } catch (error) { if (token === generation) state("error", "无法读取录音，" + retry()); }
       };
       recorder.start();
-      state("recording", "正在听，松开 AI 即可发送。支持普通话、English、粤语，最长60秒。");
+      state("recording", sink ? "正在听，说完松开即可。支持普通话、English、粤语，最长60秒。" : "正在听，松开 AI 即可发送。支持普通话、English、粤语，最长60秒。");
       timer = setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 60000);
     } catch (error) {
       if (token !== generation) return;
@@ -123,11 +134,14 @@
       state("error", error.name === "NotAllowedError" ? "未获得麦克风权限，请在浏览器设置中允许，或改用文字" : "麦克风不可用，请检查设备或输入文字");
     }
   }
-  async function beginHold() {
+  async function beginHold(options) {
+    const inline = options && typeof options.onText === "function" ? options : null;
     holding = true;
     if (typeof window.requireAccount === "function" && !window.requireAccount()) { holding = false; return; }
-    if (dialog.open) return;
-    dialog.show(); jobId = null; pendingBlob = null;
+    if (dialog.open || (inline && busy())) return;
+    sink = inline;
+    if (!sink) dialog.show();
+    jobId = null; pendingBlob = null;
     state("loading", "正在检查语音服务…");
     const token = ++generation;
     try {
@@ -145,7 +159,7 @@
     if (mode === "recording" && recorder?.state === "recording") recorder.stop();
     else if (mode === "loading") { cancel(); return; }
     // Capture has finished, so the processing/error panel may now trap focus.
-    if (dialog.open) { dialog.close(); dialog.showModal(); }
+    if (!sink && dialog.open) { dialog.close(); dialog.showModal(); }
   }
 
   function bindTrigger(trigger, actions) {
