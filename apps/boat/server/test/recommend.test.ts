@@ -49,7 +49,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "task-v25"/);
+    assert.match(sw, /const CACHE = "task-v26"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -250,6 +250,13 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.equal(webIndex.includes("getElementById('startGreeting').onclick"), false);
     assert.equal(webIndex.includes("id=\"stateBlock\""), false);
     assert.equal(webIndex.includes("id=\"recommendations\""), false);
+    assert.equal(/data-scenario="rest"/.test(webIndex), false);
+    assert.match(webIndex, /data-scenario="life"/);
+    assert.match(webIndex, /data-scenario="work"/);
+    assert.match(webIndex, /rest:'休息'/);
+    const focus = readFileSync(join(root, "web", "js", "focus.js"), "utf8");
+    assert.match(focus, /暂停/);
+    assert.equal(/休息模块/.test(focus), false);
     assert.ok(webIndex.includes("if(beginTile){"));
     assert.ok(webIndex.includes("if(startSub)startSub.classList"));
   });

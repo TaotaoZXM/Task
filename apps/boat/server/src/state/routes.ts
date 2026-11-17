@@ -40,6 +40,7 @@ export function validateTaskLimits(state: AppState): string | null {
   if (repeating.length > 1000) return "循环任务规则过多，请整理历史规则";
   if (![...todo, ...(Array.isArray(state.done) ? state.done : []), ...repeating].every(raw => {
     const item = raw as Record<string, unknown>;
+    // `rest` is no longer offered for new items. Stored records may still carry it.
     return item && (!item.scenario || ["life", "work", "rest"].includes(String(item.scenario)));
   })) return "场景格式不正确";
   const validateStoredPlan = (value: unknown, mode: "task" | "draft" = "task") => {
