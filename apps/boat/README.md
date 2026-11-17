@@ -19,7 +19,7 @@ Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅�
 | 模块 / 能力 | 当前代码 | 主要位置 |
 | --- | --- | --- |
 | 登录与引导 | 邮箱注册、验证、登录、密码重置；性别 → 水量 → 出生年月 → 云端同意，无目标步 | `server/src/auth/`、`profile/`、`web/js/onboarding.js` |
-| AI 对话 | 规则优先、模型意图兜底、同句多意图处理；问候语触发轻启动；文字输入及共享语音面板（Fun-ASR + DeepSeek，需配置） | `server/src/chat/`、`web/js/chat.js` |
+| AI 对话 | 规则优先、模型意图兜底、同句多意图处理；文字输入及共享语音面板（Fun-ASR + DeepSeek，需配置）。不再按能量挑选任务 | `server/src/chat/`、`web/js/chat.js` |
 | To-do / Done | 与 Idea 并列的独立主导航；任务上限、完成事件补记、灵感转任务；独立日期筛选；原复盘、正反馈暂时停用 | `server/src/state/`、`tasks/`、`web/index.html`、`web/js/task-hub.js` |
 | Wellness（停用保留） | 四卡顺序为运动 / 饮食 / 睡眠 / 喝水；开关恢复页面、日期、记录及接口；医疗拒答在停用时仍执行 | `server/src/wellness/`、`web/js/wellness.js`、`web/js/features.js` |
 | Idea | 独立灵感页、独立周日期选择、记录与转任务；原有灵感数据沿用 | `web/index.html`、`web/js/date-views.js` |
@@ -29,7 +29,7 @@ Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅�
 | 账号与用量 | 导出、删除；月费上限默认 50 元，应用内无额度数字，超限软停 | `server/src/account/`、`usage/` |
 | 设备 API | `taskr_` 设备令牌、撤销、对话限流、CORS 白名单；`/v1/chat`、`/v1/summary` 和专注接口 | `server/src/devices/`、`auth/session.ts`、`chat/routes.ts` |
 | KB / 记忆 | 知识库来源、区间、版本与个人修正；可选事件投影、日摘要，依赖 002 迁移 | `server/src/wellness/logic/kb.ts`、`kb/`、`memory/` |
-| 生理预留 | `GET /api/physiology` 返回空字段，不依赖真机、不进入轻启动推荐 | `server/src/index.ts` |
+| 生理预留 | `GET /api/physiology` 返回空字段，不依赖真机，也不读取这些数值 | `server/src/index.ts` |
 
 PRD 要求进入模块总是重置到第一个子页、模块内切换不增加导航层级、返回回到对话。Task 已有默认 To-do 的入口逻辑；Wellness 入口会重置为运动，Today 重置为当月今天。全局采用白灰黑浅色主题，Wellness 继承 openGym 的版式语言。大面积卡片与宽按钮只用白 / 浅灰底，深色填充仅用于小面积操作。最终字号、留白、选中态与响应布局集中在 `web/css/monochrome.css`。
 
@@ -44,7 +44,7 @@ server/
     env.ts                     环境变量加载
     db/                        PG 连接、可注入 Db、SQL 迁移
     auth/ profile/             账号、会话、引导
-    chat/ tasks/ state/        意图路由、轻启动、任务状态同步
+    chat/ tasks/ state/        意图路由、任务状态同步
     wellness/ ledger/ routine/ 健康、收支、生活秩序
     focus/ report/             专注、战报与日记
     devices/ account/ usage/   设备令牌、数据导出删除、后台用量

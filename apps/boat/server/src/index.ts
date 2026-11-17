@@ -43,7 +43,7 @@ const PHYSIOLOGY_STUB = {
   spo2: null,
   heartRate: null,
   stress: null,
-  note: "F-S11 预留：本期不接可穿戴，也不进入轻启动推荐。",
+  note: "F-S11 预留：本期不接可穿戴，这些字段保持为空。",
 };
 
 function v1Cors(req: Request, res: Response, next: NextFunction) {
