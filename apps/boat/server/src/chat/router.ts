@@ -49,8 +49,8 @@ export type ChatInput = {
 };
 
 const clarifyReply = () => env.wellnessEnabled
-  ? "我在的。可以直接说吃了什么、运动多久、喝了多少水、花了多少钱，或加一个任务。"
-  : "我在的。可以添加任务，或完成日常清单。";
+  ? "我在的。可以直接说吃了什么、运动多久、喝了多少水、花了多少钱，或者说「现在做什么」。"
+  : "我在的。可以添加任务、完成日常清单，或者问「现在做什么」。";
 
 async function classifyWithModel(db: AppDeps["db"], userId: string, text: string): Promise<Intent> {
   if (!env.deepseekKey) return "clarify";
@@ -178,13 +178,14 @@ async function runHandler(
         model: env.deepseekKey ? "deepseek" : "rules",
       };
     }
-    case "retired":
+    case "retired": {
       return {
-        reply: "不再按状态挑选任务。要记一件事，可以说「加任务：标题」。",
+        reply: "现在可以到 Overview 抽一张任务卡，从眼前这叠里挑一件开始。",
         intent: "retired",
         cards: [],
         model: "rules",
       };
+    }
     case "task":
       return addTaskToState(db, userId, text);
     default:

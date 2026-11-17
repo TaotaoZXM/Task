@@ -142,9 +142,9 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 .phone .project.active { border-color:var(--accent-line); background:var(--accent-soft); color:var(--accent-text); }
 .phone a, .manage-history-more, .done-history-link { color:var(--accent-text); }
 
-/* ---------- Overview: compact bar + timeline only ---------- */
-.ws-overview .ws-bar { display:flex; align-items:center; gap:10px; margin:0 0 10px; }
-.ws-overview .ws-bar h1 { flex:1; margin:0; font-size:20px; font-weight:700; letter-spacing:-.4px; line-height:1.2; }
+/* ---------- Overview keeps the compact bar and scene fold; timeline lives in Manage All ---------- */
+.ws-overview .ws-bar, .ws-all .ws-bar { display:flex; align-items:center; gap:10px; margin:0 0 10px; }
+.ws-overview .ws-bar h1, .ws-all .ws-bar h1 { flex:1; margin:0; font-size:20px; font-weight:700; letter-spacing:-.4px; line-height:1.2; }
 .ws-month { display:flex; align-items:center; gap:2px; padding:2px; border:1px solid var(--line); border-radius:11px; background:var(--surface); }
 .ws-month button { width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:var(--text-3); font-size:17px; cursor:pointer; }
 .ws-month button:hover { background:var(--accent-soft); color:var(--accent-text); }
@@ -153,6 +153,15 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 .ws-add:hover { background:#233f78; }
 .ws-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
 .ws-tools input[type=search] { flex:1 1 140px; min-width:0; height:34px; padding:0 12px; border:1px solid var(--line); border-radius:11px; background:var(--surface); font:inherit; font-size:13px; color:var(--text); }
+.ws-all .ws-tools-row { display:flex; align-items:center; gap:8px; width:100%; min-width:0; }
+.ws-all .ws-tools-row input[type=search] { flex:1 1 auto; min-width:0; }
+.ws-all .ws-tools-row .ws-month { flex:none; }
+.ws-all .ws-chips { flex:1 1 100%; }
+@media (max-width:360px) {
+  .ws-all .ws-month { gap:0; padding:1px; }
+  .ws-all .ws-month button { width:26px; height:26px; }
+  .ws-all .ws-month span { min-width:48px; font-size:13px; }
+}
 .ws-chips { display:flex; gap:4px; flex:0 1 auto; overflow-x:auto; scrollbar-width:none; }
 .ws-chips::-webkit-scrollbar { display:none; }
 .ws-chips button { display:inline-flex; align-items:center; gap:5px; height:34px; padding:0 11px; border:1px solid var(--line); border-radius:11px; background:var(--surface); color:var(--text-3); font:inherit; font-size:12px; white-space:nowrap; cursor:pointer; }
@@ -161,7 +170,7 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 .ws-chips button[aria-pressed=true] b { color:var(--accent-text); }
 #wsRoutineStatus:empty { display:none; }
 #wsRoutineStatus { margin:-6px 0 10px; font-size:12px; color:var(--danger-text); }
-.ws-overview .ws-timeline { padding:0 0 30px; }
+.ws-overview .ws-timeline, .ws-all .ws-timeline { padding:0 0 30px; }
 
 
 .ws-tl { position:relative; margin:0; padding:0; list-style:none; }
@@ -371,3 +380,19 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 .phone #calRecords .cal-empty { padding:14px; border:1px dashed var(--line-strong); border-radius:14px; font-size:12px; color:var(--muted); text-align:center; }
 .ws-tl-event.is-deadline .ws-tl-open small > span:last-child { color:inherit; }
 .ws-tl-due { color:var(--danger-text); font-weight:500; }
+
+.phone #overviewScreen { position:relative; }
+
+/* ---------- Timeline: flat rows with a time column, gaps between neighbours (no card frame) ---------- */
+.ws-tl-events { gap:0; }
+.ws-tl-event { gap:10px; padding:9px 0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.ws-tl-event:hover { border-color:transparent; box-shadow:none; }
+.ws-tl-event.is-deadline { border-style:solid; }
+.ws-tl-time { flex:none; width:40px; font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); text-align:left; }
+.ws-tl-time:empty::before { content:'—'; color:var(--disabled); }
+.ws-tl-event.is-complete .ws-tl-time { color:var(--disabled); }
+.ws-tl-event.is-deadline .ws-tl-time { color:var(--danger-text); }
+.ws-tl-gap { display:flex; align-items:center; gap:10px; min-height:22px; }
+.ws-tl-gap i { flex:none; width:40px; height:100%; min-height:22px; background:linear-gradient(var(--line-strong) 50%,transparent 50%) 7px 0/1.5px 6px repeat-y; }
+.ws-tl-gap span { font-size:11px; color:var(--muted); }
+@media(max-width:360px) { .ws-tl-time { width:36px; } .ws-tl-gap i { width:36px; } }

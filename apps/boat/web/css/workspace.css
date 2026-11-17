@@ -29,7 +29,7 @@
 .ws-empty h2 { font-size:22px; font-weight:550; line-height:1.5; }
 .ws-empty p { color:#737373; font-size:13px; line-height:1.8; margin:14px 0 22px; }
 #wsManage { margin:0 0 20px; }
-.ws-manage-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:22px; gap:6px; padding:4px; background:#f5f5f5; border-radius:13px; }
+.ws-manage-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin-top:22px; gap:6px; padding:4px; background:#f5f5f5; border-radius:13px; }
 .ws-manage-tabs button { min-width:0; min-height:42px; padding:8px 4px; border:1px solid transparent; border-radius:10px; background:transparent; font:inherit; font-size:13px; color:#737373; cursor:pointer; }
 .ws-manage-tabs button[aria-current=page] { background:#fff; color:#262626; border-color:#dedede; box-shadow:0 1px 3px #00000008; }
 #todoScreen:has(#wsManage) > .work-head h1,#doneScreen:has(#wsManage) > .work-head h1 { font-size:19px; }

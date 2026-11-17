@@ -60,4 +60,16 @@ describe("workspace relationships and daily summary", () => {
     assert.deepEqual(Array.from(merge(base, local, server).links, (item: any) => item.id), ["a", "c", "b"]);
     assert.deepEqual(Array.from(merge(base, { ...base, links: [] }, server).links, (item: any) => item.id), ["c"]);
   });
+  it("renders the existing timeline on Manage All instead of Overview", () => {
+    const source = readFileSync(new URL("../../web/js/workspace.js", import.meta.url), "utf8");
+    const overviewHtml = source.match(/root\.id = "overviewScreen"[\s\S]*?root\.innerHTML = ([^;]+);/)?.[1] || "";
+    const allHtml = source.match(/board\.id = "allScreen"[\s\S]*?board\.innerHTML = ([^;]+);/)?.[1] || "";
+    assert.match(overviewHtml, /Overview/);
+    assert.doesNotMatch(overviewHtml, /ws-timeline|wsContent|wsSearch|wsMonth/);
+    assert.match(allHtml, /ws-timeline/);
+    assert.match(allHtml, /id="wsContent"/);
+    assert.match(allHtml, /ws-tools-row[\s\S]*wsSearch[\s\S]*ws-month/);
+    assert.match(source, /\["todo","To-do"\],\["done","Done"\],\["routine","Checklist"\],\["idea","Ideas"\],\["all","All"\]/);
+    assert.match(source, /if \(active === "all"\) \{ render\(\); loadTimelineRoutines\(\); \}/);
+  });
 });

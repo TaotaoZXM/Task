@@ -7,7 +7,7 @@
 - Overview 提供 Map、List、Timeline，沿用侧边悬浮切换。
 - Timeline 按月、按日展示任务截止日期（未设截止日的新任务使用创建日期）、Done、Ideas、Routine 完成及循环任务实例。没有时间信息的旧任务保留在 Map 和 List。
 - 搜索、类型筛选及 Done 开关适用于 Timeline。点击事件打开 Manage 对应日期。
-- To-do、Done 和 Routine 新增均支持生活、工作、休息场景。
+- To-do、Done 和 Routine 新增均支持生活、工作场景。历史「休息」场景数据仍可读取，但不再作为可选项。
 - Manage 顺序为 To-do、Done、Checklist、Ideas。Checklist 为原 Routine 的界面名称，数据字段与接口保持兼容。各子页移除顶部日期选项卡，Today 独立保留日期选择。
 - To-do 以截止日分组，循环实例以发生日期分组；未设截止日的普通任务保留在“未设日期”组。日期组按新到旧排列，未设日期组置顶。
 - Done 以完成日期、Ideas 以记录日期分组，历史内容直接显示，向下滚动可浏览。

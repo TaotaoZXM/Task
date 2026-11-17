@@ -10,29 +10,51 @@ const webIndex = readFileSync(join(root, "web", "index.html"), "utf8");
 // Baseline snapshot now lives in the archive layer; keep comparing against it.
 const oldIndex = readFileSync(join(root, "legacy", "qingzhou", "index.html"), "utf8");
 
-const retiredRecommendationFns = new Set([
-  "recommendationStorageKey",
-  "updateDifficultyChoices",
-  "chooseRecommendationIdsFrom",
-  "chooseRecommendationIds",
-  "fillSavedPushIds",
-  "refreshRecommendationIds",
-  "ensureRecommendationIds",
-  "currentPushEnergy",
-  "fillCurrentPushSlots",
-  "pushColumnPlan",
-  "recommendationBits",
-  "appendRecommendationRow",
-  "settledPushItems",
-  "renderRecommendations",
-  "selectEnergy",
-]);
+describe("energy selection and difficulty-priority recommendations are gone", () => {
+  it("the start screen no longer offers energy buttons or a 3-task picker", () => {
+    assert.equal(webIndex.includes(">低能量<"), false);
+    assert.equal(webIndex.includes(">中能量<"), false);
+    assert.equal(webIndex.includes(">高能量<"), false);
+    assert.equal(webIndex.includes('id="stateBlock"'), false);
+    assert.equal(webIndex.includes('id="recommendations"'), false);
+    assert.equal(webIndex.includes("const recommendationRules={"), false);
+    assert.equal(webIndex.includes("function chooseRecommendationIdsFrom("), false);
+    assert.equal(webIndex.includes("function selectEnergy("), false);
+    assert.equal(webIndex.includes("按此刻的状态为你挑选 3 件事"), false);
+  });
+  it("chat lightstart no longer ranks three tasks by energy or difficulty", () => {
+    const router = readFileSync(join(root, "server", "src", "chat", "router.ts"), "utf8");
+    assert.equal(router.includes("recommendTasks"), false);
+    assert.equal(router.includes("energyFrom"), false);
+    assert.match(router, /Overview 抽一张任务卡/);
+  });
+});
 
 describe("D1.6: index.html existing slice-tested functions are untouched", () => {
   const names = (html: string) => [...html.matchAll(/function\s+([A-Za-z0-9_]+)\s*\(/g)].map((m) => m[1]);
 
-  it("preserves legacy function order except the retired energy recommendation", () => {
-    assert.deepEqual(names(webIndex), names(oldIndex).filter(name => !retiredRecommendationFns.has(name)));
+  it("preserves legacy function order except the removed difficulty selector and retired energy recommendations", () => {
+    const removed = new Set([
+      "updateDifficultyChoices",
+      "recommendationStorageKey",
+      "loadDailyRecommendations",
+      "saveDailyRecommendations",
+      "rollRecommendationDay",
+      "chooseRecommendationIdsFrom",
+      "chooseRecommendationIds",
+      "fillSavedPushIds",
+      "refreshRecommendationIds",
+      "ensureRecommendationIds",
+      "currentPushEnergy",
+      "fillCurrentPushSlots",
+      "pushColumnPlan",
+      "recommendationBits",
+      "appendRecommendationRow",
+      "settledPushItems",
+      "renderRecommendations",
+      "selectEnergy",
+    ]);
+    assert.deepEqual(names(webIndex), names(oldIndex).filter((name) => !removed.has(name)));
   });
 
   it("new modules load as deferred scripts, with no build step", () => {
@@ -49,7 +71,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "task-v25"/);
+    assert.match(sw, /const CACHE = "task-v32"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -243,13 +265,13 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.match(routes, /steps: stepsOf\(row\.steps\)/);
   });
 
-  it("F-S3: the chat home no longer asks for energy or lists picked tasks", () => {
+  it("F-S3: the chat home drops the entry tiles, greeting stays static", () => {
+    // User request: remove 今天请开始吧 / 今天的正反馈 / 给今天留出一个可以进入的入口.
     assert.equal(/今天请开始吧|今天的正反馈|给今天留出一个可以进入的入口/.test(webIndex), false);
-    assert.equal(/低能量|中能量|高能量|现在适合开始这些|按此刻的状态为你挑选|现在做什么/.test(webIndex), false);
-    assert.ok(webIndex.includes("记下一件，或直接说出来。"));
+    assert.ok(webIndex.includes("现在状态如何，<br><span>要不要先开始？</span>"));
+    // Greeting is static copy, not a light-start / energy-panel trigger.
     assert.equal(webIndex.includes("getElementById('startGreeting').onclick"), false);
-    assert.equal(webIndex.includes("id=\"stateBlock\""), false);
-    assert.equal(webIndex.includes("id=\"recommendations\""), false);
+    // Legacy lookups in applyStartPanel must be optional (no null deref).
     assert.ok(webIndex.includes("if(beginTile){"));
     assert.ok(webIndex.includes("if(startSub)startSub.classList"));
   });
