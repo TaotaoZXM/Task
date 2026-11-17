@@ -6,6 +6,8 @@
  */
 import { readJson, type Db } from "../db/pool.js";
 import type { AppState } from "../state/routes.js";
+import { eligibleDrawTasks, normalizeScene, openRepeatItems, type Scene, type SceneTask } from "./scene.js";
+import { todayShanghai } from "../wellness/logic/time.js";
 
 export const RECOMMENDATION_RULE_VERSION = "difficulty-priority-v6";
 
@@ -28,6 +30,7 @@ export type RecommendItem = {
   priority?: string;
   title?: string;
   done?: boolean;
+  scenario?: unknown;
 };
 
 export type RecommendOptions = {
@@ -82,20 +85,46 @@ export function chooseRecommendationIdsFrom(
   return chosen.map((item) => item.id);
 }
 
-/** Reads todo from the JSON document. No physiology columns are ever queried. */
+export type SceneDelivery = {
+  scene: Scene | null;
+  tasks: RecommendItem[];
+};
+
+/**
+ * 轻启动 / 「现在做什么」 candidate pool.
+ * Only incomplete tasks whose scenario is exactly the current scene.
+ * Unassigned tasks and other scenes are left untouched and are not delivered.
+ * No physiology columns are ever queried.
+ */
+export async function deliverRecommendations(
+  db: Db,
+  userId: string,
+  energy = "some",
+  random: () => number = Math.random,
+  today = todayShanghai(),
+): Promise<SceneDelivery> {
+  const row = await db.one<{ state: unknown }>(
+    "SELECT state FROM user_app_state WHERE user_id = $1 LIMIT 1",
+    [userId],
+  );
+  const state = readJson<(AppState & { activeScene?: unknown; repeatTasks?: unknown; done?: unknown }) | null>(row?.state, null);
+  const scene = normalizeScene(state?.activeScene);
+  if (!scene) return { scene: null, tasks: [] };
+  const todo = Array.isArray(state?.todo) ? (state.todo as SceneTask[]) : [];
+  const repeats = openRepeatItems(state?.repeatTasks, state?.done, today);
+  const pool = eligibleDrawTasks([...todo, ...repeats], scene);
+  const ids = chooseRecommendationIdsFrom(pool as RecommendItem[], energy, { random, limit: 3 });
+  const byId = new Map(pool.map((item) => [String(item.id), item]));
+  const tasks = ids.map((id) => byId.get(String(id))).filter((item): item is SceneTask => Boolean(item));
+  return { scene, tasks: tasks as RecommendItem[] };
+}
+
 export async function recommendTasks(
   db: Db,
   userId: string,
   energy = "some",
   random: () => number = Math.random,
+  today = todayShanghai(),
 ) {
-  const row = await db.one<{ state: unknown }>(
-    "SELECT state FROM user_app_state WHERE user_id = $1 LIMIT 1",
-    [userId],
-  );
-  const state = readJson<AppState | null>(row?.state, null);
-  const todo = Array.isArray(state?.todo) ? (state?.todo as RecommendItem[]) : [];
-  const ids = chooseRecommendationIdsFrom(todo, energy, { random, limit: 3 });
-  const byId = new Map(todo.map((item) => [String(item.id), item]));
-  return ids.map((id) => byId.get(String(id))).filter((item): item is RecommendItem => Boolean(item));
+  return (await deliverRecommendations(db, userId, energy, random, today)).tasks;
 }

@@ -35,6 +35,9 @@ export function validateTaskLimits(state: AppState): string | null {
       ids.add(link.id);
     }
   }
+  if (state.activeScene != null && state.activeScene !== "" && !["life", "work", "rest"].includes(String(state.activeScene))) {
+    return "当前场景格式不正确";
+  }
   const todo = Array.isArray(state.todo) ? state.todo : [];
   const repeating = Array.isArray(state.repeatTasks) ? state.repeatTasks : [];
   if (repeating.length > 1000) return "循环任务规则过多，请整理历史规则";

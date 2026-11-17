@@ -14,7 +14,8 @@ import { loadProfile } from "../profile/routes.js";
 import { generateReport } from "../report/routes.js";
 import { checkRoutine, createRoutine, findRoutineByTitle } from "../routine/routes.js";
 import { startFocus } from "../focus/routes.js";
-import { recommendTasks } from "../tasks/recommend.js";
+import { deliverRecommendations } from "../tasks/recommend.js";
+import { lightstartReply } from "../tasks/scene.js";
 import type { AppDeps } from "../types.js";
 import { monthUsage, QUOTA_MESSAGE, recordMetric, recordUsage } from "../usage/quota.js";
 import { deepseekChat } from "../wellness/logic/llm.js";
@@ -181,17 +182,9 @@ async function runHandler(
       };
     }
     case "lightstart": {
-      const tasks = await recommendTasks(db, userId, energyFrom(text));
-      if (!tasks.length) {
-        return { reply: "现在还没有待办。可以先加一件很小的事，我陪你从那一件开始。", intent: "lightstart", cards: [], model: "rules" };
-      }
-      const titles = tasks.map((task) => String(task.title || "")).filter(Boolean);
-      return {
-        reply: `先不用安排好全部，从这几件里挑一件就好：\n${titles.map((title, i) => `${i + 1}. ${title}`).join("\n")}`,
-        intent: "lightstart",
-        cards: [{ type: "tasks", text: titles.join("、") }],
-        model: "rules",
-      };
+      const delivered = await deliverRecommendations(db, userId, energyFrom(text));
+      const spoken = lightstartReply(delivered.scene, delivered.tasks.map((task) => String(task.title || "")));
+      return { reply: spoken.reply, intent: "lightstart", cards: spoken.cards, model: "rules" };
     }
     case "task":
       return addTaskToState(db, userId, text);

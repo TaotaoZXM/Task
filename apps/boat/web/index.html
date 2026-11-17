@@ -437,6 +437,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="phone">
   <div class="appbar"><div class="brand">Task</div><button id="accountButton" class="account-button" type="button">账户</button></div>
   <div id="accountMenu" class="account-menu hidden"><button id="menuSignOut" type="button">退出登录</button></div>
+  <div id="sceneBar" class="scene-bar">
+    <div class="scene-label">当前场景</div>
+    <div id="sceneChoices" class="task-scenario-choice" role="group" aria-label="当前场景">
+      <button type="button" data-scene="life" aria-pressed="false">生活</button>
+      <button type="button" data-scene="work" aria-pressed="false">工作</button>
+      <button type="button" data-scene="rest" aria-pressed="false">休息</button>
+    </div>
+    <p id="sceneHint" class="scene-hint">先选生活、工作或休息。推送和抽卡都只使用这个场景里的任务。</p>
+  </div>
 
   <section id="startScreen" class="screen start">
     <div class="start-date-block"><div id="startDate" class="start-date"></div><i class="start-date-line" aria-hidden="true"></i></div>
@@ -572,6 +581,8 @@ const priorityLabels={'urgent-important':'重要且紧急',important:'重要不�
 const priorityIds={'重要+紧急':'urgent-important','重要':'important','紧急':'urgent','其他':'other'};
 const priorityShort={'urgent-important':'重+急',important:'重要',urgent:'紧急',other:'其他'};
 const scenarioLabels={life:'生活',work:'工作',rest:'休息'};
+let activeScene=null;
+const knownScene=value=>value==='life'||value==='work'||value==='rest'?value:'';
 const priorityRank={'urgent-important':4,important:3,urgent:2,other:1};
 const difficultyLabels={easy:'简单',medium:'适中',hard:'困难'};
 const difficultyRank={easy:1,medium:2,hard:3};
@@ -632,18 +643,19 @@ function loadDailyRecommendations(){
   loadedRecommendationDay=dateKey(new Date());
   try{
     const stored=JSON.parse(localStorage.getItem(recommendationStorageKey())||'null');
-    if(stored&&stored.version===recommendationRuleVersion&&stored.taskIdsByState&&typeof stored.taskIdsByState==='object'){
+    if(stored&&stored.version===recommendationRuleVersion&&stored.sceneScoped===true&&stored.taskIdsByState&&typeof stored.taskIdsByState==='object'){
       recommendedTaskIdsByState=stored.taskIdsByState;
       recommendationState=stored.state||null;
-      recommendedTaskIds=Array.isArray(recommendedTaskIdsByState[recommendationState])?recommendedTaskIdsByState[recommendationState]:[];
-      recommendationsGenerated=Boolean(recommendationState&&recommendedTaskIds.length);
+      const key=knownScene(activeScene)&&recommendationState?knownScene(activeScene)+':'+recommendationState:'';
+      recommendedTaskIds=key&&Array.isArray(recommendedTaskIdsByState[key])?recommendedTaskIdsByState[key]:[];
+      recommendationsGenerated=Boolean(key&&recommendedTaskIds.length);
       settledTodoIds=Array.isArray(stored.settledTodoIds)?stored.settledTodoIds.map(String):[];
       settledTaskIdsByState=stored.settledIdsByState&&typeof stored.settledIdsByState==='object'?stored.settledIdsByState:{};
     }
   }catch(error){recommendedTaskIds=[]}
 }
 function saveDailyRecommendations(){
-  try{localStorage.setItem(recommendationStorageKey(),JSON.stringify({version:recommendationRuleVersion,state:recommendationState,taskIdsByState:recommendedTaskIdsByState,settledTodoIds,settledIdsByState:settledTaskIdsByState}))}catch(error){}
+  try{localStorage.setItem(recommendationStorageKey(),JSON.stringify({version:recommendationRuleVersion,sceneScoped:true,state:recommendationState,taskIdsByState:recommendedTaskIdsByState,settledTodoIds,settledIdsByState:settledTaskIdsByState}))}catch(error){}
 }
 function rollRecommendationDay(){
   const today=dateKey(new Date());
@@ -747,7 +759,10 @@ function clearVisibleData(){
   renderExpenses();
   renderRoutines();
   closeStartPanels();
+  activeScene=null;
   document.getElementById('recommendations').classList.add('hidden');
+  document.dispatchEvent(new CustomEvent('task-delivery'));
+  if(window.Task&&window.Task.scenes)window.Task.scenes.paint();
   updateCounts();
   applyDoneFilters();
   renderReviewList();
@@ -759,13 +774,13 @@ function clearVisibleData(){
 }
 
 function readAppState(){
-  const todo=allTodoItems().filter(item=>!item.repeatId).map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired,scenario:item.scenario||'life',createdAt:item.createdAt||'',plan:item.plan||null,checklistId:item.checklistId||''}));
+  const todo=allTodoItems().filter(item=>!item.repeatId).map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired,scenario:knownScene(item.scenario),createdAt:item.createdAt||'',plan:item.plan||null,checklistId:item.checklistId||''}));
   const done=[...document.querySelectorAll('#doneList .done-row')].map(row=>({
-    id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.dataset.display||'',priority:row.dataset.priority||'other',completed:Number(row.dataset.completed)||null,reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||'',scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',plan:row.taskPlan||null,checklistId:row.dataset.checklistId||''
+    id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.dataset.display||'',priority:row.dataset.priority||'other',completed:Number(row.dataset.completed)||null,reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||'',scenario:knownScene(row.dataset.scenario),repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',plan:row.taskPlan||null,checklistId:row.dataset.checklistId||''
   }));
   const ideas=[...document.querySelectorAll('#ideaList .idea-row')].map(row=>({id:row.dataset.ideaId,text:row.querySelector('.idea-text')?.textContent.trim()||'',createdAt:row.dataset.createdAt||''})).filter(idea=>idea.text);
   const feedback=[...document.querySelectorAll('#feedbackList .feedback-row')].map(row=>({text:row.querySelector('.feedback-text')?.textContent.trim()||'',createdAt:row.dataset.createdAt||new Date().toISOString()})).filter(item=>item.text);
-  return {version:1,todo,done,repeatTasks,planDrafts,checklists,checklistProgress,ideas,feedback,links:overviewLinks,projects:[...projectNames],expenses:expenses.map(item=>({...item})),routines:routines.map(item=>({...item})),updatedAt:new Date().toISOString()};
+  return {version:1,activeScene:knownScene(activeScene)||null,todo,done,repeatTasks,planDrafts,checklists,checklistProgress,ideas,feedback,links:overviewLinks,projects:[...projectNames],expenses:expenses.map(item=>({...item})),routines:routines.map(item=>({...item})),updatedAt:new Date().toISOString()};
 }
 function normalizeExpenses(list){
   return (Array.isArray(list)?list:[]).map(item=>{
@@ -926,6 +941,7 @@ function mergeAppState(base,local,server){
     ideas:mergeKeyed(b.ideas,l.ideas,s.ideas,item=>String(item.text||''),allowDelete),
     feedback:mergeKeyed(b.feedback,l.feedback,s.feedback,item=>String(item.text||''),allowDelete),
     projects:mergeStringList(b.projects,l.projects,s.projects,allowDelete),
+    activeScene:(()=>{const norm=value=>value==='life'||value==='work'||value==='rest'?value:null;const baseScene=norm(b.activeScene),localScene=norm(l.activeScene),serverScene=norm(s.activeScene);return sameJson(localScene,baseScene)?serverScene:localScene})(),
     expenses:mergeRecords(b.expenses||[],l.expenses||[],s.expenses||[],allowDelete),
     routines:mergeRecords(b.routines||[],l.routines||[],s.routines||[],allowDelete),
     updatedAt:new Date().toISOString()
@@ -933,7 +949,7 @@ function mergeAppState(base,local,server){
 }
 function appStateSignature(state){
   if(!state)return '';
-  return JSON.stringify({todo:state.todo||[],done:state.done||[],repeatTasks:state.repeatTasks||[],planDrafts:state.planDrafts||[],checklists:state.checklists||[],checklistProgress:state.checklistProgress||{},ideas:state.ideas||[],feedback:state.feedback||[],links:state.links||[],projects:state.projects||[],expenses:state.expenses||[],routines:state.routines||[]});
+  return JSON.stringify({activeScene:knownScene(state.activeScene)||null,todo:state.todo||[],done:state.done||[],repeatTasks:state.repeatTasks||[],planDrafts:state.planDrafts||[],checklists:state.checklists||[],checklistProgress:state.checklistProgress||{},ideas:state.ideas||[],feedback:state.feedback||[],links:state.links||[],projects:state.projects||[],expenses:state.expenses||[],routines:state.routines||[]});
 }
 function rememberCloud(state,updatedAt){
   cloudUpdatedAt=updatedAt||null;
@@ -1072,7 +1088,7 @@ const PRIORITY_TEXT={'urgent-important':'重要且紧急',important:'重要不�
 const taskDimsText=(item,withDeadline)=>{
   const dims=[];
   if(item.project&&item.project!=='未分类')dims.push(item.project);
-  if(scenarioLabels[item.scenario])dims.push(scenarioLabels[item.scenario]);
+  if('scenario' in item){if(scenarioLabels[item.scenario])dims.push(scenarioLabels[item.scenario]);else dims.push('未归类');}
   if(PRIORITY_TEXT[item.priority])dims.push(PRIORITY_TEXT[item.priority]);
   if(item.repeatId)dims.push('循环');
   if(withDeadline&&item.deadline){const due=new Date(item.deadline);if(!Number.isNaN(due.getTime()))dims.push('截止 '+(due.getMonth()+1)+'月'+due.getDate()+'日');}
@@ -1095,7 +1111,7 @@ function createTodoRow(item){
   row.dataset.difficulty=item.difficulty||'easy';
   row.dataset.deadline=item.deadline||'';
   row.dataset.priority=item.priority||'other';
-  row.dataset.scenario=item.scenario||'life';
+  row.dataset.scenario=knownScene(item.scenario);
   row.dataset.createdAt=item.createdAt||'';
   if(item.repeatId){row.classList.add('repeat-instance');row.dataset.repeatId=item.repeatId;row.dataset.occurrenceDay=item.occurrenceDay||'';}
   row.dataset.reviewRequired=item.reviewRequired?'true':'false';
@@ -1108,7 +1124,7 @@ function createTodoRow(item){
   row.append(check,main);enhanceSwipeRow(row,'task');return row;
 }
 function createDoneRow(item){
-  const row=document.createElement('div');row.taskPlan=item.plan||null;row.className='done-row';row.dataset.taskId=item.id;row.dataset.checklistId=item.checklistId||(item.plan?'checklist:'+item.id:'');row.dataset.project=item.project||'未分类';row.dataset.difficulty=item.difficulty||'easy';row.dataset.deadline=item.deadline||'';row.dataset.completed=String(item.completed||'');row.dataset.reviewRequired=item.reviewRequired?'true':'false';row.dataset.scenario=item.scenario||'life';row.dataset.repeatId=item.repeatId||'';row.dataset.occurrenceDay=item.occurrenceDay||'';row.dataset.display=item.display||'';row.dataset.priority=item.priority||'other';
+  const row=document.createElement('div');row.taskPlan=item.plan||null;row.className='done-row';row.dataset.taskId=item.id;row.dataset.checklistId=item.checklistId||(item.plan?'checklist:'+item.id:'');row.dataset.project=item.project||'未分类';row.dataset.difficulty=item.difficulty||'easy';row.dataset.deadline=item.deadline||'';row.dataset.completed=String(item.completed||'');row.dataset.reviewRequired=item.reviewRequired?'true':'false';row.dataset.scenario=knownScene(item.scenario);row.dataset.repeatId=item.repeatId||'';row.dataset.occurrenceDay=item.occurrenceDay||'';row.dataset.display=item.display||'';row.dataset.priority=item.priority||'other';
   const copy=document.createElement('div');copy.className='done-copy';const title=document.createElement('strong');title.textContent=item.title;const meta=document.createElement('small');meta.textContent=taskDimsText({project:row.dataset.project,scenario:row.dataset.scenario,priority:row.dataset.priority,repeatId:row.dataset.repeatId,deadline:row.dataset.deadline},true);copy.append(title,meta);
   row.append(copy);
   if(item.reviewNote)completedReviewNotes.set(item.id,item.reviewNote);
@@ -1137,8 +1153,11 @@ function applyAppState(state){
   routines=normalizeRoutines(state.routines);
   renderExpenses();
   renderRoutines();
+  activeScene=knownScene(state.activeScene)||null;
   updateCounts();applyTodoFilters();applyDoneFilters();renderReviewList();renderCal();renderTodoSettled();renderRecurringTasks();
   if(startPanel==='begin'&&activeEnergy)renderRecommendations(activeEnergy);
+  document.dispatchEvent(new CustomEvent('task-delivery'));
+  if(window.Task&&window.Task.scenes)window.Task.scenes.paint();
   return true;
 }
 const demoIdeaText=new Set(['把每周复盘变成一张很短的卡片','给常见任务准备可复用的下一步']);
@@ -1429,7 +1448,7 @@ function taskMeta(button){
     display:button.dataset.display||row.querySelector('.meta span:last-child').textContent.trim(),
     priority:row.dataset.priority||priorityIds[groupName]||'other',
     plan:row.taskPlan||null,checklistId:row.dataset.checklistId||'',reviewRequired:row.dataset.reviewRequired==='true',
-    scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',createdAt:row.dataset.createdAt||'',
+    scenario:knownScene(row.dataset.scenario),repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',createdAt:row.dataset.createdAt||'',
     row:row,
     button:button
   };
@@ -1473,7 +1492,7 @@ const renderRecurringTasks=()=>{
     for(let index=0;index<Number(rule.repeatDays);index++){
       const occurrence=shiftDayKey(rule.startDay,index);
       if(occurrence>today||done.has(rule.id+'|'+occurrence))continue;
-      group?.appendChild(createTodoRow({id:'repeat:'+rule.id+':'+occurrence,title:rule.title,project:rule.project||'未分类',difficulty:'easy',priority:rule.priority||'other',scenario:rule.scenario||'life',display:'循环任务',plan:rule.plan?(rule.occurrencePlans?.[occurrence]||JSON.parse(JSON.stringify(rule.plan))):null,repeatId:rule.id,occurrenceDay:occurrence,reviewRequired:rule.reviewRequired}));
+      group?.appendChild(createTodoRow({id:'repeat:'+rule.id+':'+occurrence,title:rule.title,project:rule.project||'未分类',difficulty:'easy',priority:rule.priority||'other',scenario:knownScene(rule.scenario),display:'循环任务',plan:rule.plan?(rule.occurrencePlans?.[occurrence]||JSON.parse(JSON.stringify(rule.plan))):null,repeatId:rule.id,occurrenceDay:occurrence,reviewRequired:rule.reviewRequired}));
     }
   });
   updateCounts();
@@ -1515,8 +1534,16 @@ function chooseRecommendationIdsFrom(items, state, options){
   return chosen.map(item=>item.id);
 }
 function chooseRecommendationIds(state=activeEnergy||'some', options){
-  return chooseRecommendationIdsFrom(allTodoItems(), state, options);
+  return chooseRecommendationIdsFrom(deliveryItems(), state, options);
 }
+const pushKey=state=>{const scene=knownScene(activeScene);return scene&&recommendationRules[state]?scene+':'+state:''};
+const deliveryItems=()=>{
+  const scene=knownScene(activeScene)||null;
+  const items=allTodoItems();
+  if(window.Task&&window.Task.scenes)return window.Task.scenes.eligibleDrawTasks(items, scene);
+  if(!scene)return [];
+  return items.filter(item=>item&&item.scenario===scene);
+};
 function fillSavedPushIds(saved, items, state, random){
   const openIds=new Set();
   (Array.isArray(items)?items:[]).forEach(item=>{
@@ -1538,20 +1565,24 @@ function fillSavedPushIds(saved, items, state, random){
   return valid.concat(extra).slice(0,3);
 }
 function refreshRecommendationIds(state=activeEnergy||'some'){
-  recommendedTaskIds=chooseRecommendationIds(state);
-  recommendedTaskIdsByState[state]=recommendedTaskIds;
+  const key=pushKey(state);
+  recommendedTaskIds=key?chooseRecommendationIds(state):[];
+  if(key)recommendedTaskIdsByState[key]=recommendedTaskIds;
   recommendationState=state;
-  recommendationsGenerated=true;
+  recommendationsGenerated=Boolean(key);
   saveDailyRecommendations();
 }
 function ensureRecommendationIds(state){
-  const saved=recommendedTaskIdsByState[state];
-  const openIds=new Set(allTodoItems().map(item=>item.id));
-  if(!Array.isArray(saved)||(saved.length===0&&openIds.size>0)){
+  const key=pushKey(state);
+  const pool=deliveryItems();
+  const saved=key?recommendedTaskIdsByState[key]:null;
+  const valid=window.Task&&window.Task.scenes?window.Task.scenes.keptPushIds(saved, pool):(Array.isArray(saved)?saved.map(String).filter(id=>pool.some(item=>String(item.id)===id)):[]);
+  if(!key||!Array.isArray(saved)||(valid.length===0&&pool.length>0)){
+    if(!key){recommendedTaskIds=[];recommendationState=state;recommendationsGenerated=false;return;}
     refreshRecommendationIds(state);
     return;
   }
-  recommendedTaskIds=saved.filter(id=>openIds.has(id));
+  recommendedTaskIds=valid;
   recommendationState=state;
 }
 function currentPushEnergy(){
@@ -1560,10 +1591,11 @@ function currentPushEnergy(){
 }
 function fillCurrentPushSlots(){
   const state=currentPushEnergy();
-  if(!state||!recommendationRules[state])return;
-  const next=fillSavedPushIds(recommendedTaskIdsByState[state], allTodoItems(), state);
+  const key=pushKey(state);
+  if(!key)return;
+  const next=fillSavedPushIds(recommendedTaskIdsByState[key], deliveryItems(), state);
   if(!next)return;
-  recommendedTaskIdsByState[state]=next;
+  recommendedTaskIdsByState[key]=next;
   recommendationState=state;
   recommendedTaskIds=next;
   recommendationsGenerated=true;
@@ -1602,10 +1634,12 @@ function pushColumnPlan(unfinishedIds, settledIds){
 function noteSettledTask(id){
   const key=String(id);
   if(!settledTodoIds.map(String).includes(key))settledTodoIds.push(key);
-  Object.keys(recommendationRules).forEach(state=>{
-    const saved=recommendedTaskIdsByState[state];
+  const scene=knownScene(activeScene);
+  if(scene)Object.keys(recommendationRules).forEach(state=>{
+    const bucket=scene+':'+state;
+    const saved=recommendedTaskIdsByState[bucket];
     if(!Array.isArray(saved)||!saved.map(String).includes(key))return;
-    const list=settledTaskIdsByState[state]||(settledTaskIdsByState[state]=[]);
+    const list=settledTaskIdsByState[bucket]||(settledTaskIdsByState[bucket]=[]);
     if(!list.map(String).includes(key))list.push(key);
   });
   saveDailyRecommendations();
@@ -1639,30 +1673,42 @@ function appendRecommendationRow(list, item, settled){
   list.appendChild(row);
 }
 function settledPushItems(state){
-  const ids=Array.isArray(settledTaskIdsByState[state])?settledTaskIdsByState[state]:[];
+  const scene=knownScene(activeScene);
+  const bucket=scene?scene+':'+state:'';
+  const ids=bucket&&Array.isArray(settledTaskIdsByState[bucket])?settledTaskIdsByState[bucket]:[];
   return ids.map(id=>{
     const done=[...document.querySelectorAll('#doneList .done-row')].find(row=>String(row.dataset.taskId)===String(id));
-    if(!done||!isDoneToday(done))return null;
+    if(!done||!isDoneToday(done)||knownScene(done.dataset.scenario)!==scene)return null;
     const parts=(done.querySelector('.done-copy small')?.textContent.trim()||'').split(' · ');
     return {id:String(id),title:done.querySelector('.done-copy strong')?.textContent.trim()||'',project:done.dataset.project||'',difficulty:done.dataset.difficulty||'',display:parts.slice(2).join(' · ')};
   }).filter(Boolean);
 }
 function renderRecommendations(state){
+  const list=document.getElementById('recommendationItems');
+  if(list)list.innerHTML='';
+  if(!knownScene(activeScene)){
+    recommendedTaskIds=[];
+    recommendationsGenerated=false;
+    document.getElementById('startEmptyState').classList.add('hidden');
+    document.getElementById('recommendationHeading').textContent='先选择场景';
+    document.getElementById('recommendationCount').textContent='推送会跟着上面的场景走';
+    if(startPanel==='begin')document.getElementById('recommendations').classList.remove('hidden');
+    return;
+  }
   ensureRecommendationIds(state);
   activeEnergy=state;
-  const currentItems=allTodoItems();
-  const unfinished=recommendedTaskIds.map(id=>currentItems.find(item=>item.id===id)).filter(Boolean);
+  const currentItems=deliveryItems();
+  const unfinished=recommendedTaskIds.map(id=>currentItems.find(item=>String(item.id)===String(id))).filter(Boolean);
   const settledItems=settledPushItems(state);
   const plan=pushColumnPlan(unfinished.map(item=>item.id),settledItems.map(item=>item.id));
   const displayState=state;
   const stateNames={low:'低能量',some:'中能量',ready:'高能量'};
+  const sceneName=scenarioLabels[knownScene(activeScene)]||'';
   const noTasks=!currentItems.length&&!plan.settled.length;
   document.getElementById('recommendationHeading').classList.remove('hidden');
   document.getElementById('recommendationHeading').textContent='现在适合开始这些';
   document.getElementById('startEmptyState').classList.toggle('hidden',!noTasks);
-  document.getElementById('recommendationCount').textContent=noTasks?'':stateNames[displayState]+' · 为你挑了 '+plan.unfinished.length+' 件';
-  const list=document.getElementById('recommendationItems');
-  list.innerHTML='';
+  document.getElementById('recommendationCount').textContent=noTasks?'这个场景里没有要推的待办':sceneName+' · '+stateNames[displayState]+' · 为你挑了 '+plan.unfinished.length+' 件';
   plan.unfinished.forEach(id=>{
     const item=unfinished.find(entry=>entry.id===id);
     if(item)appendRecommendationRow(list,item,false);
@@ -1736,7 +1782,7 @@ function completeTask(button){
   const occurrenceDay=item.occurrenceDay||'';
   doneRow.dataset.completed=String(occurrenceDay&&!item.plan?new Date(occurrenceDay+'T'+new Date().toTimeString().slice(0,8)).getTime():Date.now());
   doneRow.dataset.reviewRequired=item.reviewRequired?'true':'false';
-  doneRow.dataset.display=item.display||'';doneRow.dataset.priority=item.priority||'other';doneRow.dataset.scenario=item.scenario||'life';doneRow.dataset.repeatId=item.repeatId||'';doneRow.dataset.occurrenceDay=occurrenceDay;
+  doneRow.dataset.display=item.display||'';doneRow.dataset.priority=item.priority||'other';doneRow.dataset.scenario=knownScene(item.scenario);doneRow.dataset.repeatId=item.repeatId||'';doneRow.dataset.occurrenceDay=occurrenceDay;
   const copy=document.createElement('div');
   copy.className='done-copy';
   const title=document.createElement('strong');
@@ -1966,7 +2012,7 @@ function openTaskForm(idea){
   document.getElementById('newTaskRepeatToggle').checked=false;
   document.getElementById('newTaskRepeatField').classList.add('hidden');document.getElementById('taskDeadlineField').classList.remove('hidden');
   document.getElementById('newTaskRepeatDays').value='7';
-  setScenarioChoice('newTaskScenario','life');
+  setScenarioChoice('newTaskScenario',knownScene(activeScene));
   prefillTaskDeadline();
   updateCounts();
   document.getElementById('todoSheet').classList.remove('hidden');
@@ -2011,7 +2057,7 @@ document.getElementById('newEvent').onclick=()=>{
   document.getElementById('newDoneRepeatToggle').checked=false;
   document.getElementById('newDoneRepeatField').classList.add('hidden');
   document.getElementById('newDoneRepeatDays').value='7';
-  setScenarioChoice('newDoneScenario','life');
+  setScenarioChoice('newDoneScenario',knownScene(activeScene));
   const now=new Date();
   document.querySelector('#eventSheet input[type="date"]').value=dateKey(now);
   document.querySelector('#eventSheet input[type="time"]').value=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
@@ -2234,7 +2280,7 @@ function addTaskToList(){
   const priority=document.querySelector('#todoSheet .priority-choice .choice.active')?.dataset.priority||priorityIds[priorityLabel]||'other';
   const projectButton=document.querySelector('#todoSheet .project-list .project.active');
   const project=projectButton?projectButton.textContent.trim():'未分类';
-  const scenario=document.getElementById('newTaskScenario').value||'life';
+  const scenario=knownScene(document.getElementById('newTaskScenario').value);
   const reviewRequired=document.getElementById('newTaskReview').checked;
   const id='task_'+Date.now();
   if(isRepeating){
@@ -2317,13 +2363,13 @@ function addDoneEvent(){
   row.dataset.deadline='';
   row.dataset.completed=String(Number.isNaN(completed)?Date.now():completed);
   row.dataset.reviewRequired=document.getElementById('newDoneReview').checked?'true':'false';
-  row.dataset.scenario=document.getElementById('newDoneScenario').value||'life';row.dataset.display=display;row.dataset.priority=priority;
+  row.dataset.scenario=knownScene(document.getElementById('newDoneScenario').value);row.dataset.display=display;row.dataset.priority=priority;
   const copy=document.createElement('div');
   copy.className='done-copy';
   const strong=document.createElement('strong');
   strong.textContent=title;
   const meta=document.createElement('small');
-  meta.textContent=taskDimsText({project,scenario:document.getElementById('newDoneScenario').value||'life',priority},false);
+  meta.textContent=taskDimsText({project,scenario:knownScene(document.getElementById('newDoneScenario').value),priority},false);
   copy.append(strong,meta);
   row.append(copy);
   enhanceSwipeRow(row,'done');
@@ -2503,6 +2549,46 @@ applyDoneFilters();
 renderReviewList();
 loadDailyRecommendations();
 if(!loadLocalAppState())saveLocalAppState();
+window.TaskScenes={
+  active(){return knownScene(activeScene)||null},
+  pool(){return deliveryItems()},
+  setActive(scene){
+    const next=knownScene(scene)||null;
+    if(next===activeScene)return;
+    activeScene=next;
+    recommendedTaskIds=[];
+    const list=document.getElementById('recommendationItems');
+    if(list)list.innerHTML='';
+    const energy=activeEnergy||document.querySelector('.screen.start [data-state].active')?.dataset.state||null;
+    if(energy)renderRecommendations(energy);
+    persistAppState();
+    document.dispatchEvent(new CustomEvent('task-delivery'));
+    if(window.Task&&window.Task.scenes)window.Task.scenes.paint();
+  },
+  assign(row,scene){
+    const next=knownScene(scene);
+    if(!next||!row)return;
+    const apply=item=>{
+      item.dataset.scenario=next;
+      const meta=item.querySelector('.meta span');
+      if(meta)meta.textContent=taskDimsText({project:item.dataset.project,scenario:next,priority:item.dataset.priority,repeatId:item.dataset.repeatId},false);
+    };
+    if(row.dataset.repeatId){
+      const rule=repeatTasks.find(item=>String(item.id)===row.dataset.repeatId);
+      if(rule)rule.scenario=next;
+      document.querySelectorAll('#todoTasksView .repeat-instance').forEach(item=>{if(item.dataset.repeatId===row.dataset.repeatId)apply(item)});
+    }else apply(row);
+    persistAppState();
+    const energy=activeEnergy||null;
+    if(energy)renderRecommendations(energy);
+    else fillCurrentPushSlots();
+    document.dispatchEvent(new CustomEvent('task-delivery'));
+  },
+  refreshPush(){
+    const energy=activeEnergy||null;
+    if(energy)renderRecommendations(energy);
+  }
+};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 initAuth();
 </script>
@@ -2517,6 +2603,7 @@ initAuth();
 <script defer src="./js/task-properties.js"></script>
 <script defer src="./js/decomposition.js"></script>
 <script defer src="./js/task-card.js"></script>
+<script defer src="./js/scenes.js"></script>
 <script defer src="./js/workspace.js"></script>
 <script defer src="./js/dock.js"></script>
 <script defer src="./js/voice.js"></script>
