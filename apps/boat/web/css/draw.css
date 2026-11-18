@@ -90,3 +90,108 @@
 @media(max-width:360px) { .draw .dr-title { font-size:20px; } .draw .dr-lead { font-size:23px; } }
 @media(max-height:700px) { .draw { --w:min(204px,58vw); } .draw .dr-lead { font-size:22px; margin-top:8px; } }
 @media(prefers-reduced-motion:reduce) { .draw .dr-card, .draw .dr-card.is-drawn, .draw .dr-result { transition:none !important; animation:none !important; } }
+
+/* Agrumea-inspired immersive task stage; other workspaces keep their theme. */
+body:has(#overviewScreen:not(.hidden)){padding:0;background:#faf3ea}
+.phone:has(#overviewScreen:not(.hidden)){
+ --primary:#b94020;--on-primary:#fff8f0;--accent:#b94020;--accent-text:#87321e;--accent-soft:#f5e0ce;--accent-line:#cf9e80;--focus:#87321e;
+ --text:#662d36;--text-2:#662d36;--text-3:#78504c;--muted:#80615a;--disabled:#80615a;--line:#dec9bb;--line-soft:#e9d9cc;--line-strong:#b99580;--surface:#faf3ea;--selected:#eedfce;
+ width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;background:#faf3ea;padding-top:env(safe-area-inset-top,0px)
+}
+.phone:has(#overviewScreen:not(.hidden)) .appbar{height:72px;padding:0 clamp(22px,5vw,80px);background:#faf3ea;border-bottom:1px solid #dec9bb}
+.phone:has(#overviewScreen:not(.hidden)) .appbar .brand{font-family:Georgia,serif;font-size:30px;font-weight:400;color:#662d36}
+.phone:has(#overviewScreen:not(.hidden)) .account-button{border:1px solid #b99580;border-radius:999px;background:transparent;color:#662d36}
+.phone #overviewScreen{padding:0 clamp(22px,5vw,80px) calc(105px + env(safe-area-inset-bottom,0px));background:#faf3ea;overflow-x:hidden}
+.phone:has(#overviewScreen:not(.hidden)) .task-dock{width:min(430px,calc(100% - 32px));left:50%;right:auto;transform:translateX(-50%);bottom:16px}
+.phone:has(#overviewScreen:not(.hidden)) .task-dock-pill{height:64px;background:#faf3ea;border:1px solid #dec9bb;border-radius:999px;box-shadow:0 4px 18px #662d3610}
+.phone:has(#overviewScreen:not(.hidden)) .task-dock-item{color:#80615a;border-radius:999px}
+.phone:has(#overviewScreen:not(.hidden)) .task-dock-item.active{background:#662d36;color:#fff8f0}
+.phone:has(#overviewScreen:not(.hidden)) .task-dock-item.active .task-dock-ico{color:inherit}
+.draw{--w:clamp(240px,22vw,310px);display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"head head" "intro stage" "controls stage";gap:0 5vw;min-height:calc(100dvh - 177px);max-width:1320px;margin:0 auto;padding:24px 0 12px;color:var(--text)}
+.draw [hidden]{display:none!important}
+.draw .dr-head{grid-area:head;margin:0;padding-bottom:10px}
+.draw .dr-head h1{font-family:Georgia,serif;font-size:24px;font-weight:400;letter-spacing:-.6px}
+.draw .dr-add{width:44px;height:44px;border:1px solid var(--line-strong);border-radius:50%;background:transparent;color:var(--text);transition:background .2s,color .2s,transform .2s}
+.draw .dr-add:hover{color:var(--on-primary);background:var(--primary);transform:rotate(90deg)}
+.draw .dr-intro{grid-area:intro;align-self:center;padding:26px 0}
+.draw .dr-eyebrow{font-size:11px;letter-spacing:.2em;color:var(--accent-text)}
+.draw .dr-lead{margin:22px 0 0;font-size:clamp(38px,5vw,76px);text-align:left;font-weight:400;line-height:1.2;letter-spacing:-.055em;color:var(--text)}
+.draw .dr-description{margin:24px 0 0;color:var(--muted);font-size:14px;line-height:1.9}
+.draw .dr-stage{grid-area:stage;align-self:center;width:100%;height:calc(var(--w) * 1.48 + 80px);margin:12px 0 0;clip-path:none}
+.draw .dr-stage::before{left:50%;top:5%;width:90%;height:92%;border-radius:50% 50% 8px 8px;background:#eedfce;transform:translateX(-50%)}
+.draw .dr-stage::after{content:'PICK YOUR MOMENT';position:absolute;bottom:2px;left:0;right:0;text-align:center;font-family:Georgia,serif;font-size:11px;letter-spacing:.24em;color:var(--muted);pointer-events:none}
+.draw .dr-deck{z-index:1;animation:dr-arrive .7s cubic-bezier(.2,.8,.2,1) both}
+.draw .dr-card{top:25px;height:calc(var(--w) * 1.4);border-radius:100px 100px 14px 14px;transform-origin:50% 115%;transform:translateX(calc(var(--d) * 75px + var(--dx,0px))) translateY(calc(var(--abs) * 18px + var(--dy,0px))) rotate(calc(var(--d) * 10deg)) scale(calc(1 - var(--abs) * .07));transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s,filter .3s}
+.draw .dr-face{padding:38px 24px 20px;border-radius:100px 100px 14px 14px;border:1px solid #a8755e;background:#f7e6cb;box-shadow:0 12px 26px #662d3615}
+.draw .scene-work .dr-face{background:#e7e5d4}
+.draw .dr-card.is-front .dr-face{border-color:#a8755e;box-shadow:0 18px 34px #662d3620}
+.draw .dr-face::before{inset:8px;border:1px solid #b9958070;border-radius:94px 94px 8px 8px}
+.draw .dr-card.is-front .dr-face::before{border-color:#b99580;opacity:.55}
+.draw .dr-face::after{content:'✳';top:52%;width:auto;height:auto;background:none;mask-image:none;-webkit-mask-image:none;font-family:Georgia,serif;font-size:170px;color:#a8755e0d}
+.draw .dr-top{min-height:30px;gap:4px}
+.draw .dr-scene,.draw .scene-work .dr-scene{background:transparent;border:1px solid #a8755e80;color:#662d36;font-size:11px}
+.draw .dr-no{color:#78504c;font-family:Georgia,serif;font-size:12px}
+.draw .dr-tag{font-size:10px;padding:3px 5px}
+.draw .dr-title{font-size:clamp(22px,2.2vw,31px);line-height:1.5;font-weight:400}
+.draw .dr-meta{gap:8px;padding-bottom:6px}
+.draw .dr-due{flex-wrap:wrap;gap:4px;border-top:1px solid #a8755e70}
+.draw .dr-due b,.draw .dr-due.is-none b{color:#662d36;font-weight:500}
+.draw .dr-due span,.draw .dr-plain{color:#78504c;font-size:11px}
+.draw .dr-corner{display:none}
+.draw .dr-controls{grid-area:controls;width:100%;max-width:420px;padding:10px 0 20px;z-index:2}
+.draw .dr-browse{display:flex;align-items:center;gap:20px}
+.draw .dr-arrow{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line-strong);border-radius:50%;background:transparent;font-size:20px;transition:background .2s,color .2s}
+.draw .dr-arrow:hover:not(:disabled){background:var(--text);color:var(--surface)}
+.draw .dr-arrow:disabled{opacity:.35;cursor:default}
+.draw .dr-count{min-width:60px;text-align:center;font-family:Georgia,serif;font-size:17px;font-variant-numeric:tabular-nums}
+.draw .dr-pager{display:none}
+.draw .dr-hint{margin:14px 0 0;text-align:left;font-size:11px}
+.draw .dr-actions{margin-top:20px;gap:10px}
+.draw .dr-primary,.draw .dr-ghost-btn{min-height:52px;border-radius:999px;font-size:14px;box-shadow:none}
+.draw .dr-primary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 22px;background:var(--primary);color:var(--on-primary);transition:background .2s,transform .2s}
+.draw .dr-primary span{font-size:22px;font-weight:400}
+.draw .dr-primary:hover{background:#95331c;transform:translateY(-2px)}
+.draw .dr-ghost-btn{background:transparent;border-color:var(--line-strong);padding:0 20px}
+.draw .dr-ghost-btn:hover{background:var(--selected);border-color:var(--text)}
+.draw .dr-result{grid-area:controls;margin:0;text-align:left;max-width:420px;padding-bottom:20px;z-index:2}
+.draw .dr-say{font-size:25px;font-weight:400}
+.draw .dr-next{margin:8px 0 0}
+.draw .dr-links{justify-content:flex-start}
+.draw .dr-actions.is-result .dr-primary{justify-content:center}
+.draw .dr-card.is-drawn{animation:dr-lift .55s cubic-bezier(.2,.8,.2,1) both}
+.draw .dr-card.is-drawn .dr-face{border-color:var(--primary);box-shadow:0 24px 44px #662d3628}
+.draw .dr-empty{grid-column:1 / -1;grid-row:2 / 4;align-self:center;margin:32px 0;padding:30px 0}
+.draw .dr-empty h2{font-size:36px;font-weight:400}
+.draw .dr-ghost i{background:#f7e6cb;border-color:#a8755e}
+@keyframes dr-arrive{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:1000px) and (min-height:800px){.draw{padding-top:36px;padding-bottom:36px}}
+@media(max-width:700px){
+ .phone:has(#overviewScreen:not(.hidden)) .appbar{height:58px}
+ .phone:has(#overviewScreen:not(.hidden)) .appbar .brand{font-size:25px}
+ .phone #overviewScreen{padding-left:22px;padding-right:22px;padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+ .draw{--w:min(218px,55vw);min-height:calc(100dvh - 158px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"head" "intro" "stage" "controls";gap:0;padding-top:14px}
+ .draw .dr-head h1{font-size:20px}.draw .dr-add{width:36px;height:36px}
+ .draw .dr-intro{padding:12px 0 0;text-align:center}.draw .dr-eyebrow{font-size:9px;letter-spacing:.18em}
+ .draw .dr-lead{margin-top:10px;font-size:32px;text-align:center;line-height:1.3}.draw .dr-lead br{display:none}
+ .draw .dr-description{margin-top:8px;font-size:12px}.draw .dr-description br{display:none}
+ .draw .dr-stage{height:calc(var(--w) * 1.4 + 64px);margin-top:12px}.draw .dr-stage::before{width:90%}
+ .draw .dr-card{transform:translateX(calc(var(--d) * 48px + var(--dx,0px))) translateY(calc(var(--abs) * 12px + var(--dy,0px))) rotate(calc(var(--d) * 9deg)) scale(calc(1 - var(--abs) * .07))}
+ .draw .dr-face{padding:26px 18px 16px;border-radius:80px 80px 12px 12px}.draw .dr-face::before{border-radius:74px 74px 7px 7px}
+ .draw .dr-title{font-size:23px;-webkit-line-clamp:3}
+ .draw .dr-controls{justify-self:center;padding:8px 0 14px}.draw .dr-browse{justify-content:center}.draw .dr-arrow{width:36px;height:36px}
+ .draw .dr-hint{text-align:center;margin-top:10px}.draw .dr-actions{margin-top:14px}
+ .draw .dr-result{justify-self:center;text-align:center;padding-top:14px}.draw .dr-links{justify-content:center}
+}
+@media(max-height:740px) and (max-width:700px){.draw{--w:min(184px,52vw)}.draw .dr-description{display:none}.draw .dr-lead{font-size:28px}.draw .dr-stage{margin-top:6px}.draw .dr-title{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.draw *,.draw *::before,.draw *::after{animation:none!important;transition:none!important}}
+/* Keep confirmation links in the mobile result viewport; short screens scroll
+   within the stage above the reserved dock inset. */
+.draw[data-view=drawn] .dr-description{visibility:hidden}
+@media(max-width:700px){
+ .draw[data-view=drawn]{--w:min(190px,50vw)}
+ .draw[data-view=drawn] .dr-description{display:none}
+ .draw[data-view=drawn] .dr-stage{height:calc(var(--w) * 1.4 + 54px)}
+ .draw[data-view=drawn] .dr-result{padding-top:4px}
+ .draw[data-view=drawn] .dr-title{font-size:21px}
+}
+@media(max-width:360px){.draw .dr-ghost-btn{padding:0 13px;font-size:12px}.draw .dr-primary{padding:0 16px;font-size:13px}.draw .dr-lead{font-size:25px}}
