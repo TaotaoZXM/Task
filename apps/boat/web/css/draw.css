@@ -118,7 +118,7 @@ body:has(#overviewScreen:not(.hidden)){padding:0;background:#faf3ea}
 .draw .dr-lead{margin:22px 0 0;font-size:clamp(38px,5vw,76px);text-align:left;font-weight:400;line-height:1.2;letter-spacing:-.055em;color:var(--text)}
 .draw .dr-description{margin:24px 0 0;color:var(--muted);font-size:14px;line-height:1.9}
 .draw .dr-stage{grid-area:stage;align-self:center;width:100%;height:calc(var(--w) * 1.48 + 80px);margin:12px 0 0;clip-path:none}
-.draw .dr-stage::before{left:50%;top:5%;width:90%;height:92%;border-radius:50% 50% 8px 8px;background:#eedfce;transform:translateX(-50%)}
+.draw .dr-stage::before{left:50%;top:5%;width:90%;height:92%;border-radius:50% 50% 8px 8px;background:radial-gradient(ellipse at 50% 18%,#f4e8d8 0%,#eedfce 65%,#e7d4c2 100%);transform:translate(calc(-50% + var(--scene-pointer-x,0px)),calc(var(--scene-scroll-y,0px) + var(--scene-pointer-y,0px)));transition:transform .3s cubic-bezier(.2,.8,.2,1),background-position .3s}
 .draw .dr-stage::after{content:'PICK YOUR MOMENT';position:absolute;bottom:2px;left:0;right:0;text-align:center;font-family:Georgia,serif;font-size:11px;letter-spacing:.24em;color:var(--muted);pointer-events:none}
 .draw .dr-deck{z-index:1;animation:dr-arrive .7s cubic-bezier(.2,.8,.2,1) both}
 .draw .dr-card{top:25px;height:calc(var(--w) * 1.4);border-radius:100px 100px 14px 14px;transform-origin:50% 115%;transform:translateX(calc(var(--d) * 75px + var(--dx,0px))) translateY(calc(var(--abs) * 18px + var(--dy,0px))) rotate(calc(var(--d) * 10deg)) scale(calc(1 - var(--abs) * .07));transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s,filter .3s}
@@ -127,7 +127,7 @@ body:has(#overviewScreen:not(.hidden)){padding:0;background:#faf3ea}
 .draw .dr-card.is-front .dr-face{border-color:#a8755e;box-shadow:0 18px 34px #662d3620}
 .draw .dr-face::before{inset:8px;border:1px solid #b9958070;border-radius:94px 94px 8px 8px}
 .draw .dr-card.is-front .dr-face::before{border-color:#b99580;opacity:.55}
-.draw .dr-face::after{content:'✳';top:52%;width:auto;height:auto;background:none;mask-image:none;-webkit-mask-image:none;font-family:Georgia,serif;font-size:170px;color:#a8755e0d}
+.draw .dr-face::after{content:'';top:52%;left:50%;width:min(180px,72%);height:auto;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:repeating-conic-gradient(from 0deg,#a8755e 0deg 2deg,transparent 2deg 45deg);opacity:.1;-webkit-mask-image:radial-gradient(circle,transparent 0 22%,#000 23% 82%,transparent 83%);mask-image:radial-gradient(circle,transparent 0 22%,#000 23% 82%,transparent 83%)}
 .draw .dr-top{min-height:30px;gap:4px}
 .draw .dr-scene,.draw .scene-work .dr-scene{background:transparent;border:1px solid #a8755e80;color:#662d36;font-size:11px}
 .draw .dr-no{color:#78504c;font-family:Georgia,serif;font-size:12px}
