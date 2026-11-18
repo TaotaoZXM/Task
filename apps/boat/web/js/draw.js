@@ -78,7 +78,10 @@
       node.style.zIndex = String(10 - abs);
     });
     const front = cards[index];
-    root.querySelector(".dr-pager").innerHTML = cards.map((_, i) => '<i class="' + (i === index ? "is-on" : "") + '"></i>').join("").slice(0, 4000);
+    root.querySelector("[data-act=prev]").disabled = index === 0;
+    root.querySelector("[data-act=next]").disabled = index === cards.length - 1;
+    root.querySelector(".dr-count").textContent = String(index + 1).padStart(2, "0") + " / " + String(cards.length).padStart(2, "0");
+    root.querySelector(".dr-pager").innerHTML = cards.slice(Math.max(0, index - 3), index + 4).map((_, offset) => { const i = Math.max(0, index - 3) + offset; return '<i class="' + (i === index ? "is-on" : "") + '"></i>'; }).join("");
     root.querySelector("[data-hint]").textContent = front ? "左右滑动翻看，向上抽出这一张" : "";
   }
   function go(to) { const next = Math.max(0, Math.min(cards.length - 1, to)); if (next !== index) { index = next; place(); } }
@@ -94,9 +97,9 @@
     index = Math.min(index, cards.length - 1); drawn = null;
     root.dataset.view = "deck";
     root.innerHTML = '<header class="dr-head"><h1>Task Pull</h1><button type="button" class="dr-add" data-act="add" aria-label="新建任务">＋</button></header>' +
-      '<p class="dr-lead">今天先做哪一件？</p><div class="dr-stage"><div class="dr-deck" data-deck>' + cards.map(cardHtml).join("") + '</div></div>' +
-      '<div class="dr-pager" aria-hidden="true"></div><p class="dr-hint" data-hint></p>' +
-      '<div class="dr-actions"><button type="button" class="dr-ghost-btn" data-act="shuffle">随机抽一张</button><button type="button" class="dr-primary" data-act="draw">抽取这张</button></div>';
+      '<div class="dr-intro"><p class="dr-eyebrow">ONE THING AT A TIME</p><p class="dr-lead">今天，<br>先做哪一件？</p><p class="dr-description">把纷繁留在身后。<br>抽一张任务卡，从这一件开始。</p></div><div class="dr-stage"><div class="dr-deck" data-deck>' + cards.map(cardHtml).join("") + '</div></div>' +
+      '<div class="dr-controls"><div class="dr-browse"><button type="button" class="dr-arrow" data-act="prev" aria-label="上一张任务">←</button><span class="dr-count" aria-live="polite"></span><button type="button" class="dr-arrow" data-act="next" aria-label="下一张任务">→</button></div><div class="dr-pager" aria-hidden="true"></div><p class="dr-hint" data-hint></p>' +
+      '<div class="dr-actions"><button type="button" class="dr-ghost-btn" data-act="shuffle">随机抽一张</button><button type="button" class="dr-primary" data-act="draw">抽取这张 <span aria-hidden="true">↗</span></button></div></div>';
     deck = root.querySelector("[data-deck]"); place();
   }
   /* ---------- drawing ---------- */
@@ -113,7 +116,8 @@
     pull.innerHTML = '<p class="dr-say">就是它了</p><p class="dr-next">' + (prog?.next ? "从这一步开始：" + esc(prog.next) : due && due.days <= 1 ? "它快到期了，先动手吧" : "先开个头，25 分钟就好") + '</p>' +
       '<div class="dr-actions is-result"><button type="button" class="dr-primary" data-act="focus">开始专注 25 分钟</button>' +
       '<div class="dr-links"><button type="button" data-act="view">' + (card.plan ? "查看清单" : "拆成步骤") + '</button><button type="button" data-act="back">放回去，再抽</button></div></div>';
-    root.querySelector(".dr-stage").after(pull);
+    root.querySelector(".dr-controls").hidden = true;
+    root.appendChild(pull);
     root.querySelector(".dr-lead").textContent = "抽到了";
     root.querySelectorAll(".dr-pager,.dr-hint,.dr-actions:not(.is-result)").forEach(n => { n.hidden = true; });
     pull.querySelector("button")?.focus({ preventScroll: true });
@@ -180,6 +184,7 @@
   }
 
   const actions = {
+    prev() { if (!drawn) go(index - 1); }, next() { if (!drawn) go(index + 1); },
     draw() { draw(); }, shuffle, back: putBack, focus: startFocus, view: viewTask,
     add() { if (B.assistant?.open) B.assistant.open({ mode: "task" }); else window.showScreen?.("todo"); },
     signin() { if (typeof openAuthDialog === "function") openAuthDialog(); }
