@@ -2,7 +2,6 @@
 (function () {
   const icons = {
     scenario: '<path d="M3 10 12 3l9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',
-    priority: '<path d="M5 21V4c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>',
     project: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18M8 5V3"/>'
   };
   const icon = kind => '<svg viewBox="0 0 24 24" aria-hidden="true">' + icons[kind] + '</svg>';
@@ -12,7 +11,6 @@
     form.querySelector('label').after(toolbar);
     [
       { kind:'scenario', label:'场景', field:form.querySelector('.scenario-choice')?.parentElement },
-      { kind:'priority', label:'优先级', field:form.querySelector('.priority-choice')?.parentElement },
       { kind:'project', label:'项目', field:form.querySelector('.project-picker') }
     ].forEach(({kind,label,field}) => {
       if(!field)return;
@@ -24,6 +22,12 @@
       button.setAttribute('aria-controls',field.id);button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
       toolbar.appendChild(button);
       const sync=()=>{
+        if(kind==='project'){
+          const isWork=form.querySelector('.scenario-choice .active')?.dataset.scenario==='work';
+          button.hidden=!isWork;
+          if(field.classList.contains('hidden')===isWork)field.classList.toggle('hidden',!isWork);
+          if(!isWork&&field.matches(':popover-open'))field.hidePopover();
+        }
         const active=field.querySelector(kind==='project'?'.project.active':'.choice.active');
         value.textContent=active?.textContent.trim() || label;
         button.setAttribute('aria-label',label+'：'+(active?.textContent.trim()||'未选择'));
@@ -63,6 +67,7 @@
       addEventListener('resize',()=>{if(field.matches(':popover-open'))position();});
       form.addEventListener('scroll',()=>{if(field.matches(':popover-open'))position();});
       sync();
+      form.addEventListener('task-scenario-change',sync);
     });
     form.addEventListener('submit',()=>form.querySelectorAll(':popover-open').forEach(field=>field.hidePopover()));
   }

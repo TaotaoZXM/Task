@@ -1,5 +1,6 @@
 /* Task's quiet workspace: the map carries the visual identity. */
 .phone .screen { padding-bottom: 120px; }
+.phone .task-property-trigger[hidden] { display:none!important; }
 .ws-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
 .ws-heading h1, #wsManage h1 { font-size:28px; letter-spacing:-1px; line-height:1.2; font-weight:600; margin:0; }
 .ws-heading p { color:#737373; font-size:13px; margin:10px 0 0; }

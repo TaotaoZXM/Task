@@ -16,12 +16,16 @@ window.btUrl = function (path) {
 <meta name="theme-color" content="#ffffff" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="Task" />
+<meta name="apple-mobile-web-app-title" content="UpLoop" />
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
-<link rel="icon" href="./icon.svg" type="image/svg+xml" />
+<link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
-<title>Task</title>
+<title>UpLoop</title>
+<style>
+/* Prevent iOS Safari from zooming when any form field receives focus. */
+@media(max-width:700px){input,textarea,select,[contenteditable="true"]{font-size:16px!important}}
+</style>
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <style>
@@ -392,7 +396,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <body>
 <script src="./js/features.js"></script>
 <div class="phone">
-  <div class="appbar"><div class="brand">Task</div><button id="accountButton" class="account-button" type="button">账户</button></div>
+  <div class="appbar"><div class="brand">UpLoop</div><button id="accountButton" class="account-button" type="button">账户</button></div>
   <div id="accountMenu" class="account-menu hidden"><button id="menuSignOut" type="button">退出登录</button></div>
 
   <section id="startScreen" class="screen start">
@@ -452,7 +456,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
   <section id="wellnessScreen" class="screen work hidden">
     <div class="work-head"><div><div class="eyebrow">WELLNESS</div><h1>健康</h1></div><button class="add" id="wellnessBack" type="button">返回模块</button></div>
-    <p class="module-lead">健康记录（运动、饮食热量、喝水、睡眠时间）已内置在 Task：在对话里说一句就能记，「记录」页顶部有四卡与当日明细。</p>
+    <p class="module-lead">健康记录（运动、饮食热量、喝水、睡眠时间）已内置在 UpLoop：在对话里说一句就能记，「记录」页顶部有四卡与当日明细。</p>
     <p class="module-lead">血氧、心率、压力只保留空接口，不写入、不进入任何建议；轻启动仍只看你选的能量。</p>
   </section>
 
@@ -488,24 +492,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="todoSheet" class="sheet hidden"><div class="sheet-panel"><div class="sheet-head"><div><div class="eyebrow">NEW TO-DO</div><h2>添加任务</h2></div><button class="close" data-close="todoSheet">×</button></div><form class="form task-entry-form">
     <label>任务内容<input id="newTaskTitle" placeholder="例如：给客户确认最终版本"></label>
     <div class="form-field"><span>场景</span><input type="hidden" id="newTaskScenario" value="life"><div class="choices scenario-choice"><button type="button" class="choice active" data-scenario="life">生活</button><button type="button" class="choice" data-scenario="work">工作</button></div></div>
-    <div class="form-field"><span>优先级</span><div class="choices priority-choice"><button type="button" class="choice active" data-priority="urgent-important" title="重要且紧急" aria-label="重要且紧急">重要且紧急</button><button type="button" class="choice" data-priority="important" title="重要不紧急" aria-label="重要不紧急">重要不紧急</button><button type="button" class="choice" data-priority="urgent" title="紧急不重要" aria-label="紧急不重要">紧急不重要</button><button type="button" class="choice" data-priority="other" title="其他" aria-label="其他">其他</button></div></div>
     <label class="task-repeat-toggle"><input type="checkbox" id="newTaskRepeatToggle">循环任务</label><label class="task-repeat-days hidden" id="newTaskRepeatField">连续循环天数（含今天）<input id="newTaskRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
     <div class="form-field deadline-field" id="taskDeadlineField"><span>截止时间（可选）</span><div class="datetime-row"><button type="button" class="deadline-date is-empty" id="taskDeadlineDate" aria-expanded="false">选择日期</button><input type="time" id="taskDeadlineTime" value=""></div><div id="taskDeadlinePicker" class="deadline-picker hidden"><div class="deadline-picker-head"><button type="button" id="taskDeadlinePrev" aria-label="上个月">‹</button><strong id="taskDeadlineTitle"></strong><button type="button" id="taskDeadlineNext" aria-label="下个月">›</button></div><div class="deadline-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div id="taskDeadlineDays" class="deadline-days"></div><button type="button" class="deadline-clear" id="taskDeadlineClear">不填写截止日期</button></div></div>
-    <div class="form-field project-picker"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldTodo">＋ 新增项目</button></div><div id="newProjectFieldTodo" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><label class="review-option"><input id="newTaskReview" type="checkbox">需要复盘</label><div class="task-add-actions"><button class="sheet-submit">添加</button><button type="button" class="sheet-submit" id="addAndDecompose">添加并拆解任务</button><button type="button" class="sheet-submit hidden" id="editTaskDecompose">任务拆解</button></div>
+    <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldTodo">＋ 新增项目</button></div><div id="newProjectFieldTodo" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><div class="task-add-actions"><button class="sheet-submit">添加</button><button type="button" class="sheet-submit" id="addAndDecompose">添加并拆解任务</button><button type="button" class="sheet-submit hidden" id="editTaskDecompose">任务拆解</button></div>
   </form></div></div>
   <div id="eventSheet" class="sheet hidden"><div class="sheet-panel"><div class="sheet-head"><div><div class="eyebrow">NEW DONE EVENT</div><h2>记录完成事件</h2></div><button class="close" data-close="eventSheet">×</button></div><form class="form task-entry-form">
     <label>完成内容<input id="newDoneTitle" placeholder="例如：整理完了房间"></label>
     <div class="form-field"><span>场景</span><input type="hidden" id="newDoneScenario" value="life"><div class="choices scenario-choice"><button type="button" class="choice active" data-scenario="life">生活</button><button type="button" class="choice" data-scenario="work">工作</button></div></div>
-    <div class="form-field"><span>优先级</span><div class="choices priority-choice"><button type="button" class="choice active" data-priority="urgent-important" title="重要且紧急" aria-label="重要且紧急">重要且紧急</button><button type="button" class="choice" data-priority="important" title="重要不紧急" aria-label="重要不紧急">重要不紧急</button><button type="button" class="choice" data-priority="urgent" title="紧急不重要" aria-label="紧急不重要">紧急不重要</button><button type="button" class="choice" data-priority="other" title="其他" aria-label="其他">其他</button></div></div>
     <label class="task-repeat-toggle"><input type="checkbox" id="newDoneRepeatToggle">之后每日循环</label><label class="task-repeat-days hidden" id="newDoneRepeatField">后续循环天数<input id="newDoneRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
     <div class="form-field"><span>完成日期</span><div class="datetime-row"><input type="date" id="newDoneDate"><input type="time" id="newDoneTime" value="18:00"></div></div>
-    <div class="form-field project-picker"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldEvent">＋ 新增项目</button></div><div id="newProjectFieldEvent" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><label class="review-option"><input id="newDoneReview" type="checkbox">需要复盘</label><button class="sheet-submit">加入 Done</button>
+    <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldEvent">＋ 新增项目</button></div><div id="newProjectFieldEvent" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><button class="sheet-submit">加入 Done</button>
   </form></div></div>
   <div id="reviewDialog" class="review-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK REVIEW</div><h2 id="reviewDialogTitle"></h2></div><button class="close" data-close="reviewDialog">×</button></div><p>留下一句话就够了，完成文字输入，即完成这次复盘</p><textarea id="reviewText" maxlength="200" placeholder="这次有什么值得记住的？"></textarea><div class="review-footer"><span><b id="reviewCount">0</b>/200</span><button class="review-done" id="reviewDone" disabled>完成复盘</button></div></div></div>
   <div id="deleteDialog" class="review-dialog hidden"><div class="review-card delete-card"><div class="sheet-head"><div><div class="eyebrow">DELETE</div><h2>确认删除</h2></div><button class="close" data-close="deleteDialog" aria-label="关闭删除确认">×</button></div><p id="deleteDialogText">删除后无法恢复，确认删除这项内容吗？</p><div class="delete-actions"><button id="deleteCancel" class="delete-cancel" type="button">取消</button><button id="deleteConfirm" class="delete-confirm" type="button">确认删除</button></div></div></div>
   <div id="taskLimitAlert" class="review-dialog capacity-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK LIMIT</div><h2>当下囤积任务过多</h2></div><button class="close" data-close="taskLimitAlert" type="button" aria-label="关闭">×</button></div><p>请先一件一件事情来，或者先生成灵感</p><div class="review-footer capacity-actions"><button class="review-done" id="goIdeasFromLimit" type="button">生成灵感</button></div></div></div>
   <div id="capacityAlert" class="review-dialog capacity-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK LIMIT</div><h2>当前待办已达上限</h2></div><button class="close" data-close="capacityAlert" type="button" aria-label="关闭">×</button></div><p>待办与循环任务当天合计最多 10 项。请完成或整理现有任务后再添加。</p><div class="review-footer capacity-actions"><button class="review-done" id="closeCapacityAlert" type="button">知道了</button></div></div></div>
-  <div id="authDialog" class="auth-dialog hidden"><div class="auth-card"><button id="authClose" class="auth-close" type="button" aria-label="关闭账户弹窗">×</button><div class="eyebrow">ACCOUNT</div><h2 id="authTitle">登录 Task</h2><p id="authDescription">登录后，任务会在不同浏览器和设备间保持同步</p><form id="authForm" class="auth-form"><label>邮箱<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>密码<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="至少 8 位"></label><button id="authSubmit" class="auth-primary" type="submit">登录</button></form><form id="usernameForm" class="auth-form hidden"><label>用户名<input id="authUsername" type="text" maxlength="20" required placeholder="怎么称呼你" autocomplete="nickname"></label><button id="usernameSubmit" class="auth-primary" type="submit">完成</button></form><div id="authActions" class="auth-actions"><button id="authModeToggle" class="auth-secondary" type="button">创建新账号</button><button id="resetPassword" class="auth-secondary" type="button">发送密码重置邮件</button></div><p id="authLink" class="auth-link hidden"></p><p id="authStatus" class="auth-status"></p></div></div></div>
+  <div id="authDialog" class="auth-dialog hidden"><div class="auth-card"><button id="authClose" class="auth-close" type="button" aria-label="关闭账户弹窗">×</button><div class="eyebrow">ACCOUNT</div><h2 id="authTitle">登录 UpLoop</h2><p id="authDescription">登录后，任务会在不同浏览器和设备间保持同步</p><form id="authForm" class="auth-form"><label>邮箱<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>密码<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="至少 8 位"></label><button id="authSubmit" class="auth-primary" type="submit">登录</button></form><form id="usernameForm" class="auth-form hidden"><label>用户名<input id="authUsername" type="text" maxlength="20" required placeholder="怎么称呼你" autocomplete="nickname"></label><button id="usernameSubmit" class="auth-primary" type="submit">完成</button></form><div id="authActions" class="auth-actions"><button id="authModeToggle" class="auth-secondary" type="button">创建新账号</button><button id="resetPassword" class="auth-secondary" type="button">发送密码重置邮件</button></div><p id="authLink" class="auth-link hidden"></p><p id="authStatus" class="auth-status"></p></div></div></div>
 <script>
 const screens={start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
 let overviewLinks=[];
@@ -590,7 +592,7 @@ function setAuthMode(signup){
   document.getElementById('usernameForm').classList.add('hidden');
   document.getElementById('authForm').classList.remove('hidden');
   document.getElementById('authActions').classList.remove('hidden');
-  document.getElementById('authTitle').textContent=signup?'创建 Task 账号':'登录 Task';
+  document.getElementById('authTitle').textContent=signup?'创建 UpLoop 账号':'登录 UpLoop';
   document.getElementById('authDescription').textContent=signup?'使用邮箱和密码保存你的任务，并在其他浏览器恢复':'登录后，任务会在不同浏览器和设备间保持同步';
   document.getElementById('authSubmit').textContent=signup?'注册':'登录';
   document.getElementById('authModeToggle').textContent=signup?'已有账号，直接登录':'创建新账号';
@@ -964,13 +966,12 @@ const KIND_ICONS={
 const KIND_NAMES={task:'To-do',idea:'灵感',routine:'清单'};
 window.Task=window.Task||{};window.Task.kindIcon=kind=>'<span class="tkind-icon is-'+kind+'" title="'+KIND_NAMES[kind]+'" aria-label="'+KIND_NAMES[kind]+'">'+KIND_ICONS[kind]+'</span>';window.Task.kindChip=(kind,label)=>'<span class="tkind is-'+kind+'">'+KIND_ICONS[kind]+'<span>'+(label||KIND_NAMES[kind])+'</span></span>';
 // Task dimensions shown on every card: only what the user actually chose.
-// 项目（非“未分类”）· 场景 · 优先级（非“其他”）· 循环 · 截止（Done 上显示；To-do 用单独的截止标签）
+// 项目（非“未分类”）· 场景 · 循环 · 截止（Done 上显示；To-do 用单独的截止标签）
 const PRIORITY_TEXT={'urgent-important':'重要且紧急',important:'重要不紧急',urgent:'紧急不重要'};
 const taskDimsText=(item,withDeadline)=>{
   const dims=[];
   if(item.project&&item.project!=='未分类')dims.push(item.project);
   if(scenarioLabels[item.scenario])dims.push(scenarioLabels[item.scenario]);
-  if(PRIORITY_TEXT[item.priority])dims.push(PRIORITY_TEXT[item.priority]);
   if(item.repeatId)dims.push('循环');
   if(withDeadline&&item.deadline){const due=new Date(item.deadline);if(!Number.isNaN(due.getTime()))dims.push('截止 '+(due.getMonth()+1)+'月'+due.getDate()+'日');}
   return dims.join(' · ');
@@ -1659,7 +1660,6 @@ function openTaskForm(idea){
     return;
   }
   document.getElementById('newTaskTitle').value=idea||'';
-  document.getElementById('newTaskReview').checked=false;
   document.getElementById('newTaskRepeatToggle').checked=false;
   document.getElementById('newTaskRepeatField').classList.add('hidden');document.getElementById('taskDeadlineField').classList.remove('hidden');
   document.getElementById('newTaskRepeatDays').value='7';
@@ -1704,7 +1704,6 @@ document.addEventListener('click',event=>{
 document.getElementById('newTodo').onclick=()=>openNewTask('');
 const openDoneForm=()=>{
   if(!requireAccount())return;
-  document.getElementById('newDoneReview').checked=false;
   document.getElementById('newDoneRepeatToggle').checked=false;
   document.getElementById('newDoneRepeatField').classList.add('hidden');
   document.getElementById('newDoneRepeatDays').value='7';
@@ -1929,12 +1928,11 @@ function addTaskToList(){
     return;
   }
   if(isRepeating&&(!Number.isInteger(repeatDays)||repeatDays<1||repeatDays>365)){document.getElementById('newTaskRepeatDays').focus();return;}
-  const priorityLabel=document.querySelector('#todoSheet .priority-choice .choice.active')?.textContent.trim()||'其他';
-  const priority=document.querySelector('#todoSheet .priority-choice .choice.active')?.dataset.priority||priorityIds[priorityLabel]||'other';
-  const projectButton=document.querySelector('#todoSheet .project-list .project.active');
-  const project=projectButton?projectButton.textContent.trim():'未分类';
   const scenario=document.getElementById('newTaskScenario').value||'life';
-  const reviewRequired=document.getElementById('newTaskReview').checked;
+  const projectButton=document.querySelector('#todoSheet .project-list .project.active');
+  const project=scenario==='work'&&projectButton?projectButton.textContent.trim():'未分类';
+  const priority='other';
+  const reviewRequired=false;
   const id='task_'+Date.now();
   if(isRepeating){
     if(!taskLimitAllows(0,{startDay:dateKey(new Date()),repeatDays})){document.getElementById('capacityAlert').classList.remove('hidden');return;}
@@ -1983,7 +1981,6 @@ function addTaskToList(){
   group.appendChild(row);
   document.getElementById('todoSheet').classList.add('hidden');
   document.getElementById('newTaskTitle').value='';
-  document.getElementById('newTaskReview').checked=false;
   updateCounts();
   applyTodoFilters();
   persistAppState();
@@ -1997,10 +1994,10 @@ function addDoneEvent(){
   const repeatDays=Number(document.getElementById('newDoneRepeatDays').value);
   if(isRepeating&&(!Number.isInteger(repeatDays)||repeatDays<1||repeatDays>365)){document.getElementById('newDoneRepeatDays').focus();return;}
   const difficulty='easy';
-  const priorityLabel=document.querySelector('#eventSheet .priority-choice .choice.active')?.textContent.trim()||'其他';
-  const priority=document.querySelector('#eventSheet .priority-choice .choice.active')?.dataset.priority||priorityIds[priorityLabel]||'other';
+  const scenario=document.getElementById('newDoneScenario').value||'life';
   const projectButton=document.querySelector('#eventSheet .project-list .project.active');
-  const project=projectButton?projectButton.textContent.trim():'未分类';
+  const project=scenario==='work'&&projectButton?projectButton.textContent.trim():'未分类';
+  const priority='other';
   const date=document.querySelector('#eventSheet input[type="date"]').value;
   const time=document.querySelector('#eventSheet input[type="time"]').value;
   if(isRepeating&&!taskLimitAllows(0,{startDay:shiftDayKey(date||dateKey(new Date()),1),repeatDays})){document.getElementById('capacityAlert').classList.remove('hidden');return;}
@@ -2013,21 +2010,20 @@ function addDoneEvent(){
   row.dataset.difficulty=difficulty;
   row.dataset.deadline='';
   row.dataset.completed=String(Number.isNaN(completed)?Date.now():completed);
-  row.dataset.reviewRequired=document.getElementById('newDoneReview').checked?'true':'false';
-  row.dataset.scenario=document.getElementById('newDoneScenario').value||'life';row.dataset.display=display;row.dataset.priority=priority;
+  row.dataset.reviewRequired='false';
+  row.dataset.scenario=scenario;row.dataset.display=display;row.dataset.priority=priority;
   const copy=document.createElement('div');
   copy.className='done-copy';
   const strong=document.createElement('strong');
   strong.textContent=title;
   const meta=document.createElement('small');
-  meta.textContent=taskDimsText({project,scenario:document.getElementById('newDoneScenario').value||'life',priority},false);
+  meta.textContent=taskDimsText({project,scenario},false);
   copy.append(strong,meta);
   row.append(copy);
   enhanceSwipeRow(row,'done');
   document.getElementById('doneList').prepend(row);
   document.getElementById('eventSheet').classList.add('hidden');
   document.getElementById('newDoneTitle').value='';
-  document.getElementById('newDoneReview').checked=false;
   updateCounts();
   applyDoneFilters();
   renderReviewList();
@@ -2083,7 +2079,7 @@ document.querySelectorAll('.filter-control').forEach(control=>{
   control.querySelectorAll('.filter-option').forEach(option=>bindFilterOption(control,option));
 });
 document.addEventListener('click',()=>document.querySelectorAll('.filter-menu').forEach(menu=>menu.classList.add('hidden')));
-const setScenarioChoice=(inputId,value)=>{const input=document.getElementById(inputId);if(!input)return;input.value=value;input.parentElement.querySelectorAll('[data-scenario]').forEach(button=>button.classList.toggle('active',button.dataset.scenario===value));};
+const setScenarioChoice=(inputId,value)=>{const input=document.getElementById(inputId);if(!input)return;input.value=value;input.parentElement.querySelectorAll('[data-scenario]').forEach(button=>button.classList.toggle('active',button.dataset.scenario===value));const form=input.closest('form'),picker=form?.querySelector('.project-picker');if(picker){picker.classList.toggle('hidden',value!=='work');if(value!=='work'){picker.querySelectorAll('.project.active').forEach(button=>button.classList.remove('active'));const search=picker.querySelector('.project-search');if(search)search.value='';picker.querySelector('.new-project-field')?.classList.add('hidden');}}form?.dispatchEvent(new CustomEvent('task-scenario-change'));};
 document.querySelectorAll('.scenario-choice [data-scenario]').forEach(button=>button.onclick=()=>setScenarioChoice(button.closest('.form-field').querySelector('input[type="hidden"]').id,button.dataset.scenario));
 document.getElementById('newTaskRepeatToggle').onchange=event=>{document.getElementById('newTaskRepeatField').classList.toggle('hidden',!event.target.checked);document.getElementById('taskDeadlineField').classList.toggle('hidden',event.target.checked);};
 document.getElementById('newDoneRepeatToggle').onchange=event=>document.getElementById('newDoneRepeatField').classList.toggle('hidden',!event.target.checked);
@@ -2206,7 +2202,6 @@ initAuth();
 <script defer src="./js/onboarding.js"></script>
 <script defer src="./js/chat.js"></script>
 <script defer src="./js/wellness.js"></script>
-<script defer src="./js/focus.js"></script>
 <script defer src="./js/records.js"></script>
 <script defer src="./js/task-hub.js"></script>
 <script defer src="./js/date-views.js"></script>

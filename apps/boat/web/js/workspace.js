@@ -31,7 +31,7 @@
         const end = shiftDay(rule.startDay, Number(rule.repeatDays));
         while (day < end && state.done.some(item => item.repeatId === rule.id && item.occurrenceDay === day)) day = shiftDay(day, 1);
         return day < end ? [{ id: "task:repeat:" + rule.id, sourceId: rule.id, kind: "task", title: rule.title,
-          meta: "循环 · " + (rule.project || "未分类"), completed: false, scenario: rule.scenario || "life", repeating: true, repeatDay: day }] : [];
+          meta: "循环 · " + (rule.project || "未分类"), project: rule.project || "", plan: rule.occurrencePlans?.[day] || rule.plan || null, completed: false, scenario: rule.scenario || "life", repeating: true, repeatDay: day }] : [];
       }),
       ...state.ideas.map(item => ({ id: "idea:" + item.id, sourceId: item.id, kind: "idea", title: item.text, meta: "灵感", completed: false, createdAt: item.createdAt || "" })),
       ...routines.map(item => ({ id: "routine:" + item.id, sourceId: item.id, kind: "routine", title: item.title,
