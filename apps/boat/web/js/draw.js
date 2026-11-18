@@ -90,10 +90,10 @@
     const sig = (signed ? "1" : "0") + JSON.stringify(cards.map(c => [c.id, c.title, c.deadline, c.scene, progress(c.plan)?.done]));
     if (sig === signature && root.dataset.view === (drawn ? "drawn" : "deck")) return;
     signature = sig;
-    if (!signed || !cards.length) { root.dataset.view = "empty"; root.innerHTML = '<header class="dr-head"><h1>Overview</h1></header>' + (signed ? emptyHtml() : signInHtml()); drawn = null; return; }
+    if (!signed || !cards.length) { root.dataset.view = "empty"; root.innerHTML = '<header class="dr-head"><h1>Task Pull</h1></header>' + (signed ? emptyHtml() : signInHtml()); drawn = null; return; }
     index = Math.min(index, cards.length - 1); drawn = null;
     root.dataset.view = "deck";
-    root.innerHTML = '<header class="dr-head"><h1>Overview</h1><button type="button" class="dr-add" data-act="add" aria-label="新建任务">＋</button></header>' +
+    root.innerHTML = '<header class="dr-head"><h1>Task Pull</h1><button type="button" class="dr-add" data-act="add" aria-label="新建任务">＋</button></header>' +
       '<p class="dr-lead">今天先做哪一件？</p><div class="dr-stage"><div class="dr-deck" data-deck>' + cards.map(cardHtml).join("") + '</div></div>' +
       '<div class="dr-pager" aria-hidden="true"></div><p class="dr-hint" data-hint></p>' +
       '<div class="dr-actions"><button type="button" class="dr-ghost-btn" data-act="shuffle">随机抽一张</button><button type="button" class="dr-primary" data-act="draw">抽取这张</button></div>';

@@ -147,7 +147,7 @@
     detail.hidden = false;
     const linked = overviewLinks.filter(link => (link.from === node.id || link.to === node.id) && all.some(item => item.id === (link.from === node.id ? link.to : link.from)));
     detail.innerHTML = '<div class="ws-detail-head"><span>' + groups[node.kind] + '</span><button type="button" data-close-detail aria-label="关闭详情">×</button></div>' +
-      '<h2>' + escape(node.title) + '</h2><p>' + escape(node.meta) + '</p><button type="button" class="ws-light-button" data-open-node>在 Manage 中打开 ↗</button>' +
+      '<h2>' + escape(node.title) + '</h2><p>' + escape(node.meta) + '</p><button type="button" class="ws-light-button" data-open-node>在 My Tasks 中打开 ↗</button>' +
       (node.kind === "task" && !node.completed ? '<button type="button" class="ws-light-button" data-complete-node>标记完成</button>' : '') +
       '<h3>关联</h3><div class="ws-links">' + (linked.map(link => {
         const other = all.find(item => item.id === (link.from === node.id ? link.to : link.from));
@@ -254,8 +254,13 @@
     try { sessionStorage.setItem("task-manage-section", name); } catch {}
     const screen = document.getElementById(name + "Screen");
     screen.prepend(tabs); tabs.hidden = false;
-    tabs.innerHTML = '<header class="ws-bar"><h1>Manage</h1><button type="button" class="ws-add" id="wsManageAdd" aria-label="新增">＋</button></header><nav class="ws-manage-tabs ws-chips" aria-label="管理内容">' + [["todo","To-do"],["done","Done"],["routine","Checklist"],["idea","Ideas"],["all","All"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + (key === name ? 'page' : 'false') + '" aria-pressed="' + (key === name) + '">' + label + '</button>').join('') + '</nav>';
+    const voiceFace = String(B.aiFace || "").replace("task-dock-ai-face", "ws-voice-face");
+    tabs.innerHTML = '<header class="ws-bar"><h1>My Tasks</h1><button type="button" class="ws-voice-entry" id="wsVoiceEntry" aria-label="语音或 AI 新建任务" title="说一句，AI 帮你理清">' + voiceFace + '</button><button type="button" class="ws-add" id="wsManageAdd" aria-label="新增">＋</button></header><nav class="ws-manage-tabs ws-chips" aria-label="管理内容">' + [["todo","To-do"],["done","Done"],["routine","Checklist"],["idea","Ideas"],["all","All"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + (key === name ? 'page' : 'false') + '" aria-pressed="' + (key === name) + '">' + label + '</button>').join('') + '</nav>';
     tabs.querySelectorAll("[data-manage]").forEach(button => button.onclick = () => navigate("manage", button.dataset.manage));
+    const voiceBtn = tabs.querySelector("#wsVoiceEntry");
+    voiceBtn.onclick = () => { if (B.assistant?.open) B.assistant.open({ mode: name === "done" ? "done" : "task" }); };
+    // Same gesture as the old dock orb: tap to open, press-and-hold to talk.
+    if (B.voice?.bindTrigger) B.voice.bindTrigger(voiceBtn);
     // One add button per section, in the compact bar; the screens' own headers are hidden by CSS.
     tabs.querySelector("#wsManageAdd").onclick = () => {
       if (name === "all" || name === "todo") document.getElementById("newTodo")?.click();
@@ -271,7 +276,7 @@
   function init() {
     try { const saved = sessionStorage.getItem("task-manage-section"); if (MANAGE_PAGES.includes(saved)) manage = saved; } catch {}
     root = document.createElement("section"); root.id = "overviewScreen"; root.className = "screen work hidden ws-overview";
-    root.innerHTML = '<header class="ws-bar"><h1>Overview</h1></header>';
+    root.innerHTML = '<header class="ws-bar"><h1>Task Pull</h1></header>';
     document.querySelector(".phone").appendChild(root); screens.overview = root;
     board = document.createElement("section"); board.id = "allScreen"; board.className = "screen work hidden ws-all";
     board.innerHTML = '<div class="ws-tools"><div class="ws-tools-row"><input type="search" id="wsSearch" placeholder="搜索" aria-label="搜索"><div class="ws-month"><button type="button" data-month-shift="-1" aria-label="上个月">‹</button><span id="wsMonth"></span><button type="button" data-month-shift="1" aria-label="下个月">›</button></div></div><div id="wsChips" class="ws-chips" role="group" aria-label="类型筛选"></div></div><div id="wsRoutineStatus" role="status"></div><div id="wsContent" class="ws-timeline"></div><aside id="wsDetail" class="ws-detail" aria-label="内容详情" hidden></aside>';

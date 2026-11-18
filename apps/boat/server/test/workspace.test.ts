@@ -64,7 +64,7 @@ describe("workspace relationships and daily summary", () => {
     const source = readFileSync(new URL("../../web/js/workspace.js", import.meta.url), "utf8");
     const overviewHtml = source.match(/root\.id = "overviewScreen"[\s\S]*?root\.innerHTML = ([^;]+);/)?.[1] || "";
     const allHtml = source.match(/board\.id = "allScreen"[\s\S]*?board\.innerHTML = ([^;]+);/)?.[1] || "";
-    assert.match(overviewHtml, /Overview/);
+    assert.match(overviewHtml, /Task Pull/);
     assert.doesNotMatch(overviewHtml, /ws-timeline|wsContent|wsSearch|wsMonth/);
     assert.match(allHtml, /ws-timeline/);
     assert.match(allHtml, /id="wsContent"/);
