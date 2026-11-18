@@ -205,6 +205,12 @@ describe("AI page, Manage and timeline wiring", () => {
     assert.ok(at("workspace.js") < at("draw.js"));
   });
 
+  it("draw card ornament uses CSS shapes instead of platform emoji glyphs", () => {
+    const drawCss = read("css/draw.css");
+    assert.match(drawCss, /\.draw \.dr-face::after\s*\{[^}]*content:''[^}]*repeating-conic-gradient/s);
+    assert.doesNotMatch(drawCss, /\.draw \.dr-face::after\s*\{[^}]*content:['"][^'"]*[\u2600-\u27ff][^'"]*['"]/s);
+  });
+
   it("opens the same conversation from the Manage + buttons", () => {
     assert.match(html, /Task\.assistant\.open\(\{mode:'task'/);
     assert.match(html, /Task\.assistant\.open\(\{mode:'done'/);

@@ -158,7 +158,15 @@
       stage.setPointerCapture?.(event.pointerId); root.classList.add("is-dragging");
     });
     root.addEventListener("pointermove", event => {
-      if (!dragging || dragging.id !== event.pointerId) return;
+      if (!dragging || dragging.id !== event.pointerId) {
+        const stage = event.target.closest(".dr-stage");
+        if (stage && event.pointerType === "mouse" && !reduce()) {
+          const rect = stage.getBoundingClientRect();
+          root.style.setProperty("--scene-pointer-x", ((event.clientX - rect.left) / rect.width - .5) * 14 + "px");
+          root.style.setProperty("--scene-pointer-y", ((event.clientY - rect.top) / rect.height - .5) * 12 + "px");
+        }
+        return;
+      }
       dragging.dx = event.clientX - dragging.x; dragging.dy = event.clientY - dragging.y;
       if (Math.abs(dragging.dx) > 6 || Math.abs(dragging.dy) > 6) dragging.moved = true;
       const front = deck.children[index]; if (!front) return;
@@ -176,6 +184,9 @@
       if (dy < -70 && Math.abs(dy) > Math.abs(dx)) draw();
     };
     root.addEventListener("pointerup", release); root.addEventListener("pointercancel", () => release());
+    root.addEventListener("pointerleave", () => {
+      root.style.removeProperty("--scene-pointer-x"); root.style.removeProperty("--scene-pointer-y");
+    });
     root.addEventListener("keydown", event => {
       if (drawn || root.dataset.view !== "deck") return;
       if (event.key === "ArrowRight") { event.preventDefault(); go(index + 1); } else if (event.key === "ArrowLeft") { event.preventDefault(); go(index - 1); }
@@ -197,6 +208,10 @@
     screen.querySelectorAll(":scope > .ws-bar").forEach(n => n.remove());
     root = document.createElement("section"); root.id = "taskDraw"; root.className = "draw"; root.setAttribute("aria-label", "抽取任务卡");
     screen.appendChild(root);
+    screen.addEventListener("scroll", () => {
+      if (reduce()) return;
+      root.style.setProperty("--scene-scroll-y", Math.min(30, screen.scrollTop * .12) + "px");
+    }, { passive: true });
     root.addEventListener("click", event => { const b = event.target.closest("[data-act]"); if (b && actions[b.dataset.act]) { event.preventDefault(); actions[b.dataset.act](); } });
     wireDeck(); render();
     document.addEventListener("task-navigation", () => { if (!screen.classList.contains("hidden")) { drawn = null; signature = ""; render(); } });
