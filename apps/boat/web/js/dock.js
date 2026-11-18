@@ -40,13 +40,13 @@
   };
 
   var SLOTS = [
-    { key: "overview", label: "Overview", screen: "overview" },
-    { key: "manage", label: "Manage", screen: "manage" },
-    { key: "today", label: "Today", screen: "today" }
+    { key: "overview", label: "Task Pull", screen: "overview" },
+    { key: "manage", label: "My Tasks", screen: "manage" },
+    { key: "today", label: "Daily Recap", screen: "today" }
   ];
 
   var SCREEN_TO_SLOT = {
-    start: "ai", todo: "manage", taskHub: "manage", overview: "overview", cal: "manage",
+    start: "manage", todo: "manage", taskHub: "manage", overview: "overview", cal: "manage",
     idea: "manage", routine: "manage", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
     done: "manage",
@@ -68,9 +68,6 @@
     dock.id = "taskDock";
     dock.className = "task-dock";
     dock.innerHTML =
-      '<button id="taskDockAi" class="task-dock-ai" type="button" aria-label="和 AI 对话">' +
-        AI_FACE + '<span class="task-dock-ai-label">AI</span>' +
-      '</button>' +
       '<nav class="task-dock-pill" style="grid-template-columns:repeat(' + SLOTS.length + ',minmax(0,1fr))" aria-label="主导航">' +
         SLOTS.map(function (slot) {
           return '<button class="task-dock-item" type="button" data-dock="' + slot.key + '" aria-label="' + slot.label + '">' +
@@ -82,7 +79,6 @@
       '</nav>';
     phone.appendChild(dock);
 
-    var ai = dock.querySelector("#taskDockAi");
     var items = Array.prototype.slice.call(dock.querySelectorAll(".task-dock-item"));
 
     function go(name) {
@@ -94,18 +90,6 @@
       if (B.workspace && name === "manage") B.workspace.navigate("manage");
       else if (typeof window.showScreen === "function") window.showScreen(name);
     }
-
-    ai.addEventListener("click", function () {
-      go("start");
-      var start = document.getElementById("startScreen");
-      if (start) start.scrollTop = start.scrollHeight;
-      var input = document.getElementById("taskAssistInput") || document.getElementById("taskChatInput");
-      if (input) {
-        window.setTimeout(function () {
-          try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
-        }, 60);
-      }
-    });
 
     items.forEach(function (item) {
       item.addEventListener("click", function () {
@@ -141,7 +125,6 @@
         item.classList.toggle("active", active);
         item.setAttribute("aria-current", active ? "page" : "false");
       });
-      ai.classList.toggle("active", key === "ai");
     }
 
     function setBadge(slotKey, text, dot) {
