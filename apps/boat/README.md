@@ -25,7 +25,7 @@ Wellness 自 2026-11-09 起可逆停用：`WELLNESS_ENABLED` 默认关闭，仅�
 | Idea | 独立灵感页、独立周日期选择、记录与转任务；原有灵感数据沿用 | `web/index.html`、`web/js/date-views.js` |
 | Routine | 自建、按日勾选；可选有序步骤，最多 10 步、每步最多 60 字，完成后分行展开 | `server/src/routine/`、`web/js/records.js` |
 | Today | Cal 月历和选中日记录在前，战报与日记在后；Done 管理归 Task | `web/index.html`、`web/js/records.js`、`server/src/report/` |
-| Focus | 服务端时间源、暂停 / 继续 / 结束、刷新恢复、本地背景 | `server/src/focus/`、`web/js/focus.js` |
+| Focus | 服务端时间源、暂停 / 继续 / 结束（网页端倒计时界面已移除，仅设备端与聊天意图使用） | `server/src/focus/` |
 | 账号与用量 | 导出、删除；月费上限默认 50 元，应用内无额度数字，超限软停 | `server/src/account/`、`usage/` |
 | 设备 API | `taskr_` 设备令牌、撤销、对话限流、CORS 白名单；`/v1/chat`、`/v1/summary` 和专注接口 | `server/src/devices/`、`auth/session.ts`、`chat/routes.ts` |
 | KB / 记忆 | 知识库来源、区间、版本与个人修正；可选事件投影、日摘要，依赖 002 迁移 | `server/src/wellness/logic/kb.ts`、`kb/`、`memory/` |

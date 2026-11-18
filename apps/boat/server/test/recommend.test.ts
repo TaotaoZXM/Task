@@ -58,7 +58,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
   });
 
   it("new modules load as deferred scripts, with no build step", () => {
-    for (const file of ["onboarding.js", "chat.js", "wellness.js", "focus.js", "records.js", "task-hub.js", "dock.js"]) {
+    for (const file of ["onboarding.js", "chat.js", "wellness.js", "records.js", "task-hub.js", "dock.js"]) {
       assert.ok(webIndex.includes(`<script defer src="./js/${file}"></script>`));
       assert.ok(readFileSync(join(root, "web", "js", file), "utf8").length > 0);
     }
@@ -71,11 +71,11 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "task-v35"/);
+    assert.match(sw, /const CACHE = "task-v38"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
-    for (const file of ["chat.js", "wellness.js", "focus.js", "onboarding.js", "records.js", "task-hub.js", "dock.js", "opengym.css", "dock.css", "task-hub.css", "subpages.css"]) {
+    for (const file of ["chat.js", "wellness.js", "onboarding.js", "records.js", "task-hub.js", "dock.js", "opengym.css", "dock.css", "task-hub.css", "subpages.css"]) {
       assert.ok(sw.includes(file));
     }
     // API bypass must follow the mount prefix, not assume the host root.
@@ -277,7 +277,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
   });
 
   it("F-S5: no quota/usage amounts on any application surface", () => {
-    const surfaces = [webIndex, ...["onboarding.js", "chat.js", "wellness.js", "focus.js", "records.js", "task-hub.js", "dock.js"]
+    const surfaces = [webIndex, ...["onboarding.js", "chat.js", "wellness.js", "records.js", "task-hub.js", "dock.js"]
       .map((f) => readFileSync(join(root, "web", "js", f), "utf8"))];
     for (const surface of surfaces) {
       // PRD forbids RMB symbols and quota/usage NUMBERS; a sentence stating
@@ -327,13 +327,6 @@ describe("new front-end modules expose testable pure helpers", () => {
     const B = loadFrontend("wellness.js") as unknown as { wellness: { shiftDay: (d: string, n: number) => string } };
     assert.equal(B.wellness.shiftDay("2026-11-04", 1), "2026-11-05");
     assert.equal(B.wellness.shiftDay("2026-12-31", 1), "2027-01-01");
-  });
-
-  it("focus clock formatting", () => {
-    const B = loadFrontend("focus.js") as unknown as { focus: { clock: (n: number) => string; backgrounds: unknown[] } };
-    assert.equal(B.focus.clock(90), "01:30");
-    assert.equal(B.focus.clock(0), "00:00");
-    assert.equal(B.focus.backgrounds.length, 3);
   });
 
   it("chat card rendering never shows a quota amount", () => {

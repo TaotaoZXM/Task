@@ -347,10 +347,11 @@
     const title=document.getElementById('newTaskTitle').value.trim();if(!title){document.getElementById('newTaskTitle').focus();return;}
     const repeating=document.getElementById('newTaskRepeatToggle').checked,repeatDays=Number(document.getElementById('newTaskRepeatDays').value);
     if(repeating&&(!Number.isInteger(repeatDays)||repeatDays<1||repeatDays>365)){document.getElementById('newTaskRepeatDays').reportValidity();return;}
-    const priority=document.querySelector('#todoSheet [data-priority].active')?.dataset.priority||'other',project=document.querySelector('#todoSheet .project.active')?.textContent.trim()||'未分类';
+    const scenario=document.getElementById('newTaskScenario').value||'life';
+    const project=scenario==='work'?(document.querySelector('#todoSheet .project.active')?.textContent.trim()||'未分类'):'未分类';
     const date=taskDeadlineValue,time=document.getElementById('taskDeadlineTime').value,deadline=date?date+'T'+(time||'23:59'):'';
     document.getElementById('todoSheet').classList.add('hidden');
-    startDraft({id:uid(),kind:'task',title,task:{priority,project,scenario:document.getElementById('newTaskScenario').value,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},createdAt:new Date().toISOString()},true);
+    startDraft({id:uid(),kind:'task',title,task:{priority:'other',project,scenario,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},createdAt:new Date().toISOString()},true);
   };
   const decomposeTask=row=>{
     if(row.taskPlan){open(row);return;}

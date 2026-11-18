@@ -76,7 +76,7 @@ async function completeTask(db: Db, userId: string, command: VoiceCommand): Prom
   const todo = (Array.isArray(state.todo) ? state.todo : []) as Array<Record<string, unknown>>;
   const matches = todo.filter(task => String(task.title).trim() === command.title?.trim());
   if (command.action === "complete_task" && matches.length !== 1) {
-    return { reply: matches.length > 1 ? "找到多条同名任务，请在 Task 中选择要完成的那条。" : `没有找到「${command.title}」。如果是补记，请说「补记完成：${command.title}」。`, cards: [], intent: "clarify", day: command.day };
+    return { reply: matches.length > 1 ? "找到多条同名任务，请在 UpLoop 中选择要完成的那条。" : `没有找到「${command.title}」。如果是补记，请说「补记完成：${command.title}」。`, cards: [], intent: "clarify", day: command.day };
   }
   const task = (command.action === "complete_task" ? matches[0] : undefined) || { id: randomUUID(), title: command.title, difficulty: "easy", project: "未分类" };
   if (command.action === "complete_task" && task.plan) {
