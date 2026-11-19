@@ -10,7 +10,7 @@
     const toolbar = document.createElement('div');toolbar.className = 'task-property-toolbar';
     form.querySelector('label').after(toolbar);
     [
-      { kind:'scenario', label:'场景', field:form.querySelector('.scenario-choice')?.parentElement },
+      ...(sheet.id==='eventSheet'?[{ kind:'scenario', label:'场景', field:form.querySelector('.scenario-choice')?.parentElement }]:[]),
       { kind:'project', label:'项目', field:form.querySelector('.project-picker') }
     ].forEach(({kind,label,field}) => {
       if(!field)return;

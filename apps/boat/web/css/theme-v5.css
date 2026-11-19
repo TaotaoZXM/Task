@@ -117,7 +117,7 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 .plan-list .plan-row.is-done .plan-circle::after { content:''; position:absolute; left:7px; top:3px; width:6px; height:11px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
 .plan-list .plan-add { border:1px dashed var(--line-strong); }
 .plan-badge { flex:none; align-self:flex-start; padding:3px 12px; border-radius:99px; background:var(--primary); color:var(--on-primary); font-size:12px; font-weight:500; }
-.plan-note { margin-top:18px; padding:16px; border:1px dashed var(--line-strong); border-radius:14px; color:var(--muted); font-size:13px; line-height:2; text-align:center; }
+.plan-note { display:none; }
 .plan-bottom { flex:none; display:grid; grid-template-columns:.8fr 1.2fr; gap:10px; padding:12px 20px max(18px,env(safe-area-inset-bottom)); border-top:1px solid var(--line-soft); background:var(--surface-subtle); }
 .plan-bottom.is-single { display:flex; justify-content:flex-end; }
 .plan-bottom button { min-height:50px; padding:0 12px; white-space:nowrap; border:1px solid var(--line-strong); border-radius:14px; background:var(--surface); color:var(--text-2); font:inherit; font-size:14px; cursor:pointer; }
@@ -285,6 +285,7 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 :root { --card-radius:16px; --card-pad:12px 14px; }
 .phone #todoGroups .task-row.swipe-item, .phone #doneList .done-row.swipe-item, .phone #ideaList .idea-row.idea-card,
 .checklist-card, .ws-tl-event { border:1px solid var(--line); border-radius:var(--card-radius); background:var(--surface); }
+.phone #todoGroups .task-row.swipe-item.is-important { border-color:var(--accent-line); }
 .phone #todoGroups .task-row .swipe-content, .phone #doneList .done-row .swipe-content, .phone #ideaList .idea-card .swipe-content,
 .checklist-card { padding:var(--card-pad); border-radius:calc(var(--card-radius) - 1px); gap:12px; min-height:58px; }
 .phone #todoGroups .task-title, .phone #doneList .done-copy strong, .phone #ideaList .idea-card .idea-text, .checklist-card-copy strong, .ws-tl-open strong { font-size:15px; font-weight:500; line-height:1.5; color:var(--text); }

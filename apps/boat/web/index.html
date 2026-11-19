@@ -392,6 +392,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <link rel="stylesheet" href="./css/theme-v5.css">
 <link rel="stylesheet" href="./css/assistant.css">
 <link rel="stylesheet" href="./css/draw.css">
+<link rel="stylesheet" href="./css/home.css">
 </head>
 <body>
 <script src="./js/features.js"></script>
@@ -492,9 +493,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="todoSheet" class="sheet hidden"><div class="sheet-panel"><div class="sheet-head"><div><div class="eyebrow">NEW TO-DO</div><h2>添加任务</h2></div><button class="close" data-close="todoSheet">×</button></div><form class="form task-entry-form">
     <label>任务内容<input id="newTaskTitle" placeholder="例如：给客户确认最终版本"></label>
     <div class="form-field"><span>场景</span><input type="hidden" id="newTaskScenario" value="life"><div class="choices scenario-choice"><button type="button" class="choice active" data-scenario="life">生活</button><button type="button" class="choice" data-scenario="work">工作</button></div></div>
-    <label class="task-repeat-toggle"><input type="checkbox" id="newTaskRepeatToggle">循环任务</label><label class="task-repeat-days hidden" id="newTaskRepeatField">连续循环天数（含今天）<input id="newTaskRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
+    <div class="form-field"><span>循环任务</span><input type="checkbox" id="newTaskRepeatToggle" class="task-loop-state" aria-hidden="true" tabindex="-1"><div class="choices loop-choice" role="radiogroup" aria-label="循环任务"><button type="button" class="choice active" data-loop="false" role="radio" aria-checked="true">不循环</button><button type="button" class="choice" data-loop="true" role="radio" aria-checked="false">循环</button></div></div><label class="task-repeat-days hidden" id="newTaskRepeatField">连续循环天数（含今天）<input id="newTaskRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
     <div class="form-field deadline-field" id="taskDeadlineField"><span>截止时间（可选）</span><div class="datetime-row"><button type="button" class="deadline-date is-empty" id="taskDeadlineDate" aria-expanded="false">选择日期</button><input type="time" id="taskDeadlineTime" value=""></div><div id="taskDeadlinePicker" class="deadline-picker hidden"><div class="deadline-picker-head"><button type="button" id="taskDeadlinePrev" aria-label="上个月">‹</button><strong id="taskDeadlineTitle"></strong><button type="button" id="taskDeadlineNext" aria-label="下个月">›</button></div><div class="deadline-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div id="taskDeadlineDays" class="deadline-days"></div><button type="button" class="deadline-clear" id="taskDeadlineClear">不填写截止日期</button></div></div>
-    <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldTodo">＋ 新增项目</button></div><div id="newProjectFieldTodo" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><div class="task-add-actions"><button class="sheet-submit">添加</button><button type="button" class="sheet-submit" id="addAndDecompose">添加并拆解任务</button><button type="button" class="sheet-submit hidden" id="editTaskDecompose">任务拆解</button></div>
+    <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldTodo">＋ 新增项目</button></div><div id="newProjectFieldTodo" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><div class="task-add-actions"><button class="sheet-submit">添加</button><button type="button" class="sheet-submit" id="addAndDecompose">添加并拆解任务</button><button type="button" class="sheet-submit hidden" id="editTaskDecompose">任务拆解</button></div><div id="decomposePreview" class="decompose-preview hidden"></div>
   </form></div></div>
   <div id="eventSheet" class="sheet hidden"><div class="sheet-panel"><div class="sheet-head"><div><div class="eyebrow">NEW DONE EVENT</div><h2>记录完成事件</h2></div><button class="close" data-close="eventSheet">×</button></div><form class="form task-entry-form">
     <label>完成内容<input id="newDoneTitle" placeholder="例如：整理完了房间"></label>
@@ -660,7 +661,7 @@ function clearVisibleData(){
 }
 
 function readAppState(){
-  const todo=allTodoItems().filter(item=>!item.repeatId).map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired,scenario:item.scenario||'life',createdAt:item.createdAt||'',plan:item.plan||null,checklistId:item.checklistId||''}));
+  const todo=allTodoItems().filter(item=>!item.repeatId).map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired,important:item.important,scenario:item.scenario||'life',createdAt:item.createdAt||'',plan:item.plan||null,checklistId:item.checklistId||''}));
   const done=[...document.querySelectorAll('#doneList .done-row')].map(row=>({
     id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.dataset.display||'',priority:row.dataset.priority||'other',completed:Number(row.dataset.completed)||null,reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||'',scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',plan:row.taskPlan||null,checklistId:row.dataset.checklistId||''
   }));
@@ -995,14 +996,17 @@ function createTodoRow(item){
   row.dataset.priority=item.priority||'other';
   row.dataset.scenario=item.scenario||'life';
   row.dataset.createdAt=item.createdAt||'';
+  row.dataset.important=item.important?'true':'false';
   if(item.repeatId){row.classList.add('repeat-instance');row.dataset.repeatId=item.repeatId;row.dataset.occurrenceDay=item.occurrenceDay||'';}
   row.dataset.reviewRequired=item.reviewRequired?'true':'false';
   const check=document.createElement('button');
   check.className='check todo-check';check.type='button';check.dataset.taskId=item.id;check.dataset.title=item.title;check.dataset.project=row.dataset.project;check.dataset.difficulty=row.dataset.difficulty;check.dataset.deadline=row.dataset.deadline;check.dataset.display=item.display&&item.display!=='未设置截止时间'?item.display:(item.deadline?new Date(item.deadline).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');check.textContent='○';
   const main=document.createElement('button');main.className='task-main';
-  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span>';
+  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span><button type="button" class="task-important-toggle" aria-pressed="'+row.dataset.important+'" aria-label="'+(item.important?'取消重要标记':'标记为重要')+'" title="'+(item.important?'取消重要标记':'标记为重要')+'">'+(item.important?'★':'☆')+'</button>';
   main.querySelector('.task-title').textContent=item.title;main.querySelector('.meta span').textContent=taskDimsText({project:row.dataset.project,scenario:row.dataset.scenario,priority:row.dataset.priority,repeatId:item.repeatId},false);main.querySelector('.meta span:last-child').textContent=check.dataset.display;
   addDueBadge(main,item.deadline);
+  main.classList.toggle('is-important',Boolean(item.important));
+  main.querySelector('.task-important-toggle').onclick=()=>{const important=row.dataset.important!=='true';row.dataset.important=String(important);main.classList.toggle('is-important',important);const control=main.querySelector('.task-important-toggle');control.textContent=important?'★':'☆';control.setAttribute('aria-pressed',String(important));control.setAttribute('aria-label',important?'取消重要标记':'标记为重要');control.title=important?'取消重要标记':'标记为重要';persistAppState();};
   row.append(check,main);enhanceSwipeRow(row,'task');return row;
 }
 function createDoneRow(item){
@@ -1263,7 +1267,7 @@ function showScreen(name){
   if((name==='cal'||name==='wellness')&&!window.Task?.features?.wellness)name='today';
   if(name==='ledger')name='start';
   if(name==='idea'&&window.Task?.taskHub)window.Task.taskHub.leave();
-  if(name!=='start'&&name!=='overview'&&name!=='all'&&!requireAccount())return;
+  if(name!=='start'&&name!=='home'&&name!=='overview'&&name!=='all'&&!requireAccount())return;
   Object.keys(screens).forEach(key=>screens[key].classList.toggle('hidden',key!==name));
   const active=shellNavFor(name);
   Object.keys(navs).forEach(key=>navs[key].classList.toggle('active',key===active));
@@ -1960,6 +1964,7 @@ function addTaskToList(){
   row.dataset.priority=priority;
   row.dataset.reviewRequired=reviewRequired?'true':'false';row.dataset.scenario=scenario;
   row.dataset.createdAt=new Date().toISOString();
+  row.dataset.important='false';
   const check=document.createElement('button');
   check.className='check todo-check';
   check.dataset.taskId=id;
@@ -1971,11 +1976,12 @@ function addTaskToList(){
   check.textContent='○';
   const main=document.createElement('button');
   main.className='task-main';
-  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span>';
+  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span><button type="button" class="task-important-toggle" aria-pressed="false" aria-label="标记为重要" title="标记为重要">☆</button>';
   main.querySelector('.task-title').textContent=title;
   main.querySelector('.meta span').textContent=taskDimsText({project,scenario,priority},false);
   main.querySelector('.meta span:last-child').textContent=display;
   addDueBadge(main,deadline);
+  main.querySelector('.task-important-toggle').onclick=()=>{const important=row.dataset.important!=='true';row.dataset.important=String(important);main.classList.toggle('is-important',important);const control=main.querySelector('.task-important-toggle');control.textContent=important?'★':'☆';control.setAttribute('aria-pressed',String(important));control.setAttribute('aria-label',important?'取消重要标记':'标记为重要');control.title=important?'取消重要标记':'标记为重要';persistAppState();};
   row.append(check,main);
   enhanceSwipeRow(row,'task');
   group.appendChild(row);
@@ -2081,7 +2087,10 @@ document.querySelectorAll('.filter-control').forEach(control=>{
 document.addEventListener('click',()=>document.querySelectorAll('.filter-menu').forEach(menu=>menu.classList.add('hidden')));
 const setScenarioChoice=(inputId,value)=>{const input=document.getElementById(inputId);if(!input)return;input.value=value;input.parentElement.querySelectorAll('[data-scenario]').forEach(button=>button.classList.toggle('active',button.dataset.scenario===value));const form=input.closest('form'),picker=form?.querySelector('.project-picker');if(picker){picker.classList.toggle('hidden',value!=='work');if(value!=='work'){picker.querySelectorAll('.project.active').forEach(button=>button.classList.remove('active'));const search=picker.querySelector('.project-search');if(search)search.value='';picker.querySelector('.new-project-field')?.classList.add('hidden');}}form?.dispatchEvent(new CustomEvent('task-scenario-change'));};
 document.querySelectorAll('.scenario-choice [data-scenario]').forEach(button=>button.onclick=()=>setScenarioChoice(button.closest('.form-field').querySelector('input[type="hidden"]').id,button.dataset.scenario));
-document.getElementById('newTaskRepeatToggle').onchange=event=>{document.getElementById('newTaskRepeatField').classList.toggle('hidden',!event.target.checked);document.getElementById('taskDeadlineField').classList.toggle('hidden',event.target.checked);};
+  const setRepeatChoice=(inputId,repeating)=>{const input=document.getElementById(inputId);if(!input)return;input.checked=Boolean(repeating);const group=input.closest('.form-field')?.querySelector('.loop-choice');group?.querySelectorAll('[data-loop]').forEach(button=>{const active=(button.dataset.loop==='true')===input.checked;button.classList.toggle('active',active);button.setAttribute('aria-checked',String(active));});input.dispatchEvent(new Event('change',{bubbles:true}));};
+window.setTaskRepeatChoice=setRepeatChoice;
+document.querySelectorAll('.loop-choice [data-loop]').forEach(button=>button.onclick=()=>setRepeatChoice(button.closest('.form-field').querySelector('input[type="checkbox"]').id,button.dataset.loop==='true'));
+document.getElementById('newTaskRepeatToggle').onchange=event=>{document.getElementById('newTaskRepeatField').classList.toggle('hidden',!event.target.checked);document.getElementById('taskDeadlineField').classList.remove('hidden');};
 document.getElementById('newDoneRepeatToggle').onchange=event=>document.getElementById('newDoneRepeatField').classList.toggle('hidden',!event.target.checked);
 document.querySelectorAll('.choices:not(.scenario-choice)').forEach(group=>group.querySelectorAll('.choice:not([data-task-difficulty])').forEach(choice=>choice.onclick=()=>{
   group.querySelectorAll('.choice').forEach(item=>item.classList.remove('active'));
@@ -2214,5 +2223,6 @@ initAuth();
 <script defer src="./js/guide.js"></script>
 <script defer src="./js/assistant.js"></script>
 <script defer src="./js/draw.js"></script>
+<script defer src="./js/home.js"></script>
 </body>
 </html>

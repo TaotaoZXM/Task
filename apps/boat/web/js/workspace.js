@@ -23,7 +23,7 @@
       ...state.done.map(item => ({ ...item, doneAt: item.completed, completed: true }))];
     return [
       ...tasks.map(item => ({ id: "task:" + item.id, sourceId: item.id, kind: "task", title: item.title,
- meta: item.completed ? "已完成" : item.project || "未分类", completed: item.completed, project: item.project || "未分类",
+ meta: item.completed ? "已完成" : item.project || "未分类", completed: item.completed, important: Boolean(item.important), project: item.project || "未分类",
         scenario: item.scenario || "life", deadline: item.deadline || "", doneAt: item.doneAt || null, plan: item.plan || null })),
       ...(state.repeatTasks || []).flatMap(rule => {
         const today = B.dayKey();

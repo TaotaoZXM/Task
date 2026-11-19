@@ -38,7 +38,7 @@
     const nodes = B.workspace?.nodes?.() || [];
     return order(nodes.filter(node => node.kind === "task" && !node.completed).map(node => ({
       id: node.id, sourceId: node.sourceId, title: node.title, scene: node.scenario === "work" ? "work" : "life",
-      project: node.scenario === "work" ? node.project || "" : "", deadline: node.deadline || "", plan: node.plan || null, repeating: Boolean(node.repeating)
+      project: node.scenario === "work" ? node.project || "" : "", important: Boolean(node.important), deadline: node.deadline || "", plan: node.plan || null, repeating: Boolean(node.repeating)
     })));
   }
   const esc = value => B.escape(String(value ?? ""));
