@@ -33,7 +33,7 @@
     return m ? m[0].replace(/[.,;:!?，。；：！？)、】》]+$/g, "") : "";
   };
   const fresh = (mode, from) => ({ mode, from: from || "", step: "say", title: "", date: null, time: "", scene: "", split: undefined, plan: null, busy: false,
-    timeAsked: false, editing: false, widget: null, lastMode: "create", lastFeedback: "", ticket: (F?.ticket || 0) + 1,
+    timeAsked: false, deadlineAsked: false, editing: false, widget: null, lastMode: "create", lastFeedback: "", ticket: (F?.ticket || 0) + 1,
     project: "", projectAsked: false, repeat: undefined, repeatDays: 0,
     linkQueue: [], linkSteps: [], linkConfidence: "" });
   const faceInner = () => String(B.aiFace || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/taskDock(Hair|Shirt)/g, "as$1");
@@ -112,15 +112,11 @@
   const card = (inner, cls) => '<div class="as-card as-live ' + (cls || "") + '">' + inner + '</div>';
 
   function dateCard() {
-    const past = F.mode === "done";
-    return card(dateOptions(now(), past ? "past" : "future").map(o => opt("pick-date", o.key, o.label, o.sub)).join("") +
-      opt("pick-calendar", "", "选个日期", "打开日历") + (past ? "" : opt("pick-date", "", "暂不设置", "之后可补充日期")) +
-      '<input type="date" class="as-date" data-date-input ' + (past ? 'max="' + ymd(now()) + '"' : 'min="' + ymd(now()) + '"') + ' tabindex="-1" aria-hidden="true">', "as-opts");
+    if (F.mode === "task") return card('<div class="as-deadline-controls"><label>日期<input type="date" data-deadline-date value="' + esc(F.date || '') + '"></label><label>时间<input type="time" data-deadline-time value="' + esc(F.time || '') + '"></label></div>' + opt("confirm-deadline", "", "确定", "") + opt("skip-deadline", "", "暂不设置", "之后可补充日期"), "as-opts");
+    return card(dateOptions(now(), "past").map(o => opt("pick-date", o.key, o.label, o.sub)).join("") + opt("pick-calendar", "", "选个日期", "打开日历") + '<input type="date" class="as-date" data-date-input max="' + ymd(now()) + '" tabindex="-1" aria-hidden="true">', "as-opts");
   }
   function timeCard() {
-    const past = F.mode === "done", list = timeOptions(F.date, now(), past ? "past" : "future");
-    return card(list.map(o => opt("pick-time", o.key, o.label, o.sub)).join("") + opt("pick-clock", "", "自己定", "几点几分") +
-      (past ? "" : opt("pick-time", "-", "不限时间", "当天内都行")) + '<input type="time" class="as-date" data-time-input tabindex="-1" aria-hidden="true">', "as-opts as-times");
+    return card(timeOptions(F.date, now(), "past").map(o => opt("pick-time", o.key, o.label, o.sub)).join("") + opt("pick-clock", "", "自己定", "几点几分") + '<input type="time" class="as-date" data-time-input tabindex="-1" aria-hidden="true">', "as-opts as-times");
   }
   const sceneCard = () => card(Object.entries(SCENES).map(([k, name]) => opt("pick-scene", k, name, k === "work" ? "项目、会议、客户" : "家务、出行、办事")).join(""), "as-opts");
   const knownProjects = () => {
@@ -160,7 +156,7 @@
   const retryCard = msg => card('<p class="as-err" role="alert">' + esc(msg) + '</p><div class="as-opts-inline">' + opt("retry", "", "再试一次") + opt("create-plain", "", "只加任务，不拆") + '</div>', "as-opts");
   /* ---------- flow ---------- */
   const missing = () => F.mode === "task"
-    ? (!F.scene ? "scene" : F.repeat === undefined ? "repeat" : F.repeat && !F.repeatDays ? "repeatDays" : F.date === null ? "date" : F.date && !F.time && !F.timeAsked ? "time" : F.scene === "work" && !F.projectAsked ? "project" : F.split === undefined ? "split" : "")
+    ? (!F.scene ? "scene" : F.repeat === undefined ? "repeat" : F.repeat && !F.repeatDays ? "repeatDays" : !F.deadlineAsked ? "date" : F.scene === "work" && !F.projectAsked ? "project" : F.split === undefined ? "split" : "")
     : (F.date === null ? "date" : F.date && !F.time && !F.timeAsked ? "time" : !F.scene ? "scene" : "");
   const QUESTION = {
     date: () => (F.mode === "done" ? "是哪一天完成的？" : "什么时候要完成？"),
@@ -196,7 +192,7 @@
     F.title = Array.from(String(d.title || "").trim()).slice(0, 80).join("") || F.title;
     F.date = d.date || null;
     F.time = d.time || "";
-    F.timeAsked = false;
+    F.timeAsked = false; F.deadlineAsked = Boolean(d.date);
     F.scene = d.scene === "work" || d.scene === "life" ? d.scene : "";
     if (d.project) { F.project = d.project; F.projectAsked = true; } else { F.project = ""; F.projectAsked = false; }
     if (d.repeat === true && Number(d.repeatDays) >= 1) { F.repeat = true; F.repeatDays = Number(d.repeatDays); }
@@ -267,7 +263,7 @@
     F = fresh(mode, source);
     if (!keepThread) enterChat();
     Object.assign(F, { title: parsed.title, date: parsed.date || null, time: parsed.time });
-    F.scene = parsed.scenario || "";
+    F.scene = parsed.scenario || ""; F.deadlineAsked = Boolean(parsed.date);
     if (F.mode === "done" && !F.date) F.date = null;
     if (!keepThread) userSays(text);
     refreshSlip();
@@ -288,6 +284,12 @@
     "edit-title"() { F.editing = true; refreshSlip(); },
     "toggle-slip"(b) { const wrap = b.closest(".as-slip-wrap"); const expanded = wrap.classList.toggle("is-expanded"); b.setAttribute("aria-expanded", String(expanded)); },
     field(b) { reopen(b.dataset.field); },
+    "confirm-deadline"() {
+      const date = thread.querySelector('[data-deadline-date]'), time = thread.querySelector('[data-deadline-time]');
+      if (!date.value) { date.reportValidity(); date.focus(); return; }
+      answer(whenText(date.value, time.value, now()), {date:date.value,time:time.value,timeAsked:true,deadlineAsked:true});
+    },
+    "skip-deadline"() { answer("暂不设置", {date:"",time:"",timeAsked:true,deadlineAsked:true}); },
     "pick-date"(b) { const v = b.dataset.value, o = dateOptions(now(), F.mode === "done" ? "past" : "future").find(x => x.key === v);
       answer(v ? (o ? o.label : whenText(v, "", now())) : "暂不设置", { date: v, time: v ? F.time : "", timeAsked: !v }); },
     "pick-calendar"(b) { const i = thread.querySelector("[data-date-input]"); try { i.showPicker(); } catch { i.focus(); i.click(); } },
@@ -327,7 +329,7 @@
     const mine = ++F.ticket;
     thread.querySelectorAll(".as-live").forEach(n => n.closest(".as-row").remove());
     F.plan = null; F.busy = false;
-    if (key === "date") Object.assign(F, { date: null, time: "", timeAsked: false });
+    if (key === "date") Object.assign(F, { date: null, time: "", timeAsked: false, deadlineAsked:false });
     else if (key === "scene") F.scene = "";
     else if (key === "project") Object.assign(F, { project: "", projectAsked: false });
     else if (key === "repeat") Object.assign(F, { repeat: undefined, repeatDays: 0 });
@@ -528,7 +530,7 @@
   }
   /** Typing during a question is read as the answer to it (a date, a clock time or a scene). */
   function typedAnswer(text) {
-    if (F.step === "date") { const r = read(text, now()); if (r.date) { settle(text); Object.assign(F, { date: r.date, time: r.time || F.time }); refreshSlip(); ask(false); return; } }
+    if (F.step === "date") { const r = read(text, now()); if (r.date) { settle(text); Object.assign(F, { date: r.date, time: r.time || F.time, deadlineAsked:true, timeAsked:F.mode === "task" }); refreshSlip(); ask(false); return; } }
     if (F.step === "time") { const r = read("今天" + text, now()); if (r.time) { settle(text); Object.assign(F, { time: r.time, timeAsked: true }); refreshSlip(); ask(false); return; } }
     if (F.step === "scene") { const s = G.readScene(text) || (/工作/.test(text) ? "work" : /生活/.test(text) ? "life" : ""); if (s) { settle(text); Object.assign(F, {scene: s, project: "", projectAsked: s === "life"}); refreshSlip(); ask(false); return; } }
     if (F.step === "project" || F.step === "projectNew") {

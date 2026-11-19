@@ -241,7 +241,7 @@ describe("PRD v1.2 frontend regressions", () => {
     const phone = f.element();
     const legacy = f.element();
     const ai = f.element();
-    const items = ["overview", "manage", "today"].map(key => {
+    const items = ["home", "manage", "today"].map(key => {
       const item = f.element(); item.dataset.dock = key; return item;
     });
     const calls: string[] = [];
@@ -262,7 +262,7 @@ describe("PRD v1.2 frontend regressions", () => {
     doc.readyState = "complete";
     f.load("js/dock.js");
     for (const item of items) item.handlers.click();
-    assert.deepEqual(calls, ["overview", "manage", "today"]);
+    assert.deepEqual(calls, ["home", "manage", "today"]);
     assert.equal((f.context.calViewDate as Date).getFullYear(), new Date().getFullYear());
     assert.equal((f.context.calSelectedDate as Date).toDateString(), new Date().toDateString());
   });

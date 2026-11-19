@@ -13,7 +13,7 @@
     setProjectActive(sheet.querySelector('.project-list'),meta.project);
     showTaskDeadline(meta.deadline?.slice(0,10)||'',meta.deadline?.slice(11,16)||'');
     const rule=repeatTasks.find(rule=>rule.id===meta.repeatId),toggle=document.getElementById('newTaskRepeatToggle');
-    toggle.checked=Boolean(rule);document.getElementById('newTaskRepeatDays').value=rule?.repeatDays||7;toggle.dispatchEvent(new Event('change'));
+    window.setTaskRepeatChoice?.('newTaskRepeatToggle',Boolean(rule));document.getElementById('newTaskRepeatDays').value=rule?.repeatDays||7;
     document.getElementById('newTaskTitle').focus();
   };
   const saveEdit=async(decomposeAfter=false)=>{

@@ -40,13 +40,13 @@
   };
 
   var SLOTS = [
-    { key: "overview", label: "Task Pull", screen: "overview" },
+    { key: "home", label: "Home", screen: "home" },
     { key: "manage", label: "My Tasks", screen: "manage" },
     { key: "today", label: "Daily Recap", screen: "today" }
   ];
 
   var SCREEN_TO_SLOT = {
-    start: "manage", todo: "manage", taskHub: "manage", overview: "overview", cal: "manage",
+    start: "manage", todo: "manage", taskHub: "manage", home: "home", overview: "home", cal: "manage",
     idea: "manage", routine: "manage", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
     done: "manage",
@@ -54,6 +54,7 @@
   };
 
   function init() {
+    ICONS.home = '<rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="5" rx="2"/><rect x="13" y="11" width="7" height="9" rx="2"/><rect x="4" y="15" width="7" height="5" rx="2"/>';
     ICONS.overview = '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="18" r="2"/><path d="m7 7 3 3m4 0 3-3M10 14l-3 3m7-3 3 3"/>';
     ICONS.manage = ICONS.task;
     ICONS.todo = ICONS.task;

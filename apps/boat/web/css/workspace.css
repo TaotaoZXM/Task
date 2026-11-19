@@ -41,8 +41,12 @@
 .task-scenario-choice button.active { background:#eeeeee; border-color:#a3a3a3; color:#262626; }
 .task-entry-form .priority-choice { grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:6px; }
 .priority-choice .choice { min-width:0; padding:9px 3px; font-size:12px; white-space:nowrap; }
-.task-repeat-toggle { display:flex; align-items:center; gap:8px; min-height:38px; font-size:13px; }
-.task-repeat-toggle input { width:16px; height:16px; accent-color:#444; }
+.task-loop-state { position:absolute; width:1px!important; height:1px!important; opacity:0; pointer-events:none; }
+.task-entry-form .scenario-choice,.task-entry-form .loop-choice { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+.task-entry-form .scenario-choice .choice,.task-entry-form .loop-choice .choice { display:flex; align-items:center; gap:8px; min-height:38px; padding:7px 8px; border:0; border-radius:0; background:transparent; color:var(--text-2); text-align:left; }
+.task-entry-form .scenario-choice .choice::before,.task-entry-form .loop-choice .choice::before { content:''; width:16px; height:16px; flex:none; border:1px solid var(--line-strong); border-radius:50%; background:var(--surface); }
+.task-entry-form .scenario-choice .choice.active::before,.task-entry-form .loop-choice .choice.active::before { border:5px solid var(--primary); background:var(--surface); }
+.task-entry-form .scenario-choice .choice.active,.task-entry-form .loop-choice .choice.active { color:var(--text); background:transparent; border-color:transparent; }
 .task-repeat-days { display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; font-size:12px; }
 .task-repeat-days input { width:76px; min-height:38px; padding:6px 8px; border:1px solid #dedede; border-radius:8px; background:#fff; color:#262626; font:inherit; }
 .ws-day-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:20px 0; }
@@ -51,6 +55,11 @@
 .ws-routine-summary { padding:15px 0; border-bottom:1px solid #eee; font-size:13px; }
 .ws-routine-summary small { display:block; margin-top:5px; color:#737373; font-size:11px; }
 .phone .task-dock-pill { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.phone #todoGroups .task-main { position:relative; padding-right:36px; }
+.phone #todoGroups .task-main .task-important-toggle { position:absolute; top:9px; right:8px; width:28px; height:28px; padding:0; border:0; background:transparent; color:var(--muted); font:inherit; font-size:19px; line-height:1; cursor:pointer; }
+.phone #todoGroups .task-main .task-important-toggle[aria-pressed=true] { color:var(--accent-text); }
+.phone #todoGroups .task-main.is-important .task-title::after { content:'重要'; display:inline-block; margin-left:7px; padding:1px 6px; border:1px solid var(--accent-line); border-radius:99px; color:var(--accent-text); font-size:10px; font-weight:500; vertical-align:2px; }
+.phone .decompose-preview { max-height:48vh; margin-top:12px; overflow:auto; border-top:1px solid var(--line-soft); }
 
 /* Keep the first records above the fold; the dock already names each page. */
 .phone .screen.work { padding-top:14px; }
