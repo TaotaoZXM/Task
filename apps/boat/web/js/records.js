@@ -252,6 +252,48 @@
   function statusText(value) { const node = document.getElementById("taskRoutineStatus"); if (node) node.textContent = value; }
 
   /* ---------------- Daily report + diary (M01-F5) ---------------- */
+  /* recap-lines:start */
+  /** Turns any recap text (template, model, or an old single paragraph) into: a short headline, a few short lines, one cheer line. */
+  function recapLines(narrative, stats, day, today) {
+    const st = stats || {};
+    const when = day && today && day !== today ? "这一天" : "今天";
+    const text = String(narrative || "").trim() || when + "的记录会在这里汇成一份回顾。";
+    let lines = text.split(/\n+/).map(function (t) { return t.trim(); }).filter(Boolean);
+    if (lines.length === 1) lines = (text.match(/[^。！？!?]+[。！？!?]?/g) || [text]).map(function (t) { return t.trim(); }).filter(Boolean);
+    // headline: the card already shows the date, so drop a leading date; split "标题：内容"
+    lines[0] = lines[0].replace(/^(?:\d{4}\s*年\s*)?\d{1,2}\s*月\s*\d{1,2}\s*日\s*(?:[（(]?周[一二三四五六日天][）)]?)?\s*[，,、：:]?\s*/, "").trim();
+    if (!lines[0]) lines.shift();
+    if (!lines.length) lines = [when + "的记录会在这里汇成一份回顾。"];
+    const colon = lines[0].search(/[：:]/);
+    if (colon > 0 && colon <= 22) { const tail = lines[0].slice(colon + 1).trim(); lines[0] = lines[0].slice(0, colon); if (tail) lines.splice(1, 0, tail); }
+    if (lines[0].length > 18) { const c = lines[0].search(/[，,]/); if (c >= 6 && c < lines[0].length - 4) { lines.splice(1, 0, lines[0].slice(c + 1).trim()); lines[0] = lines[0].slice(0, c); } }
+    // task names: always shown as 「名称」
+    const names = Array.from(new Set([].concat(st.doneTitles || [], st.routineTitles || []).map(String).filter(function (t) { return t.length >= 2 && t.length <= 24; })));
+    names.sort(function (a, b) { return b.length - a.length; });
+    if (names.length) {
+      const re = new RegExp("「[^」]*」|(" + names.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "g");
+      lines = lines.map(function (t) { return t.replace(re, function (m, g) { return g ? "「" + g + "」" : m; }); });
+    }
+    // long body lines break once at a comma so every line stays short
+    const out = [lines[0]];
+    lines.slice(1).forEach(function (t) {
+      let cut = -1;
+      if (t.length > 30) {
+        const re = /[，,、]/g; let m;
+        while ((m = re.exec(t))) {
+          const head = t.slice(0, m.index);
+          if (m.index >= 7 && t.length - m.index - 1 >= 6 && (head.match(/「/g) || []).length === (head.match(/」/g) || []).length) { cut = m.index; break; }
+        }
+      }
+      if (cut > 0) { out.push(t.slice(0, cut)); out.push(t.slice(cut + 1).trim()); } else out.push(t);
+    });
+    // only a real cheer line is bold; add one when the day has records but the text has none
+    let cheer = out.length > 1 && /掌声|加油|明天|值得|了不起|真棒|很棒|不错|骄傲|期待|辛苦/.test(out[out.length - 1]) ? out.pop() : "";
+    if (!cheer && ((st.doneCount || 0) + (st.routineDoneCount || 0) + (st.ideaCount || 0) + (st.focusMinutes || 0)) > 0) cheer = "给自己一点掌声。";
+    return { lead: out[0], rest: out.slice(1, 5), cheer: cheer };
+  }
+  /* recap-lines:end */
+
   async function renderReport() {
     const body = document.getElementById("taskReportBody");
     if (!body) return;
@@ -273,39 +315,18 @@
     B.completedChecklistTitles = B.completedChecklistTitles || {};
     B.completedChecklistTitles[reportDay] = stats.routineTitles || [];
     renderCal();
-    // Order: AI recap → reflection → positive feedback.
-    body.innerHTML = '<div class="task-report-narrative"><div class="task-report-head"><span>AI 回顾</span><button type="button" class="task-report-refresh" id="taskReportRefresh">重新生成</button></div><p>' + escape(data.narrative || "今天的记录会在这里汇成一份回顾。") + "</p></div>" +
-      '<div class="task-section-heading task-diary-heading"><h3>复盘</h3><span>写给自己</span></div>' +
-      '<textarea id="taskDiary" maxlength="500" rows="3" placeholder="回顾今天的收获和可以改进的地方（500 字以内）">' + escape(diaryDraft) + "</textarea>" +
-      '<div class="task-editor-actions"><button class="task-primary" type="button" id="taskDiarySave">完成复盘</button></div>' +
-      '<section class="today-positive-feedback"><div class="task-section-heading"><h3>正反馈</h3></div><form id="todayFeedbackForm" class="idea-input"><input id="todayFeedbackInput" maxlength="200" aria-label="正反馈" placeholder="今天有什么值得肯定的事？" autocomplete="off"><button type="submit" aria-label="保存正反馈">→</button></form><div id="todayFeedbackList" class="idea-list"></div></section>';
-    const feedbackList = document.getElementById("todayFeedbackList");
-    const renderFeedback = function () {
-      feedbackList.replaceChildren();
-      (readAppState().feedback || []).filter(item => dateKey(item.createdAt) === reportDay).forEach(item => {
-        const row = document.createElement("div");
-        row.className = "idea-row";
-        const text = document.createElement("span");
-        text.className = "idea-text";
-        text.textContent = item.text;
-        row.appendChild(text);
-        feedbackList.appendChild(row);
-      });
+    // AI recap, then a note to yourself.
+    const recapDate = function (key) {
+      const d = new Date(key + "T12:00:00");
+      return (key === dayKey() ? "今天 · " : "") + (d.getMonth() + 1) + "月" + d.getDate() + "日 周" + "日一二三四五六"[d.getDay()];
     };
-    renderFeedback();
-    document.getElementById("todayFeedbackForm").addEventListener("submit", function (event) {
-      event.preventDefault();
-      if (!requireAccount()) return;
-      const input = document.getElementById("todayFeedbackInput");
-      const value = input.value.trim();
-      if (!value) return;
-      const createdAt = reportDay === dayKey() ? new Date().toISOString() : new Date(reportDay + "T12:00:00+08:00").toISOString();
-      document.getElementById("feedbackList").prepend(makeFeedbackRow(value, createdAt));
-      input.value = "";
-      persistAppState();
-      renderFeedback();
-      renderCal();
-    });
+    const recap = recapLines(data.narrative, stats, reportDay, dayKey());
+    const lead = recap.lead, rest = recap.rest, cheer = recap.cheer;
+    const mark = function (t) { return escape(t).replace(/「([^」]{1,24})」/g, "<mark>「$1」</mark>"); };
+    body.innerHTML = '<section class="task-report-narrative" aria-label="AI 回顾"><i class="rn-loop" aria-hidden="true"></i><div class="task-report-head"><div class="rn-tag"><span>AI 回顾</span><time datetime="' + reportDay + '">' + escape(recapDate(reportDay)) + '</time></div><button type="button" class="task-report-refresh" id="taskReportRefresh" aria-label="重新生成回顾" title="重新生成"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button></div><h2 class="rn-lead">' + mark(lead) + "</h2>" + (rest.length || cheer ? '<div class="rn-rest">' + rest.map(function (t) { return "<p>" + mark(t) + "</p>"; }).join("") + (cheer ? '<p class="rn-cheer">' + mark(cheer) + "</p>" : "") + "</div>" : "") + "</section>" +
+      '<div class="task-section-heading task-diary-heading"><h3>写给自己</h3></div>' +
+      '<textarea id="taskDiary" maxlength="500" rows="3" placeholder="写给今天的自己：收获，或者想改进的地方（500 字以内）">' + escape(diaryDraft) + "</textarea>" +
+      '<div class="task-editor-actions"><button class="task-primary" type="button" id="taskDiarySave">保存</button></div>';
     const diary = document.getElementById("taskDiary");
     const save = document.getElementById("taskDiarySave");
     const status = document.createElement("div");

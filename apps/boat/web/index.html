@@ -13,7 +13,7 @@ window.btUrl = function (path) {
 };
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<meta name="theme-color" content="#ffffff" />
+<meta name="theme-color" content="#CBF53A" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="UpLoop" />
@@ -393,6 +393,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <link rel="stylesheet" href="./css/assistant.css">
 <link rel="stylesheet" href="./css/draw.css">
 <link rel="stylesheet" href="./css/home.css">
+<link rel="stylesheet" href="./css/praise.css">
+<link rel="stylesheet" href="./css/theme-uploop.css">
 </head>
 <body>
 <script src="./js/features.js"></script>
@@ -481,6 +483,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="work-head"><div><div class="eyebrow">ACCOUNT</div><h1>我的</h1></div></div>
     <p class="module-lead" id="meAccount">尚未登录</p>
     <div class="entry-form"><button type="button" id="meOpenAuth">登录或注册</button><button type="button" id="meSignOut">退出登录</button></div>
+    <div class="pr-set"><p class="module-lead">AI 鼓励：完成任务或推进一步时夸夸你</p>
+      <div class="pr-seg" role="radiogroup" aria-label="AI 鼓励方式"><button type="button" role="radio" data-pr="off">关闭</button><button type="button" role="radio" data-pr="text">文字</button><button type="button" role="radio" data-pr="voice">文字 + 语音</button></div></div>
+    <div class="pr-set"><p class="module-lead">小方屏：绑定设备令牌（生成后只显示一次）</p>
+      <button type="button" id="meDeviceToken">生成小方屏令牌</button>
+      <input id="meDeviceTokenOut" readonly value="登录后点击生成，复制到固件的 device.env" style="width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font-size:12px;border:1px solid var(--line,#e5e5e5);border-radius:8px">
+    </div>
     <p class="module-lead"></p>
   </section>
 
@@ -500,8 +508,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="eventSheet" class="sheet hidden"><div class="sheet-panel"><div class="sheet-head"><div><div class="eyebrow">NEW DONE EVENT</div><h2>记录完成事件</h2></div><button class="close" data-close="eventSheet">×</button></div><form class="form task-entry-form">
     <label>完成内容<input id="newDoneTitle" placeholder="例如：整理完了房间"></label>
     <div class="form-field"><span>场景</span><input type="hidden" id="newDoneScenario" value="life"><div class="choices scenario-choice"><button type="button" class="choice active" data-scenario="life">生活</button><button type="button" class="choice" data-scenario="work">工作</button></div></div>
-    <label class="task-repeat-toggle"><input type="checkbox" id="newDoneRepeatToggle">之后每日循环</label><label class="task-repeat-days hidden" id="newDoneRepeatField">后续循环天数<input id="newDoneRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
-    <div class="form-field"><span>完成日期</span><div class="datetime-row"><input type="date" id="newDoneDate"><input type="time" id="newDoneTime" value="18:00"></div></div>
+    <div class="form-field"><span>循环任务</span><input type="checkbox" id="newDoneRepeatToggle" class="task-loop-state" aria-hidden="true" tabindex="-1"><div class="choices loop-choice" role="radiogroup" aria-label="循环任务"><button type="button" class="choice active" data-loop="false" role="radio" aria-checked="true">不循环</button><button type="button" class="choice" data-loop="true" role="radio" aria-checked="false">循环</button></div></div><label class="task-repeat-days hidden" id="newDoneRepeatField">连续循环天数（含今天）<input id="newDoneRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
+    <div class="form-field"><span>完成日期</span><div class="datetime-row"><button type="button" class="deadline-date is-empty" id="newDoneDate">完成日期</button><input type="date" id="newDoneDateInput" class="native-date" tabindex="-1" aria-hidden="true"><input type="time" id="newDoneTime" value="18:00"></div></div>
     <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldEvent">＋ 新增项目</button></div><div id="newProjectFieldEvent" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><button class="sheet-submit">加入 Done</button>
   </form></div></div>
   <div id="reviewDialog" class="review-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK REVIEW</div><h2 id="reviewDialogTitle"></h2></div><button class="close" data-close="reviewDialog">×</button></div><p>留下一句话就够了，完成文字输入，即完成这次复盘</p><textarea id="reviewText" maxlength="200" placeholder="这次有什么值得记住的？"></textarea><div class="review-footer"><span><b id="reviewCount">0</b>/200</span><button class="review-done" id="reviewDone" disabled>完成复盘</button></div></div></div>
@@ -663,7 +671,7 @@ function clearVisibleData(){
 function readAppState(){
   const todo=allTodoItems().filter(item=>!item.repeatId).map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired,important:item.important,scenario:item.scenario||'life',createdAt:item.createdAt||'',plan:item.plan||null,checklistId:item.checklistId||''}));
   const done=[...document.querySelectorAll('#doneList .done-row')].map(row=>({
-    id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.dataset.display||'',priority:row.dataset.priority||'other',completed:Number(row.dataset.completed)||null,reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||'',scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',plan:row.taskPlan||null,checklistId:row.dataset.checklistId||''
+    id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.dataset.display||'',priority:row.dataset.priority||'other',important:row.dataset.important==='true',completed:Number(row.dataset.completed)||null,reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||'',scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',plan:row.taskPlan||null,checklistId:row.dataset.checklistId||''
   }));
   const ideas=[...document.querySelectorAll('#ideaList .idea-row')].map(row=>({id:row.dataset.ideaId,text:row.querySelector('.idea-text')?.textContent.trim()||'',createdAt:row.dataset.createdAt||''})).filter(idea=>idea.text);
   const feedback=[...document.querySelectorAll('#feedbackList .feedback-row')].map(row=>({text:row.querySelector('.feedback-text')?.textContent.trim()||'',createdAt:row.dataset.createdAt||new Date().toISOString()})).filter(item=>item.text);
@@ -985,6 +993,14 @@ const addDueBadge=(main,deadline)=>{
   badge.textContent=(late?'已逾期 · ':'截止 ')+(due.getMonth()+1)+'月'+due.getDate()+'日'+(hm==='23:59'?'':' '+hm);
   main.querySelector('.task-title').after(badge);
 };
+window.Task.importantButton=function(row){
+  const target=row.querySelector('.swipe-content')||row;
+  if(target.querySelector('.task-important-toggle'))return;
+  const control=document.createElement('button');control.type='button';control.className='task-important-toggle';
+  const sync=()=>{const active=row.dataset.important==='true';control.textContent=active?'★':'☆';control.setAttribute('aria-pressed',String(active));control.setAttribute('aria-label',active?'取消重要标记':'标记为重要');control.title=active?'重要 · 点击取消':'标记为重要';};
+  control.onclick=event=>{event.preventDefault();event.stopPropagation();const active=row.dataset.important!=='true';row.dataset.important=String(active);if(row.dataset.repeatId){const rule=repeatTasks.find(item=>item.id===row.dataset.repeatId);if(rule)rule.important=active;}sync();persistAppState();window.Task.emit?.('task-record',{});};
+  sync();target.appendChild(control);
+};
 function createTodoRow(item){
   const row=document.createElement('div');
   row.className='task-row swipe-item';
@@ -1002,19 +1018,17 @@ function createTodoRow(item){
   const check=document.createElement('button');
   check.className='check todo-check';check.type='button';check.dataset.taskId=item.id;check.dataset.title=item.title;check.dataset.project=row.dataset.project;check.dataset.difficulty=row.dataset.difficulty;check.dataset.deadline=row.dataset.deadline;check.dataset.display=item.display&&item.display!=='未设置截止时间'?item.display:(item.deadline?new Date(item.deadline).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');check.textContent='○';
   const main=document.createElement('button');main.className='task-main';
-  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span><button type="button" class="task-important-toggle" aria-pressed="'+row.dataset.important+'" aria-label="'+(item.important?'取消重要标记':'标记为重要')+'" title="'+(item.important?'取消重要标记':'标记为重要')+'">'+(item.important?'★':'☆')+'</button>';
+  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span>';
   main.querySelector('.task-title').textContent=item.title;main.querySelector('.meta span').textContent=taskDimsText({project:row.dataset.project,scenario:row.dataset.scenario,priority:row.dataset.priority,repeatId:item.repeatId},false);main.querySelector('.meta span:last-child').textContent=check.dataset.display;
   addDueBadge(main,item.deadline);
-  main.classList.toggle('is-important',Boolean(item.important));
-  main.querySelector('.task-important-toggle').onclick=()=>{const important=row.dataset.important!=='true';row.dataset.important=String(important);main.classList.toggle('is-important',important);const control=main.querySelector('.task-important-toggle');control.textContent=important?'★':'☆';control.setAttribute('aria-pressed',String(important));control.setAttribute('aria-label',important?'取消重要标记':'标记为重要');control.title=important?'取消重要标记':'标记为重要';persistAppState();};
-  row.append(check,main);enhanceSwipeRow(row,'task');return row;
+  row.append(check,main);enhanceSwipeRow(row,'task');window.Task.importantButton(row);return row;
 }
 function createDoneRow(item){
-  const row=document.createElement('div');row.taskPlan=item.plan||null;row.className='done-row';row.dataset.taskId=item.id;row.dataset.checklistId=item.checklistId||(item.plan?'checklist:'+item.id:'');row.dataset.project=item.project||'未分类';row.dataset.difficulty=item.difficulty||'easy';row.dataset.deadline=item.deadline||'';row.dataset.completed=String(item.completed||'');row.dataset.reviewRequired=item.reviewRequired?'true':'false';row.dataset.scenario=item.scenario||'life';row.dataset.repeatId=item.repeatId||'';row.dataset.occurrenceDay=item.occurrenceDay||'';row.dataset.display=item.display||'';row.dataset.priority=item.priority||'other';
+  const row=document.createElement('div');row.taskPlan=item.plan||null;row.className='done-row';row.dataset.taskId=item.id;row.dataset.checklistId=item.checklistId||(item.plan?'checklist:'+item.id:'');row.dataset.project=item.project||'未分类';row.dataset.difficulty=item.difficulty||'easy';row.dataset.deadline=item.deadline||'';row.dataset.completed=String(item.completed||'');row.dataset.reviewRequired=item.reviewRequired?'true':'false';row.dataset.scenario=item.scenario||'life';row.dataset.repeatId=item.repeatId||'';row.dataset.occurrenceDay=item.occurrenceDay||'';row.dataset.display=item.display||'';row.dataset.priority=item.priority||'other';row.dataset.important=item.important?'true':'false';
   const copy=document.createElement('div');copy.className='done-copy';const title=document.createElement('strong');title.textContent=item.title;const meta=document.createElement('small');meta.textContent=taskDimsText({project:row.dataset.project,scenario:row.dataset.scenario,priority:row.dataset.priority,repeatId:row.dataset.repeatId,deadline:row.dataset.deadline},true);copy.append(title,meta);
   row.append(copy);
   if(item.reviewNote)completedReviewNotes.set(item.id,item.reviewNote);
-  enhanceSwipeRow(row,'done');
+  enhanceSwipeRow(row,'done');window.Task.importantButton(row);
   return row;
 }
 function applyAppState(state){
@@ -1312,6 +1326,13 @@ document.getElementById('routineForm').onsubmit=event=>{
 };
 document.getElementById('meOpenAuth').onclick=()=>openAuthDialog();
 document.getElementById('meSignOut').onclick=()=>signOut();
+document.getElementById('meDeviceToken').onclick=async()=>{
+  const out=document.getElementById('meDeviceTokenOut');
+  if(!currentUser){out.value='请先登录';return;}
+  out.value='生成中…';
+  try{const r=await api('/api/device-tokens',{method:'POST',body:JSON.stringify({label:'小方屏'})});out.value=r.token;}
+  catch(e){out.value=e.message||'生成失败，请稍后再试';}
+};
 
 function allTodoButtons(){return [...document.querySelectorAll('#todoTasksView .group .todo-check')].filter(button=>!button.closest('.task-row')?.classList.contains('is-settled'))}
 allTodoButtons().forEach((button,index)=>{button.dataset.taskId='seed_'+index;const row=button.closest('.task-row');const groupName=row.closest('.group')?.querySelector('.group-title')?.childNodes[0]?.textContent.trim()||'';row.dataset.priority=priorityIds[groupName]||'other'});
@@ -1329,7 +1350,7 @@ function taskMeta(button){
     difficulty:difficulty,
     deadline:deadline,
     display:button.dataset.display||row.querySelector('.meta span:last-child').textContent.trim(),
-    priority:row.dataset.priority||priorityIds[groupName]||'other',
+    priority:row.dataset.priority||priorityIds[groupName]||'other',important:row.dataset.important==='true',
     plan:row.taskPlan||null,checklistId:row.dataset.checklistId||'',reviewRequired:row.dataset.reviewRequired==='true',
     scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',createdAt:row.dataset.createdAt||'',
     row:row,
@@ -1375,7 +1396,7 @@ const renderRecurringTasks=()=>{
     for(let index=0;index<Number(rule.repeatDays);index++){
       const occurrence=shiftDayKey(rule.startDay,index);
       if(occurrence>today||done.has(rule.id+'|'+occurrence))continue;
-      group?.appendChild(createTodoRow({id:'repeat:'+rule.id+':'+occurrence,title:rule.title,project:rule.project||'未分类',difficulty:'easy',priority:rule.priority||'other',scenario:rule.scenario||'life',display:'循环任务',plan:rule.plan?(rule.occurrencePlans?.[occurrence]||JSON.parse(JSON.stringify(rule.plan))):null,repeatId:rule.id,occurrenceDay:occurrence,reviewRequired:rule.reviewRequired}));
+      group?.appendChild(createTodoRow({id:'repeat:'+rule.id+':'+occurrence,title:rule.title,project:rule.project||'未分类',difficulty:'easy',priority:rule.priority||'other',scenario:rule.scenario||'life',display:'循环任务',plan:rule.plan?(rule.occurrencePlans?.[occurrence]||JSON.parse(JSON.stringify(rule.plan))):null,repeatId:rule.id,occurrenceDay:occurrence,important:rule.important,reviewRequired:rule.reviewRequired}));
     }
   });
   updateCounts();
@@ -1459,7 +1480,7 @@ function completeTask(button){
   doneRow.dataset.deadline=item.deadline;
   const occurrenceDay=item.occurrenceDay||'';
   doneRow.dataset.completed=String(occurrenceDay&&!item.plan?new Date(occurrenceDay+'T'+new Date().toTimeString().slice(0,8)).getTime():Date.now());
-  doneRow.dataset.reviewRequired=item.reviewRequired?'true':'false';
+  doneRow.dataset.reviewRequired=item.reviewRequired?'true':'false';doneRow.dataset.important=item.important?'true':'false';
   doneRow.dataset.display=item.display||'';doneRow.dataset.priority=item.priority||'other';doneRow.dataset.scenario=item.scenario||'life';doneRow.dataset.repeatId=item.repeatId||'';doneRow.dataset.occurrenceDay=occurrenceDay;
   const copy=document.createElement('div');
   copy.className='done-copy';
@@ -1469,9 +1490,10 @@ function completeTask(button){
   meta.textContent=taskDimsText({project:item.project,scenario:item.scenario,priority:item.priority,repeatId:item.repeatId,deadline:item.deadline},true);
   copy.append(title,meta);
   doneRow.append(copy);
-  enhanceSwipeRow(doneRow,'done');
+  enhanceSwipeRow(doneRow,'done');window.Task.importantButton(doneRow);
   document.getElementById('doneList').prepend(doneRow);
   if(!item.repeatId)noteSettledTask(item.id);
+  window.Task?.praise?.notify({type:'done',title:item.title,hard:item.difficulty==='hard',plan:Boolean(item.plan),scene:item.scenario});
   updateCounts();
   applyDoneFilters();
   renderReviewList();
@@ -1664,11 +1686,13 @@ function openTaskForm(idea){
     return;
   }
   document.getElementById('newTaskTitle').value=idea||'';
-  document.getElementById('newTaskRepeatToggle').checked=false;
+  window.setTaskRepeatChoice?.('newTaskRepeatToggle',false);
   document.getElementById('newTaskRepeatField').classList.add('hidden');document.getElementById('taskDeadlineField').classList.remove('hidden');
   document.getElementById('newTaskRepeatDays').value='7';
   setScenarioChoice('newTaskScenario','life');
   prefillTaskDeadline();
+  document.querySelector('#todoSheet .scenario-choice').setAttribute('role','radiogroup');
+  document.querySelector('#todoSheet .scenario-choice').setAttribute('aria-label','场景');
   updateCounts();
   document.getElementById('todoSheet').classList.remove('hidden');
 }
@@ -1713,10 +1737,15 @@ const openDoneForm=()=>{
   document.getElementById('newDoneRepeatDays').value='7';
   setScenarioChoice('newDoneScenario','life');
   const now=new Date();
-  document.querySelector('#eventSheet input[type="date"]').value=dateKey(now);
+  document.getElementById('newDoneDateInput').value=dateKey(now);
+  document.getElementById('newDoneDate').textContent=doneDateLabel(dateKey(now));
+  document.getElementById('newDoneDate').classList.remove('is-empty');
   document.querySelector('#eventSheet input[type="time"]').value=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   document.getElementById('eventSheet').classList.remove('hidden');
 };
+const doneDateLabel=key=>{if(!key)return'完成日期';const d=new Date(key+'T12:00:00');return(d.getMonth()+1)+'月'+d.getDate()+'日';};
+document.getElementById('newDoneDate').onclick=()=>{const input=document.getElementById('newDoneDateInput');if(input.showPicker){try{input.showPicker();}catch(error){input.focus();}}else input.click();};
+document.getElementById('newDoneDateInput').onchange=event=>{document.getElementById('newDoneDate').textContent=doneDateLabel(event.target.value);document.getElementById('newDoneDate').classList.toggle('is-empty',!event.target.value);};
 const openNewDone=()=>{if(window.Task?.assistant?.open){if(requireAccount())window.Task.assistant.open({mode:'done'});}else openDoneForm();};
 document.getElementById('newEvent').onclick=openNewDone;
 document.getElementById('goIdeasFromLimit').onclick=()=>{
@@ -1853,7 +1882,7 @@ function calRecordsFor(key){
 function calRecordGroup(title,items,mark,emptyText){
   const section=document.createElement('section');
   section.className='cal-record-group';
-  const label=document.createElement('div');label.className='cal-record-label';label.textContent=title;section.appendChild(label);
+  const label=document.createElement('div');label.className='cal-record-label';const name=document.createElement('span');name.textContent=title;label.appendChild(name);if(items.length){const count=document.createElement('em');count.textContent=items.length;label.appendChild(count)}section.appendChild(label);
   if(!items.length){const empty=document.createElement('div');empty.className='cal-empty';empty.textContent=emptyText;section.appendChild(empty);return section}
   items.forEach(item=>{
     const row=document.createElement('div');row.className='cal-record-row';
@@ -1903,12 +1932,7 @@ function renderCal(){
   const selected=calRecordsFor(selectedKey);
   records.append(
     calRecordGroup('完成任务',selected.completed,'✓','这一天还没有完成的任务'),
-    calRecordGroup('灵感',selected.ideas,'✦','这一天还没有记录灵感'),
     calRecordGroup('完成的清单',(window.Task?.completedChecklistTitles?.[selectedKey] || []).map(title=>({title,detail:''})),'✓','这一天还没有完成的清单')
-  );
-  if(window.Task?.features?.taskReflection)records.append(
-    calRecordGroup('任务复盘',selected.reviews,'↗','这一天还没有记录复盘'),
-    calRecordGroup('正反馈',selected.feedback,'✧','这一天还没有记录正反馈')
   );
 }
 document.getElementById('calPrevMonth').onclick=()=>{calViewDate=new Date(calViewDate.getFullYear(),calViewDate.getMonth()-1,1);calSelectedDate=new Date(calViewDate);renderCal()};
@@ -1921,7 +1945,7 @@ function applyReviewFilters(){
   const project=document.getElementById('reviewProjectFilter')?.dataset.value||'';
   document.querySelectorAll('#reviewsView .review-row').forEach(row=>row.classList.toggle('hidden',project&&row.dataset.project!==project));
 }
-function addTaskToList(){
+function addTaskToList(plan=null){
   const title=document.getElementById('newTaskTitle').value.trim();
   if(!title)return;
   const isRepeating=document.getElementById('newTaskRepeatToggle').checked;
@@ -1940,7 +1964,7 @@ function addTaskToList(){
   const id='task_'+Date.now();
   if(isRepeating){
     if(!taskLimitAllows(0,{startDay:dateKey(new Date()),repeatDays})){document.getElementById('capacityAlert').classList.remove('hidden');return;}
-    repeatTasks.push({id,title,project,priority,scenario,reviewRequired,startDay:dateKey(new Date()),repeatDays});
+    repeatTasks.push({id,title,project,priority,scenario,reviewRequired,...(plan?{plan}:{}),startDay:dateKey(new Date()),repeatDays});
     renderedRepeatDay='';
     renderRecurringTasks();
     persistAppState();
@@ -1957,7 +1981,7 @@ function addTaskToList(){
   const group=document.querySelector('#todoGroups .group');
   if(!group)return;
   const row=document.createElement('div');
-  row.className='task-row';
+  row.className='task-row';row.taskPlan=plan;row.dataset.checklistId=plan?'checklist:'+id:'';
   row.dataset.project=project;
   row.dataset.difficulty=difficulty;
   row.dataset.deadline=deadline;
@@ -1976,15 +2000,14 @@ function addTaskToList(){
   check.textContent='○';
   const main=document.createElement('button');
   main.className='task-main';
-  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span><button type="button" class="task-important-toggle" aria-pressed="false" aria-label="标记为重要" title="标记为重要">☆</button>';
+  main.innerHTML='<span class="task-title"></span><span class="meta"><span></span><span></span></span>';
   main.querySelector('.task-title').textContent=title;
   main.querySelector('.meta span').textContent=taskDimsText({project,scenario,priority},false);
   main.querySelector('.meta span:last-child').textContent=display;
   addDueBadge(main,deadline);
-  main.querySelector('.task-important-toggle').onclick=()=>{const important=row.dataset.important!=='true';row.dataset.important=String(important);main.classList.toggle('is-important',important);const control=main.querySelector('.task-important-toggle');control.textContent=important?'★':'☆';control.setAttribute('aria-pressed',String(important));control.setAttribute('aria-label',important?'取消重要标记':'标记为重要');control.title=important?'取消重要标记':'标记为重要';persistAppState();};
   row.append(check,main);
   enhanceSwipeRow(row,'task');
-  group.appendChild(row);
+  window.Task.importantButton(row);group.appendChild(row);
   document.getElementById('todoSheet').classList.add('hidden');
   document.getElementById('newTaskTitle').value='';
   updateCounts();
@@ -2085,14 +2108,15 @@ document.querySelectorAll('.filter-control').forEach(control=>{
   control.querySelectorAll('.filter-option').forEach(option=>bindFilterOption(control,option));
 });
 document.addEventListener('click',()=>document.querySelectorAll('.filter-menu').forEach(menu=>menu.classList.add('hidden')));
-const setScenarioChoice=(inputId,value)=>{const input=document.getElementById(inputId);if(!input)return;input.value=value;input.parentElement.querySelectorAll('[data-scenario]').forEach(button=>button.classList.toggle('active',button.dataset.scenario===value));const form=input.closest('form'),picker=form?.querySelector('.project-picker');if(picker){picker.classList.toggle('hidden',value!=='work');if(value!=='work'){picker.querySelectorAll('.project.active').forEach(button=>button.classList.remove('active'));const search=picker.querySelector('.project-search');if(search)search.value='';picker.querySelector('.new-project-field')?.classList.add('hidden');}}form?.dispatchEvent(new CustomEvent('task-scenario-change'));};
+const setScenarioChoice=(inputId,value)=>{const input=document.getElementById(inputId);if(!input)return;input.value=value;input.parentElement.querySelectorAll('[data-scenario]').forEach(button=>{const active=button.dataset.scenario===value;button.classList.toggle('active',active);if(inputId==='newTaskScenario'){button.setAttribute('role','radio');button.setAttribute('aria-checked',String(active));}});const form=input.closest('form'),picker=form?.querySelector('.project-picker');if(picker){picker.classList.toggle('hidden',value!=='work');if(value!=='work'){picker.querySelectorAll('.project.active').forEach(button=>button.classList.remove('active'));const search=picker.querySelector('.project-search');if(search)search.value='';picker.querySelector('.new-project-field')?.classList.add('hidden');}}form?.dispatchEvent(new CustomEvent('task-scenario-change'));};
 document.querySelectorAll('.scenario-choice [data-scenario]').forEach(button=>button.onclick=()=>setScenarioChoice(button.closest('.form-field').querySelector('input[type="hidden"]').id,button.dataset.scenario));
   const setRepeatChoice=(inputId,repeating)=>{const input=document.getElementById(inputId);if(!input)return;input.checked=Boolean(repeating);const group=input.closest('.form-field')?.querySelector('.loop-choice');group?.querySelectorAll('[data-loop]').forEach(button=>{const active=(button.dataset.loop==='true')===input.checked;button.classList.toggle('active',active);button.setAttribute('aria-checked',String(active));});input.dispatchEvent(new Event('change',{bubbles:true}));};
 window.setTaskRepeatChoice=setRepeatChoice;
 document.querySelectorAll('.loop-choice [data-loop]').forEach(button=>button.onclick=()=>setRepeatChoice(button.closest('.form-field').querySelector('input[type="checkbox"]').id,button.dataset.loop==='true'));
+document.getElementById('newDoneRepeatToggle').onchange=event=>{document.getElementById('newDoneRepeatField').classList.toggle('hidden',!event.target.checked);};
 document.getElementById('newTaskRepeatToggle').onchange=event=>{document.getElementById('newTaskRepeatField').classList.toggle('hidden',!event.target.checked);document.getElementById('taskDeadlineField').classList.remove('hidden');};
-document.getElementById('newDoneRepeatToggle').onchange=event=>document.getElementById('newDoneRepeatField').classList.toggle('hidden',!event.target.checked);
-document.querySelectorAll('.choices:not(.scenario-choice)').forEach(group=>group.querySelectorAll('.choice:not([data-task-difficulty])').forEach(choice=>choice.onclick=()=>{
+
+document.querySelectorAll('.choices:not(.scenario-choice):not(.loop-choice)').forEach(group=>group.querySelectorAll('.choice:not([data-task-difficulty])').forEach(choice=>choice.onclick=()=>{
   group.querySelectorAll('.choice').forEach(item=>item.classList.remove('active'));
   choice.classList.add('active');
 }));
@@ -2224,5 +2248,7 @@ initAuth();
 <script defer src="./js/assistant.js"></script>
 <script defer src="./js/draw.js"></script>
 <script defer src="./js/home.js"></script>
+<script defer src="./js/praise-corpus.js"></script>
+<script defer src="./js/praise.js"></script>
 </body>
 </html>

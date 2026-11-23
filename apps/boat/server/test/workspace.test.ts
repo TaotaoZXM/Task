@@ -69,7 +69,7 @@ describe("workspace relationships and daily summary", () => {
     assert.match(allHtml, /ws-timeline/);
     assert.match(allHtml, /id="wsContent"/);
     assert.match(allHtml, /ws-tools-row[\s\S]*wsSearch[\s\S]*ws-month/);
-    assert.match(source, /\["todo","To-do"\],\["done","Done"\],\["routine","Checklist"\],\["idea","Ideas"\],\["all","All"\]/);
+    assert.match(source, /\["home","今天"\],\["todo","To-do"\],\["done","Done"\],\["routine","Checklist"\]/);
     assert.match(source, /if \(active === "all"\) \{ render\(\); loadTimelineRoutines\(\); \}/);
   });
 });

@@ -35,7 +35,7 @@
   document.querySelector('.phone').appendChild(panel);screens.decomposition=panel;
   let checklistSwipe=null;
   panel.addEventListener('pointerdown',event=>{
-    if(mode!=='routine'||panel.classList.contains('hidden')||event.button>0)return;
+    if(mode==='draft'||panel.classList.contains('hidden')||event.button>0)return;
     if(event.target.closest('.plan-row,button,input,textarea,select,[data-drag],.plan-bottom'))return;
     checklistSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};
   });
@@ -45,6 +45,10 @@
     if(dx < -72&&Math.abs(dx)>Math.abs(dy)*1.35){event.preventDefault();showScreen('todo');}
   });
   panel.addEventListener('pointercancel',()=>{checklistSwipe=null;});
+  const listScreen=document.getElementById('routineScreen');let listSwipe=null;
+  listScreen?.addEventListener('pointerdown',event=>{if(event.button>0||event.target.closest('button,input,textarea,select,.checklist-card,.task-row'))return;listSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};});
+  listScreen?.addEventListener('pointerup',event=>{if(!listSwipe||listSwipe.id!==event.pointerId)return;const dx=event.clientX-listSwipe.x,dy=event.clientY-listSwipe.y;listSwipe=null;if(dx < -72&&Math.abs(dx)>Math.abs(dy)*1.35){event.preventDefault();showScreen('todo');}});
+  listScreen?.addEventListener('pointercancel',()=>{listSwipe=null;});
   const account=()=>currentUser?.id||null;
   let owner=account();
   const activeScreen=()=>Object.keys(screens).find(key=>key!=='decomposition'&&!screens[key].classList.contains('hidden'))||'todo';
@@ -117,10 +121,10 @@
     returnTo=activeScreen();mode='draft';parentId=null;routine=null;draft=value;adjusting=!auto;persist();show();
     if(auto)request('create');
   };
-  const closePreview=()=>{session++;busy=false;previewRoot?.replaceChildren();previewRoot?.classList.add('hidden');previewRoot=null;previewConfirm=null;draft=null;mode='draft';};
+  const closePreview=()=>{const submit=document.querySelector('#todoSheet button.sheet-submit:not([type=button])');if(submit)submit.disabled=false;session++;busy=false;previewRoot?.replaceChildren();previewRoot?.classList.add('hidden');previewRoot=null;previewConfirm=null;draft=null;mode='draft';};
   const previewTask=(container,value,onConfirm)=>{
     if(!container||!value)return;
-    session++;busy=false;mode='draft';parentId=null;routine=null;returnTo='todo';previewRoot=container;previewConfirm=onConfirm;draft=clone(value);draft.kind='task';draft.plan=draft.plan||{stages:[]};adjusting=false;menu=false;status='';failed=false;container.classList.remove('hidden');render();request('create');
+    session++;busy=false;mode='draft';parentId=null;routine=null;returnTo='todo';previewRoot=container;previewConfirm=onConfirm;draft=clone(value);draft.kind='task';draft.plan=draft.plan||{stages:[]};adjusting=false;menu=false;status='';failed=false;container.classList.remove('hidden');const submit=document.querySelector('#todoSheet button.sheet-submit:not([type=button])');if(submit)submit.disabled=true;render();request('create');
   };
   const newChecklist=()=>{
     if(!requireAccount())return;
@@ -216,10 +220,17 @@
     mode='task';adjusting=false;status='';persist();render();
   };
   const dayKeyToday=()=>dateKey(new Date());
+  /* A finished checklist is praised by completeTask (tasks) or here (daily routines); every other tick gets a step line. */
+  const praiseStep=(title,plan,routine)=>{
+    const all=steps(plan),k=all.filter(s=>s.done).length;
+    if(isComplete(plan)){if(routine)B.praise?.notify({type:'done',title,plan:true});return;}
+    B.praise?.notify({type:'step',title,k,total:all.length});
+  };
   const completeStep=async id=>{
     if(busy)return;
     const step=current(draft.plan);if(!step||step.id!==id)return;
     step.done=true;
+    praiseStep(draft.title,draft.plan,mode==='routine');
     if(mode==='routine'){
       const ids=steps(draft.plan).map((item,index)=>item.done?'r'+index:null).filter(Boolean);
       checklistProgress[progressKey()]=ids;persistAppState();render();
@@ -368,8 +379,11 @@
     const scenario=document.getElementById('newTaskScenario').value||'life';
     const project=scenario==='work'?(document.querySelector('#todoSheet .project.active')?.textContent.trim()||'未分类'):'未分类';
     const date=taskDeadlineValue,time=document.getElementById('taskDeadlineTime').value,deadline=date?date+'T'+(time||'23:59'):'';
+    // Same full-page plan screen as 新建清单: close the sheet, then open the draft there.
     document.getElementById('todoSheet').classList.add('hidden');
-    startDraft({id:uid(),kind:'task',title,task:{priority:'other',project,scenario,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},createdAt:new Date().toISOString()},true);
+    document.getElementById('newTaskTitle').value='';
+    startDraft({id:uid(),kind:'task',title,task:{priority:'other',project,scenario,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},source:'manual',createdAt:new Date().toISOString()},false);
+    surface().querySelector('[data-add]')?.focus();
   };
   const decomposeTask=row=>{
     if(row.taskPlan){open(row);return;}
@@ -381,12 +395,14 @@
     if(!row?.taskPlan)return;
     const step=current(row.taskPlan);if(!step||step.id!==id)return;
     step.done=true;persistAppState();updateCounts();decorate();
+    praiseStep(row.querySelector('.todo-check')?.dataset.title||'',row.taskPlan,false);
     if(isComplete(row.taskPlan)&&row.querySelector('.todo-check'))completeTask(row.querySelector('.todo-check'));
     B.records?.renderRoutines();
   };
   let queued=false;
   new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;decorate();});}).observe(document.querySelector('.phone'),{childList:true,subtree:true});
   B.event.addEventListener('auth',()=>{if(owner!==account()){owner=account();session++;busy=false;draft=null;parentId=null;routine=null;closePreview();panel.innerHTML='';if(!panel.classList.contains('hidden'))showScreen('overview');}decorate();});
+  new MutationObserver(()=>{if(document.getElementById('todoSheet').classList.contains('hidden')&&previewRoot)closePreview();}).observe(document.getElementById('todoSheet'),{attributes:true,attributeFilter:['class']});
   B.decomposition={open,openRoutine,resume,previewTask,newChecklist,decomposeTask,completeCurrent,advanceFromChecklist,isComplete,steps,errorFor,latestStart,routineToPlan,refresh:decorate};
   decorate();
 })();

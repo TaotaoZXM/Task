@@ -77,11 +77,11 @@ describe("home wiring", () => {
     const sw = read("sw.js");
     assert.ok(sw.includes('"./js/home.js"') && sw.includes('"./css/home.css"'));
   });
-  it("leaves the Task Pull page alone: it is reached from Home, not from the dock", () => {
+  it("leaves the Task Pull page alone: it is reached from the My Tasks board, not from the dock", () => {
     const dock = read("js/dock.js");
-    assert.ok(dock.includes('label: "Home", screen: "home"'));
+    assert.ok(dock.includes('label: "Home", screen: "start"'));
     assert.equal(dock.includes('label: "Task Pull"'), false);
-    assert.ok(dock.includes('overview: "home"'));   // while on the pull page the Home slot stays lit
+    assert.ok(dock.includes('overview: "manage"'));   // while on the pull page the My Tasks slot stays lit
     assert.ok(read("js/home.js").includes('showScreen?.("overview")'));
   });
 });

@@ -60,14 +60,15 @@
   function face(card) {
     return '<span class="dr-face"><span class="dr-scene">' + (SCENES[card.scene] || '') + '</span><strong class="dr-title">' + esc(card.title) + '</strong><span class="dr-meta">' + metadata(card) + '</span></span>';
   }
+  const importanceHtml=card=>'<button type="button" class="dr-important" data-important="'+esc(card.id)+'" aria-pressed="'+card.important+'" aria-label="'+(card.important?'取消重要标记：':'标记为重要：')+esc(card.title)+'">'+(card.important?'★':'☆')+'</button>';
   function ringHtml(list) {
-    return list.map((card, i) => '<button type="button" class="dr-card" data-ring="' + i + '" aria-label="抽取：' + esc(card.title) + '">' + face(card) + '</button>').join('');
+    return list.map((card, i) => '<div role="button" tabindex="0" class="dr-card" data-ring="' + i + '" aria-label="抽取：' + esc(card.title) + '">' + face(card) + importanceHtml(card) + '</div>').join('');
   }
   function slotsHtml() {
     return Array.from({length:3}, (_, i) => {
       const card = cards.find(c => c.id === selected[i]);
       return '<div class="dr-slot' + (card ? ' is-filled' : '') + '" data-slot="' + i + '">' + (card ?
-        '<article class="dr-chosen" aria-label="已选任务：' + esc(card.title) + '">' + face(card) + '<button type="button" class="dr-remove" data-remove="' + i + '" title="放回牌阵" aria-label="放回牌阵：' + esc(card.title) + '">×</button></article>' :
+        '<article class="dr-chosen" aria-label="已选任务：' + esc(card.title) + '">' + face(card) + importanceHtml(card) + '<button type="button" class="dr-remove" data-remove="' + i + '" title="放回牌阵" aria-label="放回牌阵：' + esc(card.title) + '">×</button></article>' :
         '<span class="dr-slot-no">0' + (i + 1) + '</span><span>' + (i < limit() ? '等待抽取' : '选中位置') + '</span>') + '</div>';
     }).join('');
   }
@@ -80,7 +81,7 @@
       node.style.setProperty('--angle', d * 22 + 'deg');
       node.style.zIndex = String(20 - Math.abs(d));
       node.classList.toggle('is-front',d===0); node.classList.toggle('is-hidden',Math.abs(d)>3);
-      node.disabled = busy || selected.length >= limit(); node.tabIndex = Math.abs(d)>3 ? -1 : 0;
+      node.setAttribute('aria-disabled',String(busy || selected.length >= limit())); node.tabIndex = Math.abs(d)>3 ? -1 : 0;
       node.setAttribute('aria-hidden',String(Math.abs(d)>3));
     });
     const count = root.querySelector('.dr-count'); if(count)count.textContent = list.length ? (index+1) + ' / ' + list.length : '';
@@ -128,7 +129,8 @@
   }
   function wire() {
     root.addEventListener('click',event=>{
-      const button=event.target.closest('button');if(!button || busy)return;
+      const button=event.target.closest('button,[data-ring]');if(!button || busy)return;
+      if(button.hasAttribute('data-important')){const card=cards.find(c=>c.id===button.dataset.important);if(card){const row=[...document.querySelectorAll('#todoGroups .task-row')].find(r=>r.querySelector('.todo-check')?.dataset.taskId===card.sourceId||('task:repeat:'+r.dataset.repeatId)===card.id);row?.querySelector('.task-important-toggle')?.click();render();}return;}
       if(button.hasAttribute('data-remove'))return remove(Number(button.dataset.remove));
       if(button.hasAttribute('data-ring')){if(suppressClick){suppressClick=false;return;}return draw(Number(button.dataset.ring));}
       const action=button.dataset.act;
@@ -137,7 +139,7 @@
       else if(action==='add'){ if(B.assistant?.open)B.assistant.open({mode:'task'});else window.showScreen?.('todo'); }
       else if(action==='signin' && typeof openAuthDialog==='function')openAuthDialog();
     });
-    root.addEventListener('keydown',event=>{if(!event.target.closest('.dr-stage'))return;if(event.key==='ArrowLeft'){event.preventDefault();go(-1);}else if(event.key==='ArrowRight'){event.preventDefault();go(1);}});
+    root.addEventListener('keydown',event=>{if(!event.target.closest('.dr-stage'))return;if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-ring]')){event.preventDefault();draw(Number(event.target.dataset.ring));}else if(event.key==='ArrowLeft'){event.preventDefault();go(-1);}else if(event.key==='ArrowRight'){event.preventDefault();go(1);}});
     root.addEventListener('pointerdown',event=>{if(!event.target.closest('.dr-stage') || busy)return;drag={x:event.clientX,y:event.clientY};});
     root.addEventListener('pointerup',event=>{if(!drag)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;drag=null;if(Math.abs(dx)>35 && Math.abs(dx)>Math.abs(dy)){suppressClick=true;go(dx>0?-1:1);event.preventDefault();setTimeout(()=>{suppressClick=false;},300);}else if(dy < -55)draw();});
     root.addEventListener('pointercancel',()=>{drag=null;});

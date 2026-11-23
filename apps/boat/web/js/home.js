@@ -1,5 +1,5 @@
 /* Home: a board that sums up the day. It does not list every task (My Tasks does). It shows the cards pulled on
-   Task Pull, today's progress and timeline, one count per due bucket, and what is already done. */
+   Task Pull, today's three nearest tasks, what is already done, and the Task Pull entry. */
 (function () {
   "use strict";
   const B = (window.Task = window.Task || {});
@@ -62,95 +62,43 @@
     return out;
   }
   const account = () => typeof currentUser !== "undefined" ? currentUser?.id || null : null;
-  let root, rec = 0, scheduled = false;
-  const planText = node => { const p = progress(node.plan); return p ? "步骤 " + p.done + "/" + p.total : ""; };
-  const head = now => '<header class="hm-head"><h1>今天</h1><span>周' + WEEK[now.getDay()] + " " + (now.getMonth() + 1) + " 月 " + now.getDate() + " 日</span></header>";
+  let root, body, scheduled = false;
+    const head = now => '<header class="hm-head"><h1>周' + WEEK[now.getDay()] + " " + (now.getMonth() + 1) + " 月 " + now.getDate() + " 日</h1></header>";
   const tile = (cls, label, body, right) => '<section class="hm-tile ' + cls + '" aria-label="' + label + '"><div class="hm-th"><b>' + label + "</b>" + (right ? "<span>" + right + "</span>" : "") + "</div>" + body + "</section>";
-  function heroHtml(s, now) {
-    const picks = pulled(s.open), shown = picks.length ? picks : [];
-    if (rec >= shown.length) rec = 0;
-    const cur = shown[rec];
-    if (!cur) {
-      return '<section class="hm-tile hm-hero" aria-label="当下推荐"><div class="hm-th"><span class="hm-tag">当下推荐</span></div>' +
-        "<h2>" + (s.open.length ? "抽几件事，开始今天" : "没有待办了") + '</h2><p class="hm-why">' + (s.open.length ? "抽到的牌会放在这里，做完一件还可以继续抽。" : "新建一件任务，或者记录刚完成的事。") + "</p>" +
-        '<div class="hm-acts"><button type="button" class="hm-btn pri" data-hm="' + (s.open.length ? "pull" : "add") + '">' + (s.open.length ? "去抽牌" : "新建任务") + '</button></div></section>';
-    }
-    const n = cur.node, late = isLate(n, now), why = [dueText(n, now), planText(n)].filter(Boolean).join("，");
-    const others = shown.filter((_, i) => i !== rec).map(p => '<button type="button" class="hm-mini" data-hm-pick="' + shown.indexOf(p) + '"><i aria-hidden="true"></i><span class="mt">' + esc(p.node.title) + '</span><span class="md">' + esc(dueDay(p.node) ? (dueMinute(p.node) != null ? hm(dueMinute(p.node)) : (dueDay(p.node) === s.today ? "今天" : shortDate(dueDay(p.node)))) : "") + "</span></button>").join("");
-    return '<section class="hm-tile hm-hero" aria-label="当下推荐"><div class="hm-th"><span class="hm-tag">当下推荐</span></div><h2>' + esc(n.title) + "</h2>" +
-      (why ? '<p class="hm-why' + (late ? " late" : "") + '">' + esc(why) + "</p>" : "") +
-      '<div class="hm-acts"><button type="button" class="hm-btn pri" data-hm="complete">完成</button><button type="button" class="hm-btn" data-hm="putback">放回</button></div>' +
-      (others ? '<div class="hm-others">' + others + "</div>" : "") + "</section>";
-  }
-  function ringHtml(s) {
-    const done = s.done.length, p = s.total ? done / s.total : 0, left = s.buckets.today.length;
-    return '<section class="hm-tile hm-ring" aria-label="今日进度"><div class="hm-th"><b>今日进度</b></div><div class="hm-rb"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="16"/><circle class="fg" cx="18" cy="18" r="16" stroke-dasharray="100.53" stroke-dashoffset="' + (100.53 * (1 - p)).toFixed(2) + '"/></svg><em>' + done + "/" + s.total + '</em></div><span class="hm-why">' + (s.total ? "今天共 " + s.total + " 件，" + (left ? "还剩 " + left + " 件" : "都做完了") : "今天没有安排") + "</span></section>";
-  }
   function pullHtml(picked) {
     const n = picked.length;
-    return '<button type="button" class="hm-tile hm-pull" data-hm="pull" aria-label="进入抽牌"><div class="hm-fan" aria-hidden="true">' + [0, 1, 2].map(i => '<div class="hm-mc' + (i < n ? " on" : "") + '"></div>').join("") +
+    return '<button type="button" class="hm-tile hm-pull hm-wide" data-hm="pull" aria-label="进入抽牌"><div class="hm-fan" aria-hidden="true">' + [0, 1, 2].map(i => '<div class="hm-mc' + (i < n ? " on" : "") + '"></div>').join("") +
       "</div><div><strong>抽三件事<span>›</span></strong><small" + (n && n < 3 ? ' class="pend"' : "") + ">" + (n === 0 ? "今天还没抽，点开开始" : n < 3 ? "已抽 " + n + " 件，还能再抽 " + (3 - n) + " 件" : "已抽满，做完一件再抽") + "</small></div></button>";
   }
-  function trackHtml(s, now) {
-    const A = 480, Z = 1320, P = m => Math.min(1, Math.max(0, (m - A) / (Z - A))).toFixed(4), at = minuteOf(now);
-    const style = p => ' style="--p:' + p + '"';
-    const label = (p, cls, a, b) => '<div class="hm-lb ' + cls + '"' + style(p) + "><span>" + a + "</span>" + (b != null ? "<span>" + b + "</span>" : "") + "</div>";
-    const aria = s.rows.length ? s.rows.map(r => hm(r.minute) + " " + r.node.title + (r.done ? "，已完成" : "")).join("；") : "今天没有定时的任务";
-    const dots = s.rows.map((r, i) => {
-      const p = P(r.minute), late = !r.done && r.minute < at, edge = Number(p) < 0.14 ? " l" : Number(p) > 0.86 ? " r" : "";
-      return '<i class="hm-dot' + (r.done ? " dn" : "") + (late ? " late" : "") + '"' + style(p) + ">" + (r.done ? "✓" : "") + "</i>" + label(p, (i % 2 ? "dw" : "up") + edge + (r.done ? " dn" : ""), hm(r.minute), esc(r.node.title));
-    }).join("");
-    return '<section class="hm-tile hm-wide" aria-label="今天的时间"><div class="hm-th"><b>今天的时间</b><span>现在 ' + hm(at) + '</span></div><div class="hm-trk" role="img" aria-label="' + esc(aria) + '"><i class="hm-ln"></i><i class="hm-gone"' + style(P(at)) + '></i><span class="hm-end" style="left:0">08:00</span><span class="hm-end" style="right:0">22:00</span><i class="hm-now"' + style(P(at)) + "></i>" + label(P(at), "dw", "现在") + dots + "</div>" + (s.rows.length ? "" : '<p class="hm-why">今天没有定了时间的任务。</p>') + "</section>";
-  }
   function todoHtml(s, now) {
-    const cells = [["today", "今天"], ["tomorrow", "明天"], ["later", "更晚"], ["none", "未设日期"]].filter(([k]) => k !== "later" || s.buckets.later.length).map(([key, name], i) => {
-      const rows = s.buckets[key], nx = rows[0], late = key === "today" ? s.late : 0, minute = nx ? dueMinute(nx) : null;
-      const day = nx && dueDay(nx) && key === "later" ? shortDate(dueDay(nx)) : "";
-      return '<button type="button" class="hm-cell' + (i === 0 ? " first" : "") + '" data-hm-go="' + key + '" aria-label="' + name + " " + rows.length + " 件待办" + (nx ? "，最近一件 " + esc(nx.title) : "") + '，打开任务页"><span class="lab"><span>' + name + "</span>" + (late ? "<em>逾期 " + late + "</em>" : "") + '</span><span class="n">' + rows.length + "<small>件</small></span>" +
-        '<span class="tm">' + (minute != null ? hm(minute) : day) + '</span><span class="nx">' + esc(nx ? nx.title : key === "today" ? "今天清空了" : "没有") + "</span></button>";
+    const rows = s.buckets.today.slice(0, 3).map(n => {
+      const minute = dueMinute(n), late = isLate(n, now);
+      return '<button type="button" class="hm-row' + (late ? " late" : "") + '" data-hm-go="today" aria-label="' + esc(n.title) + (late ? "，已逾期" : minute != null ? "，" + hm(minute) : "") + '，打开任务页"><i aria-hidden="true"></i><span class="mt">' + esc(n.title) + '</span><span class="md">' + (late ? "逾期" : minute != null ? hm(minute) : "") + "</span></button>";
     }).join("");
-    return tile("hm-wide", "待办", '<div class="hm-todo" style="grid-template-columns:repeat(' + (s.buckets.later.length ? 4 : 3) + ',1fr)">' + cells + "</div>", "共 " + s.open.length + " 件");
+    return tile("hm-wide", "待办", rows ? '<div class="hm-todo">' + rows + "</div>" : '<p class="hm-why">今天没有待办。</p>', "今天共 " + s.buckets.today.length + " 件");
   }
   function doneHtml(s) {
     return tile("hm-wide", "今天完成", s.done.length ? '<div class="hm-chips">' + s.done.map(n => '<span class="hm-chip"><i aria-hidden="true">✓</i>' + esc(n.title) + "</span>").join("") + "</div>" : '<p class="hm-why">完成的任务会出现在这里。</p>', s.done.length + " 件");
   }
   function render() {
-    if (!root) return;
+    if (!body) return;
     const now = new Date(), user = account();
-    if (!user) { root.innerHTML = head(now) + '<div class="hm-grid">' + tile("hm-hero", "当下推荐", '<p class="hm-why">登录后，这里会汇总你今天的任务。</p><div class="hm-acts"><button type="button" class="hm-btn pri" data-hm="signin">登录</button></div>') + "</div>"; return; }
+    if (!user) { body.innerHTML = head(now) + '<div class="hm-grid">' + tile("hm-wide", "今天", '<p class="hm-why">登录后，这里会汇总你今天的任务。</p><div class="hm-acts"><button type="button" class="hm-btn pri" data-hm="signin">登录</button></div>') + "</div>"; return; }
     const s = summarize(B.workspace?.nodes?.() || [], now), picked = pulled(s.open);
-    root.innerHTML = head(now) + '<div class="hm-grid">' + heroHtml(s, now) + ringHtml(s) + pullHtml(picked) + trackHtml(s, now) + todoHtml(s, now) + doneHtml(s) + "</div>";
-  }
-  function complete() {
-    const s = summarize(B.workspace?.nodes?.() || [], new Date()), cur = pulled(s.open)[rec];
-    if (!cur) return;
-    const n = cur.node;
-    if (n.repeating) B.dates?.set("todo", n.repeatDay);
-    const row = [...document.querySelectorAll("#todoTasksView .task-row")].find(el => el.querySelector(".todo-check")?.dataset.taskId === n.sourceId || (n.repeating && el.dataset.repeatId === n.sourceId));
-    const check = row?.querySelector(".todo-check");
-    if (check) check.click(); else window.showScreen?.("todo");
-    rec = 0; schedule();
-  }
-  function putBack() {
-    const cur = pulled(summarize(B.workspace?.nodes?.() || [], new Date()).open)[rec];
-    cur && document.querySelector('#taskDraw [data-remove="' + cur.slot + '"]')?.click();
-    rec = 0; schedule();
+    body.innerHTML = head(now) + '<div class="hm-grid">' + todoHtml(s, now) + doneHtml(s) + pullHtml(picked) + "</div>";
   }
   function go(key) {
-    window.showScreen?.("manage");
+    window.showScreen?.("todo");
     const name = { today: ["今天"], tomorrow: ["明天"], later: ["更晚"], none: ["未设日期"] }[key];
     requestAnimationFrame(() => [...document.querySelectorAll("#todoGroups .group-title, #todoGroups .manage-date-title")].find(h => name.some(t => h.textContent.trim().startsWith(t)))?.scrollIntoView({ block: "start" }));
   }
   function wire() {
     root.addEventListener("click", event => {
       const el = event.target.closest("button"); if (!el) return;
-      if (el.dataset.hmPick != null) { rec = Number(el.dataset.hmPick); render(); return; }
       if (el.dataset.hmGo) return go(el.dataset.hmGo);
       const act = el.dataset.hm;
       if (act === "pull") window.showScreen?.("overview");
       else if (act === "add") { if (B.assistant?.open) B.assistant.open({ mode: "task" }); else window.showScreen?.("todo"); }
-      else if (act === "complete") complete();
-      else if (act === "putback") putBack();
       else if (act === "signin" && typeof openAuthDialog === "function") openAuthDialog();
     });
   }
@@ -159,14 +107,15 @@
     const phone = document.querySelector(".phone");
     if (!phone || !B.workspace || !window.showScreen) { requestAnimationFrame(init); return; }
     root = document.createElement("section"); root.id = "homeScreen"; root.className = "screen work hidden"; root.setAttribute("aria-label", "首页");
-    phone.appendChild(root); screens.home = root; wire();
+    phone.appendChild(root); screens.home = root;
+    body = document.createElement("div"); body.className = "hm-body"; root.appendChild(body); wire();
     document.addEventListener("task-navigation", schedule);
     B.event?.addEventListener("auth", schedule); B.event?.addEventListener("task-record", schedule);
     const watch = new MutationObserver(schedule);
     ["todoTasksView", "doneList"].forEach(id => { const el = document.getElementById(id); if (el) watch.observe(el, { childList: true, subtree: true }); });
     const draw = document.getElementById("taskDraw"); if (draw) watch.observe(draw, { childList: true, subtree: true });
     setInterval(() => { if (!root.classList.contains("hidden")) render(); }, 60000);
-    window.showScreen("home");
+    window.showScreen("start");
   }
   B.home = { summarize, pulled, render, dueDay, dueMinute, dueText, isLate };
   if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }

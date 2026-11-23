@@ -9,13 +9,17 @@ import { assertCanCall } from "../usage/quota.js";
 import { monthShanghai, todayShanghai } from "../wellness/logic/time.js";
 import type { AppDeps } from "../types.js";
 import { MAX_AUDIO_BYTES, transcribe, wavDuration } from "./asr.js";
+import { speechText, synthesize, type Speech } from "./tts.js";
 import { recordConfirmed } from "./records.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type Job = { userId: string; hash: string; token: string; audio?: Buffer; expires: number; state: "pending" | "done" | "error"; text?: string; message?: string; controller: AbortController };
 
-export function createVoiceService({ db }: AppDeps, recognize: typeof transcribe = transcribe) {
+export function createVoiceService({ db }: AppDeps, recognize: typeof transcribe = transcribe, speak: typeof synthesize = synthesize) {
   const jobs = new Map<string, Job>();
+  // Encouragement lines repeat, so a clip is generated once and replayed; oldest entries drop first.
+  const clips = new Map<string, Speech>();
+  const CLIP_LIMIT = 300;
   const prune = () => { for (const [key, job] of jobs) if (job.expires < Date.now()) { job.controller.abort(); jobs.delete(key); } };
   // Reclaim audio even when no further HTTP requests arrive.
   const timer = setInterval(prune, 30000); timer.unref();
@@ -95,6 +99,27 @@ export function createVoiceService({ db }: AppDeps, recognize: typeof transcribe
     job?.controller.abort(); jobs.delete(key);
     return res.status(204).end();
   });
+  router.post("/speech", (req, res, next) => {
+    if (!allowRequest(`tts:${authUser(req).id}`, 30, 60000)) return res.status(429).json({ error: "rate_limited", message: "朗读请求过于频繁，请稍后再试" });
+    next();
+  }, asyncRoute(async (req, res) => {
+    if (!env.asrKey) throw new HttpError(503, "tts_unconfigured", "语音合成尚未配置");
+    const text = speechText(req.body?.text);
+    const userId = authUser(req).id;
+    const key = createHash("sha256").update(`${env.ttsModel}\n${env.ttsVoice}\n${text}`).digest("hex");
+    let clip = clips.get(key);
+    if (!clip) {
+      await assertCanCall(db, userId);
+      clip = await speak({ text, key: env.asrKey, base: env.asrBase, model: env.ttsModel, voice: env.ttsVoice });
+      const cost = Math.max(1, Math.ceil(Array.from(text).length * env.ttsYuanPerChar * LI_PER_YUAN));
+      await db.query(`INSERT INTO usage_calls (id,user_id,created_at,month,day,kind,model,prompt_tokens,completion_tokens,cached_tokens,miss_tokens,peak,cost_li,status)
+        VALUES ($1,$2,now(),$3,$4,'voice_tts',$5,0,0,0,0,false,$6,'ok')`, [randomUUID(), userId, monthShanghai(), todayShanghai(), env.ttsModel, cost]);
+      clips.set(key, clip);
+      if (clips.size > CLIP_LIMIT) clips.delete(clips.keys().next().value as string);
+    }
+    res.set({ "Content-Type": clip.type, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" });
+    return res.send(clip.audio);
+  }));
   router.post("/records", limited, asyncRoute(async (req, res) => {
     const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
     const requestId = String(req.body.requestId || "");
