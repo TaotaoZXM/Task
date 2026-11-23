@@ -258,7 +258,7 @@ describe("AI page, Manage and timeline wiring", () => {
     const flow = assistant.slice(assistant.indexOf("const missing ="), assistant.indexOf("const QUESTION"));
     const context = vm.createContext({});
     vm.runInContext("let F;" + flow, context);
-    const draft = { mode: "task", scene: "", repeat: undefined as boolean | undefined, date: null as string | null, deadlineAsked: false, projectAsked: false };
+    const draft = { mode: "task", scene: "", repeat: undefined as boolean | undefined, date: null as string | null, deadlineAsked:false, projectAsked: false };
     function next(patch: Partial<typeof draft> & { split?: boolean; repeatDays?: number }) {
       Object.assign(draft, patch);
       return vm.runInContext("F = " + JSON.stringify(draft) + "; missing()", context);
@@ -267,7 +267,7 @@ describe("AI page, Manage and timeline wiring", () => {
     assert.equal(next({ scene: "work" }), "repeat");
     assert.equal(next({ repeat: true }), "repeatDays");
     assert.equal(next({ repeatDays: 7 }), "date");
-    assert.equal(next({ deadlineAsked: true }), "project");
+    assert.equal(next({ date: "", deadlineAsked:true }), "project");
     assert.equal(next({ scene: "life" }), "split");
     assert.equal(next({ scene: "work", projectAsked: true }), "split");
     assert.equal(next({ split: false }), "");

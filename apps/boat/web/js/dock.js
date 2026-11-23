@@ -8,25 +8,15 @@
 
   var AI_FACE = [
     '<svg class="task-dock-ai-face" viewBox="0 0 72 72" aria-hidden="true">',
-    '<defs>',
-    '<linearGradient id="taskDockHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#252525"/></linearGradient>',
-    '<linearGradient id="taskDockShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b1b1b1"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>',
-    '</defs>',
-    '<path d="M10 72c1-13 10-19 26-19s25 6 26 19z" fill="url(#taskDockShirt)"/>',
-    '<path d="M28 54c2 5 5 7 8 7s6-2 8-7" fill="#dfdfdf"/>',
-    '<path d="M17 34c0-14 8-23 19-23s19 9 19 23c0 12-2 19-6 24H23c-4-5-6-12-6-24z" fill="url(#taskDockHair)"/>',
-    '<ellipse cx="36" cy="34" rx="15.5" ry="17" fill="#e5e5e5"/>',
-    '<path d="M20.5 30c1-13 8-19 15.5-19s14.5 6 15.5 19c-3-4-6-6-8-6-3 4-9 6-15 6-3 0-5 1-8 0z" fill="url(#taskDockHair)"/>',
-    '<path d="M20.5 27c-2 8-1 17 1 23-5-3-7-11-6-18z" fill="#2b2b2b"/>',
-    '<path d="M51.5 27c2 8 1 17-1 23 5-3 7-11 6-18z" fill="#2b2b2b"/>',
-    '<ellipse cx="30" cy="35" rx="1.9" ry="2.5" fill="#2d2d2d"/>',
-    '<ellipse cx="42" cy="35" rx="1.9" ry="2.5" fill="#2d2d2d"/>',
-    '<circle cx="30.6" cy="34.2" r=".7" fill="#fff"/>',
-    '<circle cx="42.6" cy="34.2" r=".7" fill="#fff"/>',
-    '<ellipse cx="25.5" cy="40" rx="3" ry="1.6" fill="#b4b4b4" opacity=".55"/>',
-    '<ellipse cx="46.5" cy="40" rx="3" ry="1.6" fill="#b4b4b4" opacity=".55"/>',
-    '<path d="M32.5 42.5c1.6 1.8 5.4 1.8 7 0" stroke="#7e7e7e" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
-    '<path d="M27 53l9 8 9-8" stroke="#f0f0f0" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    '<circle cx="36" cy="36" r="36" fill="#cbf53a"/>',
+    '<ellipse cx="25" cy="17" rx="13" ry="6" fill="#fff" opacity=".45" transform="rotate(-28 25 17)"/>',
+    '<ellipse cx="28.5" cy="33" rx="3.2" ry="5.2" fill="#1e2a12"/>',
+    '<ellipse cx="43.5" cy="33" rx="3.2" ry="5.2" fill="#1e2a12"/>',
+    '<circle cx="29.7" cy="31" r="1.1" fill="#fff"/>',
+    '<circle cx="44.7" cy="31" r="1.1" fill="#fff"/>',
+    '<ellipse cx="21.5" cy="43" rx="3.6" ry="2.3" fill="#fff" opacity=".4"/>',
+    '<ellipse cx="50.5" cy="43" rx="3.6" ry="2.3" fill="#fff" opacity=".4"/>',
+    '<path d="M29 44.5c2 3.6 5 5.4 7 5.4s5-1.8 7-5.4" fill="none" stroke="#1e2a12" stroke-width="3.4" stroke-linecap="round"/>',
     '</svg>'
   ].join("");
   B.aiFace = AI_FACE;
@@ -40,13 +30,13 @@
   };
 
   var SLOTS = [
-    { key: "home", label: "Home", screen: "home" },
+    { key: "home", label: "Home", screen: "start" },
     { key: "manage", label: "My Tasks", screen: "manage" },
     { key: "today", label: "Daily Recap", screen: "today" }
   ];
 
   var SCREEN_TO_SLOT = {
-    start: "manage", todo: "manage", taskHub: "manage", home: "home", overview: "home", cal: "manage",
+    start: "home", todo: "manage", taskHub: "manage", home: "manage", overview: "manage", cal: "manage",
     idea: "manage", routine: "manage", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
     done: "manage",

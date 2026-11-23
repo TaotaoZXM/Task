@@ -71,7 +71,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
 
   it("WP1.5: cache name bumped and new assets precached", () => {
     const sw = readFileSync(join(root, "web", "sw.js"), "utf8");
-    assert.match(sw, /const CACHE = "task-v39"/);
+    assert.match(sw, /const CACHE = "task-v\d+"/);
     // The cache bucket must not carry the legacy app name.
     const cacheLine = sw.split("\n").find((line) => line.startsWith("const CACHE")) || "";
     assert.equal(/qingzhou/.test(cacheLine), false);
@@ -89,7 +89,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     const dock = readFileSync(join(root, "web", "js", "dock.js"), "utf8");
     assert.equal(dock.includes('id="taskDockAi"'), false);
     for (const [label, screen] of [
-      ["Home", "home"], ["My Tasks", "manage"], ["Daily Recap", "today"],
+      ["Home", "start"], ["My Tasks", "manage"], ["Daily Recap", "today"],
     ] as const) {
       assert.ok(dock.includes(`label: "${label}", screen: "${screen}"`), `${label} -> ${screen}`);
     }

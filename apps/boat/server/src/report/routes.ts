@@ -104,15 +104,24 @@ export async function computeReportStats(db: NonNullable<AppDeps["db"]>, userId:
 }
 
 function templateNarrative(stats: ReportStats) {
-  if (stats.isEmpty) return "今天还没有留下记录。没关系，什么时候开始都可以。";
-  const parts: string[] = [];
-  if (stats.doneCount) parts.push(`今天完成了 ${stats.doneCount} 件事${stats.doneTitles.length ? `：${stats.doneTitles.slice(0, 3).join("、")}` : ""}。`);
-  if (stats.focusMinutes) parts.push(`专注了 ${stats.focusMinutes} 分钟。`);
-  if (stats.entryCount) parts.push(`也记下了 ${stats.entryCount} 条健康记录。`);
-  if (stats.routineDoneCount) parts.push(`Checklist 勾掉了 ${stats.routineDoneCount} 项。`);
-  if (stats.ideaCount) parts.push(`还留了 ${stats.ideaCount} 个灵感。`);
-  parts.push("慢慢来，已经很好了。想写两句的话，下面可以留一篇短日记。");
-  return parts.join("");
+  const when = stats.day && stats.day !== todayShanghai() ? "这一天" : "今天";
+  if (stats.isEmpty) return [`${when}还没有留下记录。`, "从最小的一件开始，做完它，这一天就算数了。"].join("\n");
+  const titles = stats.doneTitles.filter(Boolean);
+  const [first, second] = titles;
+  const lines: string[] = [];
+  if (stats.doneCount >= 3) lines.push(`${when}一口气完成了 ${stats.doneCount} 件事。`);
+  else if (stats.doneCount === 2) lines.push(`${when}完成了 2 件事，很扎实。`);
+  else if (stats.doneCount === 1) lines.push(`${when}把一件事做完了。`);
+  else lines.push(`${when}的节奏没有断。`);
+  if (second) lines.push(`「${first}」和「${second}」都已经落了地。`);
+  else if (first) lines.push(`「${first}」已经落了地。`);
+  if (stats.focusMinutes >= 60) lines.push(`专注了 ${Math.floor(stats.focusMinutes / 60)} 小时${stats.focusMinutes % 60 ? ` ${stats.focusMinutes % 60} 分钟` : ""}，整块的时间最容易出成果。`);
+  else if (stats.focusMinutes) lines.push(`专注了 ${stats.focusMinutes} 分钟，心思放在了对的地方。`);
+  if (stats.routineDoneCount) lines.push(`Checklist 勾掉了 ${stats.routineDoneCount} 项，日常的节奏稳稳接住了。`);
+  if (stats.ideaCount) lines.push(`还留下 ${stats.ideaCount} 个新想法，明天有素材可用。`);
+  if (stats.entryCount) lines.push(`也记下了 ${stats.entryCount} 条健康记录，没有忘了照顾自己。`);
+  if (lines.length === 1) lines.push("哪怕记录不多，也是在认真过日子。");
+  return [...lines.slice(0, 4), "给自己一点掌声。"].join("\n");
 }
 
 /** No advice, no judgement, no raw text. Only aggregate stats reach the model. */
@@ -127,14 +136,14 @@ async function writeNarrative(db: AppDeps["db"], userId: string, stats: ReportSt
       messages: [
         {
           role: "system",
-          content: "你是陪伴型的记录助手。只用用户给的统计数字写两三句温和的回顾。禁止说教、批评、评价体重或摄入，禁止减脂、营养、训练处方类建议，禁止编造未给出的数字。不要提额度或费用。",
+          content: "你是用户的记录搭档，用中文写一段今日回顾，像朋友在认真夸他。严格按这个格式输出：第一行是不超过 16 个字的标题，带一个具体数字，或用「」引用 doneTitles 里的任务原名；接着 2 到 3 行，每行只写一句、不超过 30 个字，每句单独占一行；最后一行是一句具体的肯定，轻轻指向明天。每行都以句号结尾，行与行之间只用换行分隔，不要空行、列表、序号、加粗或表情符号。内容只用给出的数字和 doneTitles 原标题，不编造未给出的数字或事件。语气温暖、生动、有力量，不说教、不批评、不评价体重或摄入，不给减脂、营养、训练处方类建议，不提额度或费用。when 是称呼这一天的词（今天或这一天），请照用；标题和正文都不要出现具体日期。每个任务名都用「」包起来。最后一行必须是肯定的话（例如夸奖加一句指向明天），统计性的句子不算。如果当天几乎没有记录，就写两行，鼓励从最小的一步开始。",
         },
-        { role: "user", content: JSON.stringify(env.wellnessEnabled ? stats : activeStats) },
+        { role: "user", content: JSON.stringify({ ...(env.wellnessEnabled ? stats : activeStats), day: undefined, when: stats.day && stats.day !== todayShanghai() ? "这一天" : "今天" }) },
       ],
       onTool: () => "",
       onUsage: (usage, kind, status) => recordUsage(db, userId, kind, usage, status),
     });
-    const clean = text.trim().slice(0, 500);
+    const clean = text.trim().slice(0, 600);
     return clean || fallback;
   } catch {
     return fallback;

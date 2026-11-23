@@ -25,7 +25,7 @@
     if(repeating&&(!Number.isInteger(days)||days<1||days>365)){document.getElementById('newTaskRepeatDays').reportValidity();return null;}
     const date=taskDeadlineValue,time=document.getElementById('taskDeadlineTime').value;
     const scenario=document.getElementById('newTaskScenario').value||'life';
-    const item={id:meta.id,title,scenario,priority:meta.priority||'other',project:scenario==='work'?(sheet.querySelector('.project.active')?.textContent.trim()||'未分类'):'未分类',reviewRequired:row.dataset.reviewRequired==='true',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty};
+    const item={id:meta.id,title,scenario,priority:meta.priority||'other',project:scenario==='work'?(sheet.querySelector('.project.active')?.textContent.trim()||'未分类'):'未分类',important:row.dataset.important==='true',reviewRequired:row.dataset.reviewRequired==='true',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty};
     const rule=repeatTasks.find(rule=>rule.id===meta.repeatId);
     if(rule&&repeating){Object.assign(rule,{title:item.title,scenario:item.scenario,priority:item.priority,project:item.project,repeatDays:days});}
     else if(repeating){repeatTasks.push({...item,id:meta.id,startDay:dateKey(new Date()),repeatDays:days});row.remove();}
@@ -44,7 +44,7 @@
   const target=event=>event.target.closest('#todoGroups .task-row');
   document.addEventListener('click',event=>{
     const row=target(event);if(!row)return;
-    if(event.target.closest('.todo-check,.swipe-delete,.plan-card-open'))return;
+    if(event.target.closest('.todo-check,.swipe-delete,.plan-card-open,.task-important-toggle'))return;
     if(row.classList.contains('swiped'))return;
     event.preventDefault();event.stopImmediatePropagation();
     if(row.taskPlan){B.decomposition.open(row);return;}

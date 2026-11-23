@@ -20,6 +20,7 @@ import { chatRateLimit, postChatHandler, v1SummaryHandler } from "./chat/routes.
 import { createDb, type Db } from "./db/pool.js";
 import { migrate } from "./db/migrate.js";
 import { createDeviceRouter } from "./devices/routes.js";
+import { createDeviceCardsRouter } from "./devices/cards.js";
 import { assertRuntimeEnv, env } from "./env.js";
 import { sendError } from "./http.js";
 import { createFocusRouter } from "./focus/routes.js";
@@ -118,6 +119,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
 
   app.use("/api/voice", voice.router);
   app.use("/v1/voice", voice.router);
+  app.use("/v1/device", createDeviceCardsRouter(deps));
   app.use("/api", createStateRouter(deps));
   app.use("/api", createDecompositionRouter(deps));
   app.use("/api", createExtractLinkRouter(deps));

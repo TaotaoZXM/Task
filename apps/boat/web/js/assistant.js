@@ -44,8 +44,6 @@
   /* ---------- views ---------- */
   const greeting = () => { const h = now().getHours(); return h < 5 ? "夜深了" : h < 11 ? "早上好" : h < 14 ? "中午好" : h < 18 ? "下午好" : "晚上好"; };
   const avatarSprite = () => '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
-    '<linearGradient id="asHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#252525"/></linearGradient>' +
-    '<linearGradient id="asShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b1b1b1"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>' +
     '<symbol id="asFace" viewBox="0 0 72 72">' + faceInner().replace(/<defs>.*?<\/defs>/, "") + '</symbol></defs></svg>';
 
   function welcomeHtml() {
@@ -58,7 +56,7 @@
       '<button type="button" class="as-mic" data-mic aria-label="按住说话，松开发送"' + (speak ? "" : ' aria-disabled="true"') + '>' + ICON.mic + '</button>' +
       '<button type="submit" class="as-go" aria-label="开始">' + ICON.up + '</button></form>' +
       '<p class="as-note" data-note role="status" aria-live="polite">' + esc(speak ? "按住麦克风说话，普通话、English、粤语都行" : "当前浏览器不能录音，直接打字也一样") + '</p>' +
-      '<div class="as-modes" role="group" aria-label="想做什么">' + modes.map(([key, label, sub, icon]) => '<button type="button" class="as-mode" data-act="mode" data-mode="' + key + '">' + icon + '<b>' + label + '</b><small>' + sub + '</small></button>').join("") + '</div>' +
+      '<div class="as-modes" role="group" aria-label="想做什么">' + modes.map(([key, label, sub, icon]) => '<button type="button" class="as-mode' + (key === "task" ? " is-primary" : "") + '" data-act="mode" data-mode="' + key + '">' + icon + '<b>' + label + '</b><small>' + sub + '</small></button>').join("") + '</div>' +
       '<div class="as-try"><span>试试这样说</span><div class="as-chips" role="group" aria-label="示例">' + SAMPLES.task.map((t, i) => '<button type="button" data-act="sample" data-i="' + i + '">' + esc(t) + '</button>').join("") + '</div></div></div>';
   }
 
@@ -112,7 +110,7 @@
   const card = (inner, cls) => '<div class="as-card as-live ' + (cls || "") + '">' + inner + '</div>';
 
   function dateCard() {
-    if (F.mode === "task") return card('<div class="as-deadline-controls"><label>日期<input type="date" data-deadline-date value="' + esc(F.date || '') + '"></label><label>时间<input type="time" data-deadline-time value="' + esc(F.time || '') + '"></label></div>' + opt("confirm-deadline", "", "确定", "") + opt("skip-deadline", "", "暂不设置", "之后可补充日期"), "as-opts");
+    if (F.mode === "task") return card('<div class="as-deadline-controls"><label>日期<input type="date" required data-deadline-date value="' + esc(F.date || '') + '"></label><label>时间<input type="time" data-deadline-time value="' + esc(F.time || '') + '"></label></div>' + opt("confirm-deadline", "", "确定", "") + opt("skip-deadline", "", "暂不设置", "之后可补充日期"), "as-opts");
     return card(dateOptions(now(), "past").map(o => opt("pick-date", o.key, o.label, o.sub)).join("") + opt("pick-calendar", "", "选个日期", "打开日历") + '<input type="date" class="as-date" data-date-input max="' + ymd(now()) + '" tabindex="-1" aria-hidden="true">', "as-opts");
   }
   function timeCard() {
@@ -438,6 +436,7 @@
     if (!rowAfter) return;
     const links = F.created?.kind === "task" && F.created.plan ? opt("open", "", "查看清单") : opt("open", "", F.created?.kind === "done" ? "去 Done" : "去 To-do");
     rowAfter.querySelector(".as-stack").insertAdjacentHTML("beforeend", '<div class="as-done-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><path d="M15 25l6.5 6.5L33 18"/></svg></div>');
+    if (F.created?.kind === "done") { const p = B.praise?.forChat({ type: "done", title: F.title }); if (p) { await say(p.text, p.extra); p.speak(); } }
     mount(aiRow(card(links + opt("again", "", "再来一个", F.linkQueue && F.linkQueue.length ? "下一件活动" : F.mode === "done" ? "继续记录" : "继续新建"), "as-opts")), true);
   }
 
