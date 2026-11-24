@@ -21,6 +21,7 @@ import { createDb, type Db } from "./db/pool.js";
 import { migrate } from "./db/migrate.js";
 import { createDeviceRouter } from "./devices/routes.js";
 import { createDeviceCardsRouter } from "./devices/cards.js";
+import { createCardRouter } from "./card/routes.js";
 import { assertRuntimeEnv, env } from "./env.js";
 import { sendError } from "./http.js";
 import { createFocusRouter } from "./focus/routes.js";
@@ -124,6 +125,7 @@ export function createCore(db: Db, extend?: (app: Express) => void) {
   app.use("/api", createDecompositionRouter(deps));
   app.use("/api", createExtractLinkRouter(deps));
   app.use("/api", createProfileRouter(deps));
+  app.use("/api", createCardRouter(deps));
 
   const wellnessAvailable: express.RequestHandler = (_req, res, next) => {
     if (!env.wellnessEnabled) return res.status(403).json({ error: "feature_disabled", feature: "wellness", message: "Wellness 已暂停使用，已有数据保留。" });
