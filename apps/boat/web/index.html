@@ -31,6 +31,19 @@ window.btUrl = function (path) {
 .lang-toggle:hover{color:var(--text);border-color:#d0d0d0}
 .task-dock-text{display:inline-flex;align-items:center;gap:4px}
 .task-dock-ai-logo{width:13px;height:13px;flex:none;display:block}
+.depends-control{position:relative}
+.depends-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.depends-trigger i{font-style:normal;color:var(--muted);font-size:14px}
+.depends-trigger[aria-expanded="true"]{border-color:var(--primary)}
+.depends-menu{position:absolute;z-index:6;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow:auto;display:grid;gap:2px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(41,41,41,.14)}
+.depends-menu.hidden{display:none}
+.depends-option{display:flex;align-items:center;gap:8px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--text-2);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.depends-option:hover{background:var(--soft)}
+.depends-option.is-selected{background:var(--accent-soft);color:var(--text)}
+.depends-option .tick{width:14px;flex:none;color:var(--accent);font-size:12px}
+.depends-empty{padding:10px;color:var(--muted);font-size:12px}
+.depends-count{color:var(--quiet);font-size:11px}
+
 html[data-lang="en"] .as-hello{font-size:21px!important;line-height:1.32;letter-spacing:-.035em;overflow-wrap:anywhere}
 html[data-lang="en"] .as-sub,html[data-lang="en"] .as-hint{letter-spacing:0}
 </style>
@@ -541,7 +554,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="form-field"><span>场景</span><input type="hidden" id="newTaskScenario" value="life"><div class="choices scenario-choice"><button type="button" class="choice active" data-scenario="life">生活</button><button type="button" class="choice" data-scenario="work">工作</button></div></div>
     <div class="form-field"><span>循环任务</span><input type="checkbox" id="newTaskRepeatToggle" class="task-loop-state" aria-hidden="true" tabindex="-1"><div class="choices loop-choice" role="radiogroup" aria-label="循环任务"><button type="button" class="choice active" data-loop="false" role="radio" aria-checked="true">不循环</button><button type="button" class="choice" data-loop="true" role="radio" aria-checked="false">循环</button></div></div><label class="task-repeat-days hidden" id="newTaskRepeatField">连续循环天数（含今天）<input id="newTaskRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
     <label class="form-field"><span data-i18n="form.duration.label">任务耗时</span><select id="newTaskDuration"><option value="">不填写</option></select></label>
-    <label class="form-field"><span data-i18n="form.depends.label">选择前置任务</span><small id="taskDependsCount" data-i18n="form.depends.count" data-i18n-fallback="已选 0 项">已选 0 项</small><select id="newTaskDepends" multiple size="4" aria-label="选择前置任务"></select></label>
+    <div class="form-field depends-field"><span data-i18n="form.depends.label">选择前置任务</span><div class="depends-control"><button type="button" class="depends-trigger" id="dependsTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="dependsValue" data-i18n="form.depends.none">选择任务</span><i aria-hidden="true">⌄</i></button><div class="depends-menu hidden" id="dependsMenu" role="listbox" aria-multiselectable="true"></div></div><select id="newTaskDepends" multiple hidden aria-hidden="true" tabindex="-1"></select><small id="taskDependsCount" class="depends-count">已选 0 项</small></div>
     <div class="form-field deadline-field" id="taskDeadlineField"><span>截止时间（可选）</span><div class="datetime-row"><button type="button" class="deadline-date is-empty" id="taskDeadlineDate" aria-expanded="false">选择日期</button><input type="time" id="taskDeadlineTime" value=""></div><div id="taskDeadlinePicker" class="deadline-picker hidden"><div class="deadline-picker-head"><button type="button" id="taskDeadlinePrev" aria-label="上个月">‹</button><strong id="taskDeadlineTitle"></strong><button type="button" id="taskDeadlineNext" aria-label="下个月">›</button></div><div class="deadline-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div id="taskDeadlineDays" class="deadline-days"></div><button type="button" class="deadline-clear" id="taskDeadlineClear">不填写截止日期</button></div></div>
     <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldTodo">＋ 新增项目</button></div><div id="newProjectFieldTodo" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><div class="task-add-actions"><button class="sheet-submit">添加</button><button type="button" class="sheet-submit" id="addAndDecompose">添加并拆解任务</button><button type="button" class="sheet-submit hidden" id="editTaskDecompose">任务拆解</button></div><div id="decomposePreview" class="decompose-preview hidden"></div>
   </form></div></div>
@@ -2317,6 +2330,7 @@ initAuth();
 })();
 </script>
 <script defer src="./js/plan.js"></script>
+<script defer src="./js/depends-picker.js"></script>
 <script defer src="./js/install-guide.js"></script>
 <script>window.addEventListener('load', function () { if (window.UpLoopInstallGuide) window.UpLoopInstallGuide.mount(); });</script>
 </body>
