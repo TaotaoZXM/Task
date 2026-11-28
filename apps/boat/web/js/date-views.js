@@ -47,7 +47,9 @@
     queueMicrotask(() => {
       queued = false;
       window.renderRecurringTasks?.();
+      window.Task?.weekPlan?.syncDayRows?.();
       groupRows(document.getElementById('todoGroups'), '.task-row', row => row.dataset.occurrenceDay || day(row.dataset.createdAt), true);
+      window.Task?.weekPlan?.renderParents?.();
       groupRows(document.getElementById('doneList'), '.done-row', row => completedDateKey(row), false);
       groupRows(document.getElementById('ideaList'), '.idea-row', row => day(row.dataset.createdAt), false);
     });

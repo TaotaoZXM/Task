@@ -52,7 +52,7 @@
   new MutationObserver(()=>{if(!sheet.classList.contains('hidden'))return;editId=null;sheet.querySelector('h2').textContent='添加任务';sheet.querySelector('.sheet-submit').textContent='添加';document.getElementById('addAndDecompose').hidden=false;document.getElementById('editTaskDecompose').classList.add('hidden');}).observe(sheet,{attributes:true,attributeFilter:['class']});
   const target=event=>event.target.closest('#todoGroups .task-row');
   document.addEventListener('click',event=>{
-    const row=target(event);if(!row)return;
+    const row=target(event);if(!row||row.classList.contains('week-day-row'))return;
     if(event.target.closest('.todo-check,.swipe-delete,.plan-card-open,.task-important-toggle'))return;
     if(row.classList.contains('swiped'))return;
     event.preventDefault();event.stopImmediatePropagation();

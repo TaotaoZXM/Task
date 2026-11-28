@@ -1,0 +1,394 @@
+/* 方案 A · 一周安排：周任务父卡片、周条、跨天条、新建/调整表单 */
+:root { --serif-num: Georgia, "Songti SC", "Noto Serif SC", serif; }
+
+#todoScreen .work-head .head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px 8px;
+  max-width: 230px;
+  padding-top: 4px;
+  flex: none;
+}
+#todoScreen .work-head .add { white-space: nowrap; }
+
+.week-task-group { margin-top: 12px; }
+.week-task-group:empty { display: none; }
+.week-task-group .group-title { margin-bottom: 6px; }
+
+.week-plan-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 6px 0;
+  padding: 14px 14px 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.week-plan-card::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 5px;
+  background: var(--primary);
+  border-radius: 16px 0 0 16px;
+}
+.week-plan-card .week-plan-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.week-plan-card .task-title { font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
+.week-plan-card .meta { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.week-plan-card .go { color: var(--muted); font-size: 18px; line-height: 1; flex: none; }
+.week-ticks {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  height: 6px;
+}
+.week-ticks i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--line-soft);
+}
+.week-ticks i.done { background: #9caf4a; }
+.week-ticks i.now { background: var(--primary); box-shadow: 0 0 0 1px var(--accent-line); }
+.week-ticks i.on { background: color-mix(in srgb, var(--primary) 55%, #fff); }
+.week-ticks i.idle { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+
+.task-row.week-day-row .meta { color: var(--muted); }
+
+#todoEmptyState.todo-empty-state.is-week {
+  gap: 10px;
+  padding: 54px 12px 30px;
+}
+#todoEmptyState .todo-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+}
+#todoEmptyState.is-week .todo-empty-add { display: none; }
+#todoEmptyState .todo-empty-week {
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#todoEmptyState.is-week p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 280px;
+}
+
+#weekTaskSheet .sheet-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 92%;
+  overflow: hidden;
+  padding-bottom: 16px;
+  border-radius: 16px 16px 0 0;
+}
+#weekTaskSheet .form {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+#weekTaskSheet .form input[type="text"],
+#weekTaskSheet .form input[type="date"] {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  font-size: 14px;
+}
+#weekTaskSheet .form input:focus {
+  border-color: var(--accent-line);
+  outline: none;
+  box-shadow: var(--ring-soft);
+}
+#weekTaskSheet .hint { font-size: 12px; color: var(--muted); line-height: 1.6; }
+#weekTaskSheet .form-error { color: var(--danger-text); font-size: 12px; line-height: 1.5; }
+#weekTaskSheet .scenario-choice { grid-template-columns: 1fr 1fr; }
+#weekTaskSheet .sheet-foot,
+#weekTaskSheet .task-add-actions {
+  position: static;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 8px;
+  padding: 10px 0 2px;
+  background: #fff;
+}
+#weekTaskSheet .task-add-actions.is-single { grid-template-columns: 1fr; }
+.phone #weekTaskSheet .sheet-submit,
+.phone #weekPlanScreen .sheet-submit {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text-2);
+}
+.phone #weekTaskSheet .sheet-submit.primary,
+.phone #weekPlanScreen .sheet-submit.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.phone #weekTaskSheet .sheet-submit.danger {
+  color: var(--danger-text);
+  border-color: #ecc9cf;
+  background: #fff;
+  margin-top: 8px;
+}
+
+.week-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 2px 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.week-caption strong { font-family: var(--serif-num); font-weight: 600; color: var(--text); font-size: 13px; }
+
+#weekTaskSheet .week-nav,
+#weekPlanScreen .week-nav {
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  align-items: center;
+  gap: 4px;
+}
+#weekTaskSheet .week-nav > button,
+#weekPlanScreen .week-nav > button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 18px;
+}
+#weekTaskSheet .week-days,
+#weekPlanScreen .week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+#weekTaskSheet .week-days button,
+#weekPlanScreen .week-days button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 7px 0 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+#weekTaskSheet .week-days button > span,
+#weekPlanScreen .week-days button > span { color: var(--muted); font-size: 11px; }
+#weekTaskSheet .week-days button > strong,
+#weekPlanScreen .week-days button > strong {
+  font-family: var(--serif-num);
+  font-size: 16px;
+  font-weight: 600;
+}
+#weekTaskSheet .week-days button.is-today::after,
+#weekPlanScreen .week-days button.is-today::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+#weekTaskSheet .week-days button.is-span,
+#weekPlanScreen .week-days button.is-span {
+  background: color-mix(in srgb, var(--primary) 35%, #fff);
+}
+#weekTaskSheet .week-days button.is-selected,
+#weekTaskSheet .week-days button.is-current,
+#weekPlanScreen .week-days button.is-selected,
+#weekPlanScreen .week-days button.is-current {
+  background: var(--selected);
+  border-color: var(--accent-line);
+}
+#weekTaskSheet .week-days button.is-selected > span,
+#weekPlanScreen .week-days button.is-selected > span { color: var(--on-primary); opacity: .78; }
+#weekTaskSheet .week-days button.is-selected.is-today::after,
+#weekPlanScreen .week-days button.is-selected.is-today::after,
+#weekPlanScreen .week-days button.is-current.is-today::after { background: var(--on-primary); }
+#weekTaskSheet .week-days button.is-done,
+#weekPlanScreen .week-days button.is-done { opacity: .7; }
+
+.week-span-track { display: grid; gap: 5px; margin: 8px 0 4px; }
+.week-span-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  min-height: 22px;
+}
+.week-span-row b {
+  grid-column: var(--from) / var(--to);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  min-height: 22px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 55%, #fff);
+  color: var(--on-primary);
+  font-size: 10px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.week-span-row b.is-done { background: var(--line-strong); color: var(--text-3); }
+.week-span-row b.is-now { background: var(--primary); }
+
+.week-block-list { display: grid; gap: 8px; margin-top: 4px; }
+.week-block {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  text-align: left;
+}
+.week-block.is-current { background: var(--selected); border-color: var(--accent-line); }
+.week-block.is-done { opacity: .72; }
+.week-block.is-done .week-block-title { text-decoration: line-through; color: var(--muted); }
+.week-block-title { font-size: 14px; font-weight: 550; color: var(--text); }
+.week-block-meta { font-size: 12px; color: var(--text-3); }
+.week-block-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.week-block-tools button,
+#weekTaskSheet .ghost {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.week-block-tools .danger { color: var(--danger-text); border-color: #ecc9cf; }
+#weekTaskSheet .add-block,
+#weekTaskSheet [data-week-add-block] {
+  min-height: 44px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+#weekPlanScreen.screen.work {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding-bottom: 24px;
+}
+#weekPlanScreen.hidden { display: none; }
+#weekPlanScreen .work-head.is-back {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 2px;
+}
+#weekPlanScreen .work-head .back {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 28px;
+  line-height: 1;
+}
+#weekPlanScreen .week-plan-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.35;
+  margin: 8px 0 4px;
+}
+#weekPlanScreen .week-plan-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 0 16px;
+}
+#weekPlanScreen .week-plan-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 8px;
+  padding: 12px 0 10px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-subtle);
+}
+#weekPlanScreen .note-inline {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--primary);
+  background: var(--surface);
+  border-radius: 0 12px 12px 0;
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.6;
+}
+#weekPlanScreen .week-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.phone #todoScreen .week-plan-card .task-title { font-size: 15px; }
+.phone #todoScreen .week-plan-card .meta { font-size: 13px; }
+.phone #weekTaskSheet .eyebrow,
+.phone #weekPlanScreen .eyebrow { font-size: 10px; letter-spacing: .08em; }
+.phone #weekTaskSheet .sheet-head h2,
+.phone #weekPlanScreen .work-head h1 { font-size: 22px; font-weight: 700; }
+.phone #weekTaskSheet .form label,
+.phone #weekTaskSheet .form-field { font-size: 12px; color: var(--text-3); }
+
+.task-row.week-day-row.is-done .task-title { text-decoration: line-through; color: var(--muted); }

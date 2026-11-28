@@ -11,7 +11,7 @@
     window.UpLoopI18n.register({
       zh: {
         "plan.card.weekly": "新建周任务",
-        "plan.card.weeklySub": "每周重复的事，一次建好",
+        "plan.card.weeklySub": "把一件大事分到这周的几天里",
         "plan.card.task": "新建任务",
         "plan.card.taskSub": "说一句，AI 帮你理清",
         "plan.card.done": "记录完成",
@@ -31,7 +31,7 @@
       },
       en: {
         "plan.card.weekly": "New weekly task",
-        "plan.card.weeklySub": "Set a task that repeats weekly",
+        "plan.card.weeklySub": "Spread a bigger piece of work across this week",
         "plan.card.task": "New task",
         "plan.card.taskSub": "Say it, AI helps you sort it out",
         "plan.card.done": "Log a win",
@@ -53,7 +53,7 @@
   }
 
   var CARDS = [
-    { key: "weekly", titleKey: "plan.card.weekly", subKey: "plan.card.weeklySub", title: "新建周任务", sub: "每周重复的事，一次建好", num: "01" },
+    { key: "weekly", titleKey: "plan.card.weekly", subKey: "plan.card.weeklySub", title: "新建周任务", sub: "把一件大事分到这周的几天里", num: "01" },
     { key: "task", titleKey: "plan.card.task", subKey: "plan.card.taskSub", title: "新建任务", sub: "说一句，AI 帮你理清", num: "02" },
     { key: "done", titleKey: "plan.card.done", subKey: "plan.card.doneSub", title: "记录完成", sub: "做完的事，补一笔", num: "03" },
     { key: "schedule", titleKey: "plan.card.schedule", subKey: "plan.card.scheduleSub", title: "任务排期", sub: "看时间线，安排到哪天", num: "04" },
@@ -61,8 +61,10 @@
   ];
 
   function openWeekly() {
-    if (B.weekPlan && typeof B.weekPlan.open === "function") B.weekPlan.open();
-    if (typeof window.showScreen === "function") window.showScreen("weekPlan");
+    if (typeof window.showScreen === "function") window.showScreen("todo");
+    if (B.workspace && typeof B.workspace.navigate === "function") B.workspace.navigate("manage", "todo");
+    if (B.weekPlan && typeof B.weekPlan.openCreate === "function") B.weekPlan.openCreate();
+    else if (B.weekPlan && typeof B.weekPlan.open === "function") B.weekPlan.open();
   }
 
   function openTask() {
