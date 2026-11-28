@@ -15,6 +15,7 @@
   var CORE = {
     zh: {
       "nav.main": "主导航",
+      "nav.ai": "AI",
       "nav.plan": "Plan",
       "nav.task": "Task",
       "nav.review": "Review",
@@ -33,6 +34,7 @@
       "plan.greeting": "现在状态如何，<br><span>要不要先开始？</span>",
       "plan.placeholder": "说一句想做的事，或直接打字",
       "task.title": "My Tasks",
+      "plan.title": "Plan",
       "review.title": "Review",
       "review.lede": "回看记录，也看见自己做到了什么。",
       "review.prevMonth": "上个月",
@@ -43,6 +45,7 @@
     },
     en: {
       "nav.main": "Main navigation",
+      "nav.ai": "AI",
       "nav.plan": "Plan",
       "nav.task": "Task",
       "nav.review": "Review",
@@ -61,6 +64,7 @@
       "plan.greeting": "How's it going,<br><span>shall we start?</span>",
       "plan.placeholder": "Say what you want to get done, or type it",
       "task.title": "My Tasks",
+      "plan.title": "Plan",
       "review.title": "Review",
       "review.lede": "Look back at your day, and see what you got done.",
       "review.prevMonth": "Previous month",

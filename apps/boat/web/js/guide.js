@@ -2,6 +2,24 @@
    Pure helpers only; the conversation UI lives in assistant.js. */
 (function () {
   "use strict";
+  const translations = {
+    zh: {
+      "guide.week.sun": "日", "guide.week.mon": "一", "guide.week.tue": "二", "guide.week.wed": "三", "guide.week.thu": "四", "guide.week.fri": "五", "guide.week.sat": "六",
+      "guide.scene.work": "工作", "guide.scene.life": "生活", "guide.unit.month": "月", "guide.unit.day": "日", "guide.unit.week": "周",
+      "guide.duration.halfDay": "半天", "guide.duration.hour": "小时", "guide.duration.minute": "分", "guide.duration.minutes": "分钟",
+      "guide.date.today": "今天", "guide.date.yesterday": "昨天", "guide.date.dayBeforeYesterday": "前天", "guide.date.tomorrow": "明天", "guide.date.dayAfterTomorrow": "后天", "guide.date.thisSunday": "本周日", "guide.date.nextSunday": "下周日",
+      "guide.time.morning": "早上", "guide.time.noon": "中午", "guide.time.afternoon": "下午", "guide.time.dusk": "傍晚", "guide.time.evening": "晚上", "guide.time.justNow": "刚刚", "guide.time.beforeEndOfWork": "下班前", "guide.time.endOfDay": "当天结束", "guide.time.forenoon": "上午"
+    },
+    en: {
+      "guide.week.sun": "Sun", "guide.week.mon": "Mon", "guide.week.tue": "Tue", "guide.week.wed": "Wed", "guide.week.thu": "Thu", "guide.week.fri": "Fri", "guide.week.sat": "Sat",
+      "guide.scene.work": "Work", "guide.scene.life": "Life", "guide.unit.month": "/", "guide.unit.day": "", "guide.unit.week": "",
+      "guide.duration.halfDay": "half day", "guide.duration.hour": "h", "guide.duration.minute": "m", "guide.duration.minutes": "m",
+      "guide.date.today": "Today", "guide.date.yesterday": "Yesterday", "guide.date.dayBeforeYesterday": "2 days ago", "guide.date.tomorrow": "Tomorrow", "guide.date.dayAfterTomorrow": "In 2 days", "guide.date.thisSunday": "This Sunday", "guide.date.nextSunday": "Next Sunday",
+      "guide.time.morning": "Morning", "guide.time.noon": "Noon", "guide.time.afternoon": "Afternoon", "guide.time.dusk": "Evening", "guide.time.evening": "Evening", "guide.time.justNow": "Just now", "guide.time.beforeEndOfWork": "Before end of work", "guide.time.endOfDay": "End of day", "guide.time.forenoon": "Morning"
+    }
+  };
+  if (window.UpLoopI18n) window.UpLoopI18n.register(translations);
+  const tr = (key, fallback) => window.UpLoopI18n ? window.UpLoopI18n.t(key, fallback) : fallback;
   const B = (window.Task = window.Task || {});
   const esc = value => (B.escape ? B.escape(String(value ?? "")) : String(value ?? ""));
   const pad = n => String(n).padStart(2, "0");
@@ -9,13 +27,13 @@
   const fromKey = key => { const [y, m, d] = String(key).split("-").map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const clone = value => JSON.parse(JSON.stringify(value));
-  const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
-  const SCENES = { work: "工作", life: "生活" };
-  const dayText = key => { const d = fromKey(key); return (d.getMonth() + 1) + "月" + d.getDate() + "日"; };
-  const dayLong = key => dayText(key) + " 周" + WEEK[fromKey(key).getDay()];
-  const minutesText = m => m >= 240 ? "半天" : m >= 60 ? (m % 60 ? Math.floor(m / 60) + " 小时 " + (m % 60) + " 分" : m / 60 + " 小时") : m + " 分钟";
+  const WEEK = [tr("guide.week.sun", "日"), tr("guide.week.mon", "一"), tr("guide.week.tue", "二"), tr("guide.week.wed", "三"), tr("guide.week.thu", "四"), tr("guide.week.fri", "五"), tr("guide.week.sat", "六")];
+  const SCENES = { work: tr("guide.scene.work", "工作"), life: tr("guide.scene.life", "生活") };
+  const dayText = key => { const d = fromKey(key); return (d.getMonth() + 1) + tr("guide.unit.month", "月") + d.getDate() + tr("guide.unit.day", "日"); };
+  const dayLong = key => dayText(key) + " " + tr("guide.unit.week", "周") + WEEK[fromKey(key).getDay()];
+  const minutesText = m => m >= 240 ? tr("guide.duration.halfDay", "半天") : m >= 60 ? (m % 60 ? Math.floor(m / 60) + " " + tr("guide.duration.hour", "小时") + " " + (m % 60) + " " + tr("guide.duration.minute", "分") : m / 60 + " " + tr("guide.duration.hour", "小时")) : m + " " + tr("guide.duration.minutes", "分钟");
   // A single step of 240 min reads as 半天; a total must stay exact (330 min is 5 小时 30 分, not 半天).
-  const totalText = m => m >= 60 ? Math.floor(m / 60) + " 小时" + (m % 60 ? " " + (m % 60) + " 分" : "") : m + " 分钟";
+  const totalText = m => m >= 60 ? Math.floor(m / 60) + " " + tr("guide.duration.hour", "小时") + (m % 60 ? " " + (m % 60) + " " + tr("guide.duration.minute", "分") : "") : m + " " + tr("guide.duration.minutes", "分钟");
 
   /* ---------- reading the sentence (pure, unit-tested) ---------- */
   const CN = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
@@ -149,33 +167,33 @@
   const stepsOf = plan => (plan?.stages || []).flatMap(stage => stage.steps || []);
   /* ---------- choices offered by the assistant ---------- */
   const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
-  const dayName = d => "周" + WEEK[d.getDay()] + " " + dayText(ymd(d));
+  const dayName = d => tr("guide.unit.week", "周") + WEEK[d.getDay()] + " " + dayText(ymd(d));
   /** Quick day choices. "future": 今天 / 明天 / 本周日 / 下周日. "past": 今天 / 昨天 / 前天. Each key appears once. */
   function dateOptions(now, kind) {
     const base = now || new Date(), t = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-    if (kind === "past") return [["今天", t], ["昨天", addDays(t, -1)], ["前天", addDays(t, -2)]].map(([label, d]) => ({ key: ymd(d), label, sub: dayName(d) }));
-    const sunday = addDays(t, (7 - t.getDay()) % 7), tomorrow = addDays(t, 1), list = [["今天", t], ["明天", tomorrow]];
-    if (sunday > tomorrow) list.push(["本周日", sunday]);
-    list.push(["下周日", addDays(sunday, 7)]);
+    if (kind === "past") return [[tr("guide.date.today", "今天"), t], [tr("guide.date.yesterday", "昨天"), addDays(t, -1)], [tr("guide.date.dayBeforeYesterday", "前天"), addDays(t, -2)]].map(([label, d]) => ({ key: ymd(d), label, sub: dayName(d) }));
+    const sunday = addDays(t, (7 - t.getDay()) % 7), tomorrow = addDays(t, 1), list = [[tr("guide.date.today", "今天"), t], [tr("guide.date.tomorrow", "明天"), tomorrow]];
+    if (sunday > tomorrow) list.push([tr("guide.date.thisSunday", "本周日"), sunday]);
+    list.push([tr("guide.date.nextSunday", "下周日"), addDays(sunday, 7)]);
     return list.map(([label, d]) => ({ key: ymd(d), label, sub: dayName(d) }));
   }
   /** Quick time-of-day choices for a day. Deadlines drop times already gone today; finished events drop times still ahead. */
   function timeOptions(key, now, kind) {
     const base = now || new Date(), isToday = key === ymd(base), here = hm(base);
     if (kind === "past") {
-      const list = [["08:00", "早上"], ["12:00", "中午"], ["15:00", "下午"], ["18:00", "傍晚"], ["21:00", "晚上"]]
+      const list = [["08:00", tr("guide.time.morning", "早上")], ["12:00", tr("guide.time.noon", "中午")], ["15:00", tr("guide.time.afternoon", "下午")], ["18:00", tr("guide.time.dusk", "傍晚")], ["21:00", tr("guide.time.evening", "晚上")]]
         .filter(([time]) => !isToday || time <= here).map(([time, sub]) => ({ key: time, label: time, sub }));
-      return isToday ? [{ key: here, label: "刚刚", sub: here }, ...list] : list;
+      return isToday ? [{ key: here, label: tr("guide.time.justNow", "刚刚"), sub: here }, ...list] : list;
     }
-    return [["10:00", "上午"], ["12:00", "中午"], ["15:00", "下午"], ["18:00", "下班前"], ["21:00", "晚上"], ["23:59", "当天结束"]]
+    return [["10:00", tr("guide.time.forenoon", "上午")], ["12:00", tr("guide.time.noon", "中午")], ["15:00", tr("guide.time.afternoon", "下午")], ["18:00", tr("guide.time.beforeEndOfWork", "下班前")], ["21:00", tr("guide.time.evening", "晚上")], ["23:59", tr("guide.time.endOfDay", "当天结束")]]
       .filter(([time]) => !isToday || time > here).map(([time, sub]) => ({ key: time, label: time === "23:59" ? "23:59" : time, sub }));
   }
   /** "明天 周三 15:30" style text for a stored date/time pair. */
   function whenText(key, time, now) {
     if (!key) return "";
     const base = now || new Date(), diff = Math.round((fromKey(key) - new Date(base.getFullYear(), base.getMonth(), base.getDate())) / 864e5);
-    const rel = { "-2": "前天", "-1": "昨天", 0: "今天", 1: "明天", 2: "后天" }[diff];
-    return (rel || dayText(key)) + " 周" + WEEK[fromKey(key).getDay()] + (time ? " " + time : "");
+    const rel = { "-2": tr("guide.date.dayBeforeYesterday", "前天"), "-1": tr("guide.date.yesterday", "昨天"), 0: tr("guide.date.today", "今天"), 1: tr("guide.date.tomorrow", "明天"), 2: tr("guide.date.dayAfterTomorrow", "后天") }[diff];
+    return (rel || dayText(key)) + " " + tr("guide.unit.week", "周") + WEEK[fromKey(key).getDay()] + (time ? " " + time : "");
   }
   // A single step of 240 min reads as 半天; a total must stay exact (330 min is 5 小时 30 分, not 半天).
   B.guide = { read, readScene, latestStart, dateOptions, timeOptions, whenText, totalText, minutesText, dayText, dayLong, stepsOf, SCENES, ymd, fromKey, addDays };

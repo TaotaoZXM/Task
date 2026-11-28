@@ -2,12 +2,69 @@
    No usage / quota / RMB text anywhere in this file. */
 (function () {
   "use strict";
+  const t = (key, fallback) => (window.UpLoopI18n && window.UpLoopI18n.t) ? window.UpLoopI18n.t(key, fallback) : fallback;
+  if (window.UpLoopI18n && window.UpLoopI18n.register) {
+    window.UpLoopI18n.register({
+      zh: {
+        "chat.error.requestFailed": "请求失败",
+        "chat.card.food": "饮食 · 约 ",
+        "chat.card.water": "喝水 · ",
+        "chat.card.sleep": "睡眠 · ",
+        "chat.card.sleepRecorded": "已记录",
+        "chat.card.sleepMinutes": " 分钟",
+        "chat.card.exercise": "运动 · ",
+        "chat.card.expense": "收支 · ",
+        "chat.card.focus": "专注 · ",
+        "chat.card.report": "今日战报 · ",
+        "chat.card.task": "任务 · ",
+        "chat.card.estimated": " · 估算",
+        "chat.voiceTranscript": "语音转写",
+        "chat.voicePrefix": "语音转写 · ",
+        "chat.reminder.text": "今天还没写战报。想回看一下的话，可以说「战报」，或者打开记录页看看。",
+        "chat.reminder.tag": "应用内提醒",
+        "chat.status.waiting": "等待发送…",
+        "chat.status.recording": "正在记录…",
+        "chat.reply.fallback": "记下了。",
+        "chat.error.sendFailed": "这句话没记上，请重试。",
+        "chat.retry": "重试发送",
+        "chat.sectionLabel": "和 Task 说一句",
+        "chat.placeholder": "记下一件，或完成日常清单",
+        "chat.send": "发送"
+      },
+      en: {
+        "chat.error.requestFailed": "Request failed",
+        "chat.card.food": "Food · about ",
+        "chat.card.water": "Water · ",
+        "chat.card.sleep": "Sleep · ",
+        "chat.card.sleepRecorded": "logged",
+        "chat.card.sleepMinutes": " min",
+        "chat.card.exercise": "Exercise · ",
+        "chat.card.expense": "Expense · ",
+        "chat.card.focus": "Focus · ",
+        "chat.card.report": "Today's report · ",
+        "chat.card.task": "Task · ",
+        "chat.card.estimated": " · estimated",
+        "chat.voiceTranscript": "Voice transcript",
+        "chat.voicePrefix": "Voice transcript · ",
+        "chat.reminder.text": "You haven't written today's report yet. To look back, say \"report\" or open the Records page.",
+        "chat.reminder.tag": "In-app reminder",
+        "chat.status.waiting": "Waiting to send…",
+        "chat.status.recording": "Saving…",
+        "chat.reply.fallback": "Got it.",
+        "chat.error.sendFailed": "That message wasn't saved. Please try again.",
+        "chat.retry": "Retry",
+        "chat.sectionLabel": "Say something to Task",
+        "chat.placeholder": "Note something down, or finish your daily checklist",
+        "chat.send": "Send"
+      }
+    });
+  }
   const B = (window.Task = window.Task || {});
   const api = B.api || async function (path, options) {
     const opts = options || {};
     const response = await fetch(btUrl(path), Object.assign({}, opts, { credentials: "same-origin", headers: Object.assign({ "Content-Type": "application/json" }, opts.headers || {}) }));
     const data = await response.json().catch(function () { return {}; });
-    if (!response.ok) { const e = new Error(data.message || data.error || "请求失败"); e.status = response.status; e.code = data.error; throw e; }
+    if (!response.ok) { const e = new Error(data.message || data.error || t("chat.error.requestFailed", "请求失败")); e.status = response.status; e.code = data.error; throw e; }
     return data;
   };
   const escape = B.escape || function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -21,16 +78,16 @@
 
   function cardText(card) {
     const type = card && card.type;
-    if (type === "food") return "饮食 · 约 " + escape(card.kcal) + " kcal" + (card.estimated ? " · 估算" : "");
-    if (type === "water") return "喝水 · " + escape(card.water_ml) + " ml";
-    if (type === "sleep") return "睡眠 · " + escape(card.minutes == null ? "已记录" : card.minutes + " 分钟");
-    if (type === "exercise") return "运动 · " + escape(card.text || "") + " · " + escape(card.kcal) + " kcal" + (card.estimated ? " · 估算" : "");
-    if (type === "expense") return "收支 · " + escape(card.text || "");
+    if (type === "food") return t("chat.card.food", "饮食 · 约 ") + escape(card.kcal) + " kcal" + (card.estimated ? t("chat.card.estimated", " · 估算") : "");
+    if (type === "water") return t("chat.card.water", "喝水 · ") + escape(card.water_ml) + " ml";
+    if (type === "sleep") return t("chat.card.sleep", "睡眠 · ") + escape(card.minutes == null ? t("chat.card.sleepRecorded", "已记录") : card.minutes + t("chat.card.sleepMinutes", " 分钟"));
+    if (type === "exercise") return t("chat.card.exercise", "运动 · ") + escape(card.text || "") + " · " + escape(card.kcal) + " kcal" + (card.estimated ? t("chat.card.estimated", " · 估算") : "");
+    if (type === "expense") return t("chat.card.expense", "收支 · ") + escape(card.text || "");
     if (type === "tasks") return escape(card.text || "");
-    if (type === "focus") return "专注 · " + escape(card.text || "");
+    if (type === "focus") return t("chat.card.focus", "专注 · ") + escape(card.text || "");
     if (type === "routine") return "Checklist · " + escape(card.text || "");
-    if (type === "report") return "今日战报 · " + escape(card.text || "");
-    if (type === "task") return "任务 · " + escape(card.text || "");
+    if (type === "report") return t("chat.card.report", "今日战报 · ") + escape(card.text || "");
+    if (type === "task") return t("chat.card.task", "任务 · ") + escape(card.text || "");
     return escape(card && card.text ? card.text : "");
   }
 
@@ -63,7 +120,7 @@
       list.replaceChildren();
       (data.messages || []).forEach(function (message) {
         const cards = message.meta && message.meta.cards ? message.meta.cards : [];
-        appendMessage(message.role, message.content, cards, message.role === "user" && message.meta?.source === "voice" ? "语音转写" : undefined);
+        appendMessage(message.role, message.content, cards, message.role === "user" && message.meta?.source === "voice" ? t("chat.voiceTranscript", "语音转写") : undefined);
       });
     } catch (error) {
       if (error.status === 401) return;
@@ -76,7 +133,7 @@
     try {
       const data = await api("/api/report/reminder");
       if (data.shouldRemind) {
-        appendMessage("assistant", "今天还没写战报。想回看一下的话，可以说「战报」，或者打开记录页看看。", [], "应用内提醒");
+        appendMessage("assistant", t("chat.reminder.text", "今天还没写战报。想回看一下的话，可以说「战报」，或者打开记录页看看。"), [], t("chat.reminder.tag", "应用内提醒"));
         localStorage.setItem(key, "1");
       }
     } catch (error) { /* reminder is optional */ }
@@ -89,20 +146,20 @@
     const payload = { text, source: source === "voice" ? "voice" : "web", requestId: crypto.randomUUID() };
     historyRequest++;
     const row = appendMessage("user", text, []);
-    const status = document.createElement("small"); status.textContent = (payload.source === "voice" ? "语音转写 · " : "") + "等待发送…"; row?.appendChild(status);
+    const status = document.createElement("small"); status.textContent = (payload.source === "voice" ? t("chat.voicePrefix", "语音转写 · ") : "") + t("chat.status.waiting", "等待发送…"); row?.appendChild(status);
     const deliver = async () => {
-      status.textContent = "正在记录…";
+      status.textContent = t("chat.status.recording", "正在记录…");
       try {
         const result = await api("/api/chat", { method: "POST", body: JSON.stringify(payload) });
-        status.textContent = payload.source === "voice" ? "语音转写" : "";
-        appendMessage("assistant", result.reply || "记下了。", result.cards || []);
+        status.textContent = payload.source === "voice" ? t("chat.voiceTranscript", "语音转写") : "";
+        appendMessage("assistant", result.reply || t("chat.reply.fallback", "记下了。"), result.cards || []);
         emit("task-record", result);
         if (typeof window.loadCloudAppState === "function") await window.loadCloudAppState().catch(() => {});
         return true;
       } catch (error) {
         if (error.code === "onboarding_required" || error.code === "cloud_consent_required") emit("onboarding-required");
-        status.textContent = error.message || "这句话没记上，请重试。";
-        const retry = document.createElement("button"); retry.type = "button"; retry.textContent = "重试发送";
+        status.textContent = error.message || t("chat.error.sendFailed", "这句话没记上，请重试。");
+        const retry = document.createElement("button"); retry.type = "button"; retry.textContent = t("chat.retry", "重试发送");
         retry.onclick = () => { retry.remove(); enqueue(); };
         row?.appendChild(retry);
         return false;
@@ -131,8 +188,8 @@
     const wrap = document.createElement("div");
     wrap.className = "task-chat";
     wrap.id = "taskChat";
-    wrap.innerHTML = '<div class="section-label">和 Task 说一句</div><div class="task-chat-list" id="taskChatList"></div>' +
-      '<form class="task-chat-form" id="taskChatForm"><input id="taskChatInput" maxlength="2000" autocomplete="off" placeholder="记下一件，或完成日常清单"><button type="submit">发送</button></form>';
+    wrap.innerHTML = '<div class="section-label">' + t("chat.sectionLabel", "和 Task 说一句") + '</div><div class="task-chat-list" id="taskChatList"></div>' +
+      '<form class="task-chat-form" id="taskChatForm"><input id="taskChatInput" maxlength="2000" autocomplete="off" placeholder="' + t("chat.placeholder", "记下一件，或完成日常清单") + '"><button type="submit">' + t("chat.send", "发送") + '</button></form>';
     start.appendChild(wrap);
     list = document.getElementById("taskChatList");
     input = document.getElementById("taskChatInput");

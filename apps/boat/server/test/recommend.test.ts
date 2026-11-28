@@ -85,11 +85,11 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     assert.ok(sw.includes("key.startsWith(PREFIX)"));
   });
 
-  it("dock renders the three workspace destinations without a bottom AI orb", () => {
+  it("dock renders the destinations without a bottom AI orb", () => {
     const dock = readFileSync(join(root, "web", "js", "dock.js"), "utf8");
     assert.equal(dock.includes('id="taskDockAi"'), false);
     for (const [label, screen] of [
-      ["Plan", "start"], ["Task", "manage"], ["Review", "today"],
+      ["AI", "start"], ["Plan", "plan"], ["Task", "manage"], ["Review", "today"],
     ] as const) {
       assert.ok(dock.includes(`label: "${label}", screen: "${screen}"`), `${label} -> ${screen}`);
     }

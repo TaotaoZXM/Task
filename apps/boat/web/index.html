@@ -29,6 +29,8 @@ window.btUrl = function (path) {
 .appbar-actions{display:flex;align-items:center;gap:10px}
 .lang-toggle{position:relative;z-index:1;min-width:30px;padding:3px 8px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.02em;-webkit-appearance:none;appearance:none}
 .lang-toggle:hover{color:var(--text);border-color:#d0d0d0}
+.task-dock-text{display:inline-flex;align-items:center;gap:4px}
+.task-dock-ai-logo{width:13px;height:13px;flex:none;display:block}
 html[data-lang="en"] .as-hello{font-size:21px!important;line-height:1.32;letter-spacing:-.035em;overflow-wrap:anywhere}
 html[data-lang="en"] .as-sub,html[data-lang="en"] .as-hint{letter-spacing:0}
 </style>
@@ -434,6 +436,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="appbar"><div class="brand">UpLoop</div><div class="appbar-actions"><button id="langToggle" class="lang-toggle" type="button" aria-label="语言">EN</button><button id="accountButton" class="account-button" type="button" data-i18n="common.account">账户</button></div></div>
   <div id="accountMenu" class="account-menu hidden"><button id="menuSignOut" type="button" data-i18n="common.signOut">退出登录</button></div>
 
+  <section id="planScreen" class="screen work hidden">
+    <div class="work-head"><div><div class="eyebrow">PLAN</div><h1 data-i18n="plan.title">Plan</h1></div></div>
+  </section>
+
   <section id="startScreen" class="screen start">
     <div class="start-date-block"><div id="startDate" class="start-date"></div><i class="start-date-line" aria-hidden="true"></i></div>
     <h1 class="greeting" id="startGreeting" data-i18n="plan.greeting">现在状态如何，<br><span>要不要先开始？</span></h1>
@@ -550,7 +556,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="capacityAlert" class="review-dialog capacity-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK LIMIT</div><h2>当前待办已达上限</h2></div><button class="close" data-close="capacityAlert" type="button" aria-label="关闭">×</button></div><p>待办与循环任务当天合计最多 10 项。请完成或整理现有任务后再添加。</p><div class="review-footer capacity-actions"><button class="review-done" id="closeCapacityAlert" type="button">知道了</button></div></div></div>
   <div id="authDialog" class="auth-dialog hidden"><div class="auth-card"><button id="authClose" class="auth-close" type="button" aria-label="关闭账户弹窗">×</button><div class="eyebrow">ACCOUNT</div><h2 id="authTitle">登录 UpLoop</h2><p id="authDescription">登录后，任务会在不同浏览器和设备间保持同步</p><form id="authForm" class="auth-form"><label>邮箱<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>密码<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="至少 8 位"></label><button id="authSubmit" class="auth-primary" type="submit">登录</button></form><form id="usernameForm" class="auth-form hidden"><label>用户名<input id="authUsername" type="text" maxlength="20" required placeholder="怎么称呼你" autocomplete="nickname"></label><button id="usernameSubmit" class="auth-primary" type="submit">完成</button></form><div id="authActions" class="auth-actions"><button id="authModeToggle" class="auth-secondary" type="button">创建新账号</button><button id="resetPassword" class="auth-secondary" type="button">发送密码重置邮件</button></div><p id="authLink" class="auth-link hidden"></p><p id="authStatus" class="auth-status"></p></div></div></div>
 <script>
-const screens={start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
+const screens={plan:document.getElementById('planScreen'),start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
 let overviewLinks=[];
 const navs={chat:document.getElementById('chatNav'),records:document.getElementById('recordsNav'),modules:document.getElementById('modulesNav'),me:document.getElementById('meNav')};
 let expenses=[];

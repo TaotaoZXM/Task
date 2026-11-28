@@ -25,6 +25,13 @@
   ].join("");
   B.aiFace = AI_FACE;
 
+  var AI_LOGO = '<svg class="task-dock-ai-logo" viewBox="0 0 72 72" aria-hidden="true">' +
+    '<circle cx="36" cy="36" r="36" fill="#cbf53a"/>' +
+    '<ellipse cx="28" cy="33" rx="3.4" ry="5.4" fill="#1e2a12"/>' +
+    '<ellipse cx="44" cy="33" rx="3.4" ry="5.4" fill="#1e2a12"/>' +
+    '<path d="M28.5 45c2.2 3.8 5.2 5.6 7.5 5.6s5.3-1.8 7.5-5.6" fill="none" stroke="#1e2a12" stroke-width="4" stroke-linecap="round"/>' +
+    '</svg>';
+
   var ICONS = {
     task: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h3.5"/><path d="M16 16.4l1.3 1.3 2.4-2.5"/>',
     wellness: '<path d="M12 3.2c3.4 4.1 5.4 6.7 5.4 9.3a5.4 5.4 0 0 1-10.8 0c0-2.6 2-5.2 5.4-9.3z"/><path d="M9.4 13.4h1.4l1-1.9 1.3 2.9 1-1.7h1.5"/>',
@@ -34,13 +41,14 @@
   };
 
   var SLOTS = [
-    { key: "home", labelKey: "nav.plan", label: "Plan", screen: "start" },
+    { key: "ai", labelKey: "nav.ai", label: "AI", screen: "start", logo: true },
+    { key: "plan", labelKey: "nav.plan", label: "Plan", screen: "plan" },
     { key: "manage", labelKey: "nav.task", label: "Task", screen: "manage" },
     { key: "today", labelKey: "nav.review", label: "Review", screen: "today" }
   ];
 
   var SCREEN_TO_SLOT = {
-    start: "home", todo: "manage", taskHub: "manage", home: "manage", overview: "manage", cal: "manage",
+    plan: "plan", start: "ai", todo: "manage", taskHub: "manage", home: "manage", overview: "manage", cal: "manage",
     idea: "manage", routine: "manage", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
     done: "manage",
@@ -66,9 +74,10 @@
       '<nav class="task-dock-pill" style="grid-template-columns:repeat(' + SLOTS.length + ',minmax(0,1fr))" aria-label="" + tr("nav.main", "Main navigation") + "">' +
         SLOTS.map(function (slot) {
           var label = tr(slot.labelKey, slot.label);
+          var icon = slot.logo ? AI_LOGO : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[slot.key] + '</svg>';
           return '<button class="task-dock-item" type="button" data-dock="' + slot.key + '" aria-label="' + label + '">' +
-            '<span class="task-dock-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[slot.key] + '</svg></span>' +
-            '<span data-dock-label>' + label + '</span>' +
+            '<span class="task-dock-ico">' + icon + '</span>' +
+            '<span class="task-dock-text"><span data-dock-label>' + label + '</span></span>' +
             '<span class="task-dock-badge" hidden></span>' +
           '</button>';
         }).join("") +
