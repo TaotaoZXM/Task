@@ -21,8 +21,8 @@ describe("PRD v1.2 migration and ledger regressions", () => {
       });
       await migrate(db, cap);
       assert.deepEqual(versions, cap.startsWith("001")
-        ? ["001_init", "001_task_scenario", "001_upgrade_ledger_routine", "001_voice_requests"]
-        : ["001_init", "001_task_scenario", "001_upgrade_ledger_routine", "001_voice_requests", "002_memory"]);
+        ? ["001_init", "001_task_scenario", "001_upgrade_ledger_routine", "001_upgrade_task_flowers", "001_voice_requests"]
+        : ["001_init", "001_task_scenario", "001_upgrade_ledger_routine", "001_upgrade_task_flowers", "001_voice_requests", "002_memory"]);
     }
   });
 
@@ -35,7 +35,7 @@ describe("PRD v1.2 migration and ledger regressions", () => {
       sqls.push(sql);
       return { rows: [], rowCount: 0 };
     });
-    assert.equal(await migrate(db, "001"), 3);
+    assert.equal(await migrate(db, "001"), 4);
     assert.equal(await migrate(db, "001"), 0);
     const upgrade = sqls.find(sql => sql.includes("ALTER TABLE expenses")) || "";
     assert.match(upgrade, /ADD COLUMN IF NOT EXISTS kind/);
@@ -241,7 +241,7 @@ describe("PRD v1.2 frontend regressions", () => {
     const phone = f.element();
     const legacy = f.element();
     const ai = f.element();
-    const items = ["overview", "manage", "today"].map(key => {
+    const items = ["home", "manage", "today"].map(key => {
       const item = f.element(); item.dataset.dock = key; return item;
     });
     const calls: string[] = [];
@@ -262,7 +262,7 @@ describe("PRD v1.2 frontend regressions", () => {
     doc.readyState = "complete";
     f.load("js/dock.js");
     for (const item of items) item.handlers.click();
-    assert.deepEqual(calls, ["overview", "manage", "today"]);
+    assert.deepEqual(calls, ["start", "manage", "today"]);
     assert.equal((f.context.calViewDate as Date).getFullYear(), new Date().getFullYear());
     assert.equal((f.context.calSelectedDate as Date).toDateString(), new Date().toDateString());
   });

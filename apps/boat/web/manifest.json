@@ -1,11 +1,11 @@
 {
-  "name": "Task",
-  "short_name": "Task",
+  "name": "UpLoop",
+  "short_name": "UpLoop",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#CBF53A",
+  "theme_color": "#CBF53A",
   "lang": "zh-CN",
   "icons": [
     {
@@ -21,16 +21,16 @@
       "purpose": "any"
     },
     {
+      "src": "./icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "./icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

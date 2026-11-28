@@ -1,18 +1,18 @@
 # Task 语音录入配置与验收
 
-更新日期：2026-11-05。服务选择为阿里云百炼 `fun-asr` 录音文件识别，支持普通话、英语、粤语；记录理解复用 DeepSeek。当前实现为单进程部署，最长录音 60 秒。
+更新日期：2026-11-25。服务选择为阿里云百炼 `paraformer-v2` 录音文件识别（2026-11-25 从 `fun-asr` 切换，单价降为原来的约 1/3）；记录理解复用 DeepSeek。当前实现为单进程部署，最长录音 60 秒。注意：`paraformer-v2` 以普通话/英语为主，粤语识别弱于 `fun-asr`；若粤语是刚需，把 `ASR_MODEL` 改回 `fun-asr` 并把 `ASR_YUAN_PER_SECOND` 改回 `0.00022`。
 
 ## 开通后需要配置什么
 
-1. 在阿里云百炼开通北京地域 Fun-ASR，创建有相应调用权限的 API Key。
+1. 在阿里云百炼开通北京地域录音文件识别（`paraformer-v2`），创建有相应调用权限的 API Key。
 2. 将配置写入服务端 `/etc/task.env`（本地开发为 `apps/boat/.env`）。不要写入前端，也不要提交密钥到仓库。
 3. 确保 Task 的 HTTPS 公网地址可从阿里云访问。ASR 通过短期随机凭证 URL 读取录音；本地 `localhost` 不可直接用于真实转写。
 
 ```dotenv +code
 DASHSCOPE_API_KEY=替换为北京地域百炼密钥
-ASR_MODEL=fun-asr
+ASR_MODEL=paraformer-v2
 ASR_BASE_URL=https://dashscope.aliyuncs.com/api/v1
-ASR_YUAN_PER_SECOND=0.00022
+ASR_YUAN_PER_SECOND=0.00008
 DEEPSEEK_API_KEY=替换为现有DeepSeek密钥
 APP_PUBLIC_URL=https://www.myqingzhou.com
 BASE_PATH=/task
@@ -60,7 +60,7 @@ Nginx 配置已增加 `/task/voice/audio/` 的 `access_log off`，避免将短�
 
 ASR 与文字模型共用账号总预算；后台 `usage_calls.kind=voice_asr` 单独记录语音费用，前端不展示费用数字。调用前按整段时长预留费用，识别成功按供应商返回时长核算；超时或错误时暂保留预留值，因为不能保证供应商未计费。金额按现有整数厘向上取整，这属于应用预算估算，不是阿里云正式账单。
 
-北京地域单价配置为 0.00022 元/秒，来源为 [官方价格](https://help.aliyun.com/zh/model-studio/model-pricing)，核对日期为 2026-11-05。开通账号实际免费额度、活动及最终账单以阿里云控制台为准；免费额度不会自动抵扣 Task 的保守预算估算。供应商单价变更时同步更新配置。
+北京地域单价配置为 0.00008 元/秒（`paraformer-v2`），来源为 [官方价格](https://help.aliyun.com/zh/model-studio/model-pricing)，核对日期为 2026-11-25。开通账号实际免费额度、活动及最终账单以阿里云控制台为准；免费额度不会自动抵扣 Task 的保守预算估算。供应商单价变更时同步更新配置。
 
 记录使用数据库事务与持久化幂等凭据：同一请求的业务写入和成功结果一起提交；技术故障回滚。缺少数量 / 金额时返回追问，不能把“识别成功”视为“已记录”。多条记录逐项返回结果，某项需要补充信息时回复会明确说明。
 
@@ -82,4 +82,4 @@ ASR 与文字模型共用账号总预算；后台 `usage_calls.kind=voice_asr` �
 
 本轮已验证 ASR HTTP 适配与异常、权限 / 同意、WAV 格式、任务归属、音频清理、转写幂等、多语言模型工具协议、对话记录和防重复；Playwright 在模拟录音设备和供应商响应下验证了浏览器 WAV 生成、录音取消、麦克风释放、权限拒绝、语音原文自动显示与发送、打字共用入口、提交失败保留文字及同一标识重试。嵌入式 PostgreSQL 验证六类写入、任务截止时间 / 完成、旧库迁移、回滚和删号级联。模拟供应商响应不等于真实 Fun-ASR / DeepSeek 或真实硬件验收。
 
-官方接口参考：[Fun-ASR 录音文件识别 HTTP API](https://help.aliyun.com/zh/model-studio/fun-asr-recorded-speech-recognition-http-api)。
+官方接口参考：[Paraformer 非实时语音识别 HTTP API](https://www.alibabacloud.com/help/zh/model-studio/paraformer-recorded-speech-recognition-restful-api)、[Fun-ASR 录音文件识别 HTTP API](https://help.aliyun.com/zh/model-studio/fun-asr-recorded-speech-recognition-http-api)（切换回高精度模型时使用）。

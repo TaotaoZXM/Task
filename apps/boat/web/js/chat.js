@@ -43,14 +43,6 @@
       const box = document.createElement("div");
       box.className = "task-card";
       box.textContent = cardText(card);
-      if ((card.type === "focus" || card.type === "task") && B.focus && B.focus.start) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "og-action";
-        button.textContent = "开专注";
-        button.addEventListener("click", function () { B.focus.start(); });
-        box.appendChild(button);
-      }
       row.appendChild(box);
     });
     if (hint) {

@@ -68,8 +68,13 @@ export const env = {
   })(),
   asrKey: process.env.DASHSCOPE_API_KEY?.trim() || "",
   asrBase: (process.env.ASR_BASE_URL || "https://dashscope.aliyuncs.com/api/v1").replace(/\/$/, ""),
-  asrModel: process.env.ASR_MODEL?.trim() || "fun-asr",
-  asrYuanPerSecond: Math.max(0.000001, int("ASR_YUAN_PER_SECOND", 0.00022)),
+  asrModel: process.env.ASR_MODEL?.trim() || "paraformer-v2",
+  asrYuanPerSecond: Math.max(0.000001, int("ASR_YUAN_PER_SECOND", 0.00008)),
+  // Encouragement speech (Qwen-TTS). Reuses the DashScope key and base URL above.
+  ttsModel: process.env.TTS_MODEL?.trim() || "qwen3-tts-flash",
+  ttsVoice: process.env.TTS_VOICE?.trim() || "Cherry",
+  // Placeholder rate for the usage meter: check the current price on the Bailian console and set TTS_YUAN_PER_CHAR.
+  ttsYuanPerChar: Math.max(0.000001, int("TTS_YUAN_PER_CHAR", 0.0002)),
   deepseekKey: process.env.DEEPSEEK_API_KEY?.trim() || "",
   deepseekModel: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-flash",
   deepseekBase: (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, ""),

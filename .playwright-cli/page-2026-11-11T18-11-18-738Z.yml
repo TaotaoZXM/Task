@@ -1,0 +1,26 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]: Task
+    - button "admin" [ref=f1e5] [cursor=pointer]
+  - text: ⌄ ⌄ ⌄ ✓ ✓ ✓ ✓
+  - generic [ref=f1e152]:
+    - generic [ref=f1e153]:
+      - generic [ref=f1e154]:
+        - button "返回" [ref=f1e155] [cursor=pointer]: ‹
+        - strong [ref=f1e156]: 拆解
+        - generic [ref=f1e157]: 草稿
+      - heading "是什么" [level=1] [ref=f1e158]
+      - paragraph [ref=f1e159]: AI 草稿 · 0 步
+      - complementary [ref=f1e160]:
+        - strong [ref=f1e161]: 最晚开始日 · 2026.11.11
+        - generic [ref=f1e162]: 估算：每天最多安排半天，按顺序执行；未含未知审批或预约时限。
+        - generic [ref=f1e163]: 按当前估算已晚于最晚开始日，建议现在开始或调整截止日。
+      - status
+      - generic [ref=f1e164]: 生成具体步骤后，在这里调整。点击开始前不会添加到 To-do。
+      - generic [ref=f1e165]:
+        - button "调整 · 再拆细" [ref=f1e166] [cursor=pointer]
+        - button "＋ 添加一步" [ref=f1e167] [cursor=pointer]
+        - button "换个拆法" [ref=f1e168] [cursor=pointer]
+    - generic [ref=f1e169]:
+      - button "丢弃草稿" [ref=f1e170] [cursor=pointer]
+      - button "就这样，开始第一步" [disabled] [ref=f1e171]

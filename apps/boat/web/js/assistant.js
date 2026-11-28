@@ -27,16 +27,14 @@
   };
   let F, root, thread, input, slipBox, noteBox, micButton;
   // step: say (waiting for the sentence) · date · time · scene · split · plan · done
-  const PRIORITY = (typeof priorityLabels !== "undefined" && priorityLabels) || { "urgent-important": "重要且紧急", important: "重要不紧急", urgent: "紧急不重要", other: "其他" };
-  const PRIORITY_ORDER = ["urgent-important", "important", "urgent", "other"];
   // Keep in sync with extractHttpUrls() in server/src/tasks/extract-link.ts
   const firstHttpUrl = text => {
     const m = String(text || "").match(/https?:\/\/[^\s<>"'）】)\]}>，。；、]+/i);
     return m ? m[0].replace(/[.,;:!?，。；：！？)、】》]+$/g, "") : "";
   };
   const fresh = (mode, from) => ({ mode, from: from || "", step: "say", title: "", date: null, time: "", scene: "", split: undefined, plan: null, busy: false,
-    timeAsked: false, editing: false, widget: null, lastMode: "create", lastFeedback: "", ticket: (F?.ticket || 0) + 1,
-    priority: "", project: "", projectAsked: false, repeat: undefined, repeatDays: 0, review: undefined,
+    timeAsked: false, deadlineAsked: false, editing: false, widget: null, lastMode: "create", lastFeedback: "", ticket: (F?.ticket || 0) + 1,
+    project: "", projectAsked: false, repeat: undefined, repeatDays: 0,
     linkQueue: [], linkSteps: [], linkConfidence: "" });
   const faceInner = () => String(B.aiFace || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/taskDock(Hair|Shirt)/g, "as$1");
   const face = cls => '<svg class="' + cls + '" viewBox="0 0 72 72" aria-hidden="true"><use href="#asFace"/></svg>';
@@ -46,8 +44,6 @@
   /* ---------- views ---------- */
   const greeting = () => { const h = now().getHours(); return h < 5 ? "夜深了" : h < 11 ? "早上好" : h < 14 ? "中午好" : h < 18 ? "下午好" : "晚上好"; };
   const avatarSprite = () => '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
-    '<linearGradient id="asHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#252525"/></linearGradient>' +
-    '<linearGradient id="asShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b1b1b1"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>' +
     '<symbol id="asFace" viewBox="0 0 72 72">' + faceInner().replace(/<defs>.*?<\/defs>/, "") + '</symbol></defs></svg>';
 
   function welcomeHtml() {
@@ -55,12 +51,12 @@
     const modes = [["task", "新建任务", "说一句，AI 带你理清", ICON.task], ["done", "记录完成", "做完的事，补一笔", ICON.done]];
     return '<div class="as-welcome">' +
       '<div class="as-hero"><span class="as-avatar-xl">' + face("as-face") + '<i class="as-pulse" aria-hidden="true"></i></span>' +
-      '<h2 class="as-hello" tabindex="-1">' + esc(greeting()) + (name ? "，" + esc(name) : "") + '，<br>今天想做成什么事？</h2></div>' +
+      '<h2 class="as-hello" tabindex="-1">' + esc(greeting()) + (name ? "，" + esc(name) : "") + '</h2></div>' +
       '<form class="as-bar" data-form="start"><input name="say" type="text" maxlength="200" autocomplete="off" placeholder="说一句想做的事，或直接打字" aria-label="想做的事" id="taskAssistInput">' +
       '<button type="button" class="as-mic" data-mic aria-label="按住说话，松开发送"' + (speak ? "" : ' aria-disabled="true"') + '>' + ICON.mic + '</button>' +
       '<button type="submit" class="as-go" aria-label="开始">' + ICON.up + '</button></form>' +
       '<p class="as-note" data-note role="status" aria-live="polite">' + esc(speak ? "按住麦克风说话，普通话、English、粤语都行" : "当前浏览器不能录音，直接打字也一样") + '</p>' +
-      '<div class="as-modes" role="group" aria-label="想做什么">' + modes.map(([key, label, sub, icon]) => '<button type="button" class="as-mode" data-act="mode" data-mode="' + key + '">' + icon + '<b>' + label + '</b><small>' + sub + '</small></button>').join("") + '</div>' +
+      '<div class="as-modes" role="group" aria-label="想做什么">' + modes.map(([key, label, sub, icon]) => '<button type="button" class="as-mode' + (key === "task" ? " is-primary" : "") + '" data-act="mode" data-mode="' + key + '">' + icon + '<b>' + label + '</b><small>' + sub + '</small></button>').join("") + '</div>' +
       '<div class="as-try"><span>试试这样说</span><div class="as-chips" role="group" aria-label="示例">' + SAMPLES.task.map((t, i) => '<button type="button" data-act="sample" data-i="' + i + '">' + esc(t) + '</button>').join("") + '</div></div></div>';
   }
 
@@ -69,7 +65,8 @@
     const done = F.mode === "done", cell = (label, value, key) => '<button type="button" class="as-cell' + (value ? " is-filled" : "") + '" data-act="field" data-field="' + key + '" aria-label="修改' + label + '"><span>' + label + '</span><strong>' + esc(value || "待定") + '</strong></button>';
     const splitText = hasPlan() ? stepsOf(F.plan).length + " 步" : F.split === false ? "不拆" : "";
     const repeatText = F.repeat ? ((F.repeatDays || 7) + " 天") : F.repeat === false ? "不循环" : "";
-    const extra = done ? "" : '<div class="as-slip-grid as-slip-more">' + cell("优先级", PRIORITY[F.priority] || "", "priority") + cell("项目", F.projectAsked ? (F.project || "未分类") : "", "project") + cell("循环", repeatText, "repeat") + cell("复盘", F.review === true ? "需要" : F.review === false ? "不用" : "", "review") + '</div>';
+    const projectCell = F.scene === "work" ? cell("项目", F.projectAsked ? (F.project || "未分类") : "", "project") : "";
+    const extra = done ? "" : '<div class="as-slip-grid as-slip-more">' + projectCell + cell("循环", repeatText, "repeat") + '</div>';
     return '<div class="as-slip"><div class="as-slip-title">' + (F.editing
       ? '<form data-form="title"><input name="t" value="' + esc(F.title) + '" maxlength="80" autocomplete="off" aria-label="任务名称"><button type="submit" class="as-ok" aria-label="确定">' + ICON.tick + '</button></form>'
       : '<button type="button" class="as-title" data-act="edit-title" aria-label="修改名称：' + esc(F.title) + '">' + esc(F.title) + '</button>') + '</div>' +
@@ -78,8 +75,8 @@
 
   function chatHtml() {
     return '<div class="as-chat"><header class="as-top"><button type="button" class="as-back" data-act="exit" aria-label="返回">' + ICON.back + '</button>' +
-      '<span class="as-avatar-sm">' + face("as-face") + '</span><div class="as-who"><b>Task AI</b><small data-state>' + (F.mode === "done" ? "记录完成事件" : "新建任务") + '</small></div></header>' +
-      '<div class="as-slip-wrap" data-slip hidden></div><div class="as-thread" data-thread role="log" aria-live="polite"></div>' +
+      '<span class="as-avatar-sm">' + face("as-face") + '</span><div class="as-who"><b>UpLoop AI</b><small data-state>' + (F.mode === "done" ? "记录完成事件" : "新建任务") + '</small></div></header>' +
+      '<div class="as-slip-wrap" data-slip-wrap hidden><button type="button" class="as-slip-toggle" data-act="toggle-slip" aria-expanded="false"><span data-slip-title></span><span aria-hidden="true">⌄</span></button><div class="as-slip-detail" data-slip></div></div><div class="as-thread" data-thread role="log" aria-live="polite"></div>' +
       '<form class="as-bar as-bar-chat" data-form="reply"><input name="say" type="text" maxlength="200" autocomplete="off" placeholder="也可以直接打字回答" aria-label="回复" id="taskAssistInput">' +
       '<button type="button" class="as-mic" data-mic aria-label="按住说话，松开发送"' + (canSpeak() ? "" : ' aria-disabled="true"') + '>' + ICON.mic + '</button>' +
       '<button type="submit" class="as-go" aria-label="发送">' + ICON.up + '</button></form></div>';
@@ -88,7 +85,10 @@
   const scroll = () => { if (thread) thread.scrollTo({ top: thread.scrollHeight, behavior: reduce() ? "auto" : "smooth" }); };
   const refreshSlip = () => {
     if (!slipBox) return;
-    slipBox.hidden = !F.title;
+    const wrap = root.querySelector("[data-slip-wrap]");
+    wrap.hidden = !F.title;
+    const title = root.querySelector("[data-slip-title]");
+    if (title) title.textContent = F.title || "";
     slipBox.innerHTML = F.title ? slipHtml() : "";
     if (F.editing) { const i = slipBox.querySelector("input"); i?.focus(); i?.select(); }
   };
@@ -110,18 +110,13 @@
   const card = (inner, cls) => '<div class="as-card as-live ' + (cls || "") + '">' + inner + '</div>';
 
   function dateCard() {
-    const past = F.mode === "done";
-    return card(dateOptions(now(), past ? "past" : "future").map(o => opt("pick-date", o.key, o.label, o.sub)).join("") +
-      opt("pick-calendar", "", "选个日期", "打开日历") + (past ? "" : opt("pick-date", "", "没有截止", "想到再做")) +
-      '<input type="date" class="as-date" data-date-input ' + (past ? 'max="' + ymd(now()) + '"' : 'min="' + ymd(now()) + '"') + ' tabindex="-1" aria-hidden="true">', "as-opts");
+    if (F.mode === "task") return card('<div class="as-deadline-controls"><label>日期<input type="date" required data-deadline-date value="' + esc(F.date || '') + '"></label><label>时间<input type="time" data-deadline-time value="' + esc(F.time || '') + '"></label></div>' + opt("confirm-deadline", "", "确定", "") + opt("skip-deadline", "", "暂不设置", "之后可补充日期"), "as-opts");
+    return card(dateOptions(now(), "past").map(o => opt("pick-date", o.key, o.label, o.sub)).join("") + opt("pick-calendar", "", "选个日期", "打开日历") + '<input type="date" class="as-date" data-date-input max="' + ymd(now()) + '" tabindex="-1" aria-hidden="true">', "as-opts");
   }
   function timeCard() {
-    const past = F.mode === "done", list = timeOptions(F.date, now(), past ? "past" : "future");
-    return card(list.map(o => opt("pick-time", o.key, o.label, o.sub)).join("") + opt("pick-clock", "", "自己定", "几点几分") +
-      (past ? "" : opt("pick-time", "-", "不限时间", "当天内都行")) + '<input type="time" class="as-date" data-time-input tabindex="-1" aria-hidden="true">', "as-opts as-times");
+    return card(timeOptions(F.date, now(), "past").map(o => opt("pick-time", o.key, o.label, o.sub)).join("") + opt("pick-clock", "", "自己定", "几点几分") + '<input type="time" class="as-date" data-time-input tabindex="-1" aria-hidden="true">', "as-opts as-times");
   }
   const sceneCard = () => card(Object.entries(SCENES).map(([k, name]) => opt("pick-scene", k, name, k === "work" ? "项目、会议、客户" : "家务、出行、办事")).join(""), "as-opts");
-  const priorityCard = () => card(PRIORITY_ORDER.map(k => opt("pick-priority", k, PRIORITY[k], "")).join(""), "as-opts");
   const knownProjects = () => {
     const names = (typeof projectNames !== "undefined" && Array.isArray(projectNames)) ? projectNames : [];
     const out = [];
@@ -136,7 +131,6 @@
   const projectCard = () => card(opt("pick-project", "", "未分类", "不归到项目") + knownProjects().map(name => opt("pick-project", name, name, "")).join("") + opt("pick-project", "new", "新增项目", "输入名称"), "as-opts");
   const repeatCard = () => card(opt("pick-repeat", "no", "不用循环", "只这一次") + opt("pick-repeat", "7", "循环 7 天", "含今天，表单默认") + opt("pick-repeat", "custom", "自己定天数", "1 到 365 天"), "as-opts");
   const repeatDaysCard = () => card(["3", "7", "14", "30"].map(n => opt("pick-repeat-days", n, n + " 天", n === "7" ? "默认" : "")).join(""), "as-opts");
-  const reviewCard = () => card(opt("pick-review", "no", "不用", "不需要复盘") + opt("pick-review", "yes", "需要复盘", "完成后写一句"), "as-opts");
   const splitCard = () => {
     const link = F.linkSteps && F.linkSteps.length;
     return card((link ? opt("pick-split", "link", "用整理出的步骤", "来自这篇网页") : "") + opt("pick-split", "yes", link ? "重新拆" : "拆成步骤", link ? "不用网页里的步骤" : "第一步小到今天就能动手", link ? "" : "推荐") + opt("pick-split", "no", "不用，直接加入", "只保存这一条任务"), "as-opts");
@@ -159,20 +153,20 @@
   const skeleton = () => card('<div class="as-skel" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button type="button" class="as-link" data-act="cancel-plan">取消</button>', "as-wait");
   const retryCard = msg => card('<p class="as-err" role="alert">' + esc(msg) + '</p><div class="as-opts-inline">' + opt("retry", "", "再试一次") + opt("create-plain", "", "只加任务，不拆") + '</div>', "as-opts");
   /* ---------- flow ---------- */
-  const missing = () => (F.date === null ? "date" : F.date && !F.time && !F.timeAsked ? "time" : !F.scene ? "scene" : F.mode === "task" && !F.priority ? "priority" : F.mode === "task" && !F.projectAsked ? "project" : F.mode === "task" && F.repeat === undefined ? "repeat" : F.mode === "task" && F.repeat && !F.repeatDays ? "repeatDays" : F.mode === "task" && F.review === undefined ? "review" : F.mode === "task" && F.split === undefined ? "split" : "");
+  const missing = () => F.mode === "task"
+    ? (!F.scene ? "scene" : F.repeat === undefined ? "repeat" : F.repeat && !F.repeatDays ? "repeatDays" : !F.deadlineAsked ? "date" : F.scene === "work" && !F.projectAsked ? "project" : F.split === undefined ? "split" : "")
+    : (F.date === null ? "date" : F.date && !F.time && !F.timeAsked ? "time" : !F.scene ? "scene" : "");
   const QUESTION = {
     date: () => (F.mode === "done" ? "是哪一天完成的？" : "什么时候要完成？"),
     time: () => (F.mode === "done" ? "大概几点？" : "几点前要完成？"),
     scene: () => "这件事属于哪一类？",
-    priority: () => "这件事的优先级？",
     project: () => "要放到哪个项目？没有就选未分类。",
     projectNew: () => "新项目叫什么？",
     repeat: () => "要设成循环任务吗？循环按天重复，截止日期不会单独保存。",
     repeatDays: () => "连续循环多少天（含今天）？直接输入 1 到 365 的数字也可以。",
-    review: () => "完成后需要复盘吗？",
     split: () => "要我拆成一步步的清单吗？拆完你只需要确认。"
   };
-  const CARD = { date: dateCard, time: timeCard, scene: sceneCard, priority: priorityCard, project: projectCard, projectNew: () => "", repeat: repeatCard, repeatDays: repeatDaysCard, review: reviewCard, split: splitCard };
+  const CARD = { date: dateCard, time: timeCard, scene: sceneCard, project: projectCard, projectNew: () => "", repeat: repeatCard, repeatDays: repeatDaysCard, split: splitCard };
 
   /** What the AI says after reading the sentence, so the user sees what was understood before the next question. */
   const heard = () => {
@@ -196,14 +190,12 @@
     F.title = Array.from(String(d.title || "").trim()).slice(0, 80).join("") || F.title;
     F.date = d.date || null;
     F.time = d.time || "";
-    F.timeAsked = false;
+    F.timeAsked = false; F.deadlineAsked = Boolean(d.date);
     F.scene = d.scene === "work" || d.scene === "life" ? d.scene : "";
-    F.priority = d.priority && PRIORITY[d.priority] ? d.priority : "";
     if (d.project) { F.project = d.project; F.projectAsked = true; } else { F.project = ""; F.projectAsked = false; }
     if (d.repeat === true && Number(d.repeatDays) >= 1) { F.repeat = true; F.repeatDays = Number(d.repeatDays); }
     else if (d.repeat === false) { F.repeat = false; F.repeatDays = 0; }
     else { F.repeat = undefined; F.repeatDays = 0; }
-    F.review = typeof d.review === "boolean" ? d.review : undefined;
     F.linkSteps = Array.isArray(d.steps) ? d.steps.slice(0, 12) : [];
     F.linkConfidence = d.confidence === "low" ? "low" : d.confidence === "high" ? "high" : "";
   }
@@ -269,7 +261,7 @@
     F = fresh(mode, source);
     if (!keepThread) enterChat();
     Object.assign(F, { title: parsed.title, date: parsed.date || null, time: parsed.time });
-    F.scene = parsed.scenario || "";
+    F.scene = parsed.scenario || ""; F.deadlineAsked = Boolean(parsed.date);
     if (F.mode === "done" && !F.date) F.date = null;
     if (!keepThread) userSays(text);
     refreshSlip();
@@ -288,18 +280,28 @@
     sample(b) { begin(SAMPLES[F?.mode === "done" ? "done" : "task"][Number(b.dataset.i)] || "", "sample"); },
     exit() { exitChat(); },
     "edit-title"() { F.editing = true; refreshSlip(); },
+    "toggle-slip"(b) { const wrap = b.closest(".as-slip-wrap"); const expanded = wrap.classList.toggle("is-expanded"); b.setAttribute("aria-expanded", String(expanded)); },
     field(b) { reopen(b.dataset.field); },
+    "confirm-deadline"() {
+      const date = thread.querySelector('[data-deadline-date]'), time = thread.querySelector('[data-deadline-time]');
+      if (!date.value) { date.reportValidity(); date.focus(); return; }
+      answer(whenText(date.value, time.value, now()), {date:date.value,time:time.value,timeAsked:true,deadlineAsked:true});
+    },
+    "skip-deadline"() { answer("暂不设置", {date:"",time:"",timeAsked:true,deadlineAsked:true}); },
     "pick-date"(b) { const v = b.dataset.value, o = dateOptions(now(), F.mode === "done" ? "past" : "future").find(x => x.key === v);
-      answer(v ? (o ? o.label : whenText(v, "", now())) : "没有截止", { date: v, time: v ? F.time : "", timeAsked: !v }); },
+      answer(v ? (o ? o.label : whenText(v, "", now())) : "暂不设置", { date: v, time: v ? F.time : "", timeAsked: !v }); },
     "pick-calendar"(b) { const i = thread.querySelector("[data-date-input]"); try { i.showPicker(); } catch { i.focus(); i.click(); } },
     "pick-time"(b) { const v = b.dataset.value; answer(v === "-" ? "不限时间" : v, { time: v === "-" ? "" : v, timeAsked: true }); },
     "pick-clock"() { const i = thread.querySelector("[data-time-input]"); try { i.showPicker(); } catch { i.focus(); i.click(); } },
-    "pick-scene"(b) { answer(SCENES[b.dataset.value], { scene: b.dataset.value }); },
-    "pick-priority"(b) { const k = b.dataset.value; if (!PRIORITY[k]) return; answer(PRIORITY[k], { priority: k }); },
+    "pick-scene"(b) {
+      const scene = b.dataset.value;
+      if (scene === "life") Object.assign(F, { scene, project: "", projectAsked: true });
+      else Object.assign(F, { scene, project: "", projectAsked: false });
+      settle(SCENES[scene]); refreshSlip(); ask(false);
+    },
     "pick-project"(b) { const v = b.dataset.value; if (v === "new") { settle("新增项目"); F.step = "projectNew"; say(QUESTION.projectNew(), ""); return; } acceptProject(v, v ? v : "未分类"); },
     "pick-repeat"(b) { const v = b.dataset.value; if (v === "custom") { answer("自己定天数", { repeat: true, repeatDays: 0 }, true); return; } if (v === "no") { answer("不用循环", { repeat: false, repeatDays: 0 }); return; } answer("循环 " + v + " 天", { repeat: true, repeatDays: Number(v) }); },
     "pick-repeat-days"(b) { acceptRepeatDays(Number(b.dataset.value), b.dataset.value + " 天"); },
-    "pick-review"(b) { const yes = b.dataset.value === "yes"; answer(yes ? "需要复盘" : "不用", { review: yes }); },
     "pick-split"(b) {
       if (b.dataset.value === "link") {
         const plan = planFromLinkSteps(F.linkSteps);
@@ -325,12 +327,10 @@
     const mine = ++F.ticket;
     thread.querySelectorAll(".as-live").forEach(n => n.closest(".as-row").remove());
     F.plan = null; F.busy = false;
-    if (key === "date") Object.assign(F, { date: null, time: "", timeAsked: false });
+    if (key === "date") Object.assign(F, { date: null, time: "", timeAsked: false, deadlineAsked:false });
     else if (key === "scene") F.scene = "";
-    else if (key === "priority") F.priority = "";
     else if (key === "project") Object.assign(F, { project: "", projectAsked: false });
     else if (key === "repeat") Object.assign(F, { repeat: undefined, repeatDays: 0 });
-    else if (key === "review") F.review = undefined;
     else if (key === "split") F.split = undefined;
     F.step = key; refreshSlip();
     await say(QUESTION[key](), "");
@@ -381,7 +381,7 @@
   }
 
   function taskAttrs() {
-    return { project: F.projectAsked && F.project ? F.project : "未分类", priority: PRIORITY[F.priority] ? F.priority : "other", reviewRequired: F.review === true, scenario: F.scene || "life" };
+    return { project: F.scene === "work" && F.projectAsked && F.project ? F.project : "未分类", priority: "other", reviewRequired: false, scenario: F.scene || "life" };
   }
   function addTask(withPlan) {
     if (needAccount()) return;
@@ -436,6 +436,7 @@
     if (!rowAfter) return;
     const links = F.created?.kind === "task" && F.created.plan ? opt("open", "", "查看清单") : opt("open", "", F.created?.kind === "done" ? "去 Done" : "去 To-do");
     rowAfter.querySelector(".as-stack").insertAdjacentHTML("beforeend", '<div class="as-done-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><path d="M15 25l6.5 6.5L33 18"/></svg></div>');
+    if (F.created?.kind === "done") { const p = B.praise?.forChat({ type: "done", title: F.title }); if (p) { await say(p.text, p.extra); p.speak(); } }
     mount(aiRow(card(links + opt("again", "", "再来一个", F.linkQueue && F.linkQueue.length ? "下一件活动" : F.mode === "done" ? "继续记录" : "继续新建"), "as-opts")), true);
   }
 
@@ -528,13 +529,9 @@
   }
   /** Typing during a question is read as the answer to it (a date, a clock time or a scene). */
   function typedAnswer(text) {
-    if (F.step === "date") { const r = read(text, now()); if (r.date) { settle(text); Object.assign(F, { date: r.date, time: r.time || F.time }); refreshSlip(); ask(false); return; } }
+    if (F.step === "date") { const r = read(text, now()); if (r.date) { settle(text); Object.assign(F, { date: r.date, time: r.time || F.time, deadlineAsked:true, timeAsked:F.mode === "task" }); refreshSlip(); ask(false); return; } }
     if (F.step === "time") { const r = read("今天" + text, now()); if (r.time) { settle(text); Object.assign(F, { time: r.time, timeAsked: true }); refreshSlip(); ask(false); return; } }
-    if (F.step === "scene") { const s = G.readScene(text) || (/工作/.test(text) ? "work" : /生活/.test(text) ? "life" : ""); if (s) { settle(text); F.scene = s; refreshSlip(); ask(false); return; } }
-    if (F.step === "priority") {
-      const hit = PRIORITY_ORDER.find(k => PRIORITY[k] === text || text === k);
-      if (hit) { settle(text); F.priority = hit; refreshSlip(); ask(false); return; }
-    }
+    if (F.step === "scene") { const s = G.readScene(text) || (/工作/.test(text) ? "work" : /生活/.test(text) ? "life" : ""); if (s) { settle(text); Object.assign(F, {scene: s, project: "", projectAsked: s === "life"}); refreshSlip(); ask(false); return; } }
     if (F.step === "project" || F.step === "projectNew") {
       const name = Array.from(text.trim()).slice(0, 40).join("");
       if (name) { acceptProject(name, text); return; }
@@ -545,10 +542,6 @@
       if (Number.isInteger(n) && n >= 1 && n <= 365) { settle(text); Object.assign(F, { repeat: true, repeatDays: n }); refreshSlip(); ask(false); return; }
     }
     if (F.step === "repeatDays") { if (acceptRepeatDays(Number((text.match(/\d{1,3}/) || [])[0]), text)) return; return; }
-    if (F.step === "review") {
-      if (/需要|要复盘|复盘/.test(text) && !/不需要|不用/.test(text)) { settle(text); F.review = true; refreshSlip(); ask(false); return; }
-      if (/不用|不必|不需要|不复盘/.test(text)) { settle(text); F.review = false; refreshSlip(); ask(false); return; }
-    }
     userSays(text);
     say("这一步点上面的选项就行，也可以按住麦克风说。", "");
   }
@@ -609,6 +602,17 @@
     F = fresh("task");
     showWelcome();
     root.addEventListener("click", onClick); root.addEventListener("submit", onSubmit); root.addEventListener("change", onChange);
+    // Match the visible viewport when the iOS keyboard opens, without changing scale.
+    const viewport = window.visualViewport;
+    const fitKeyboard = () => {
+      const phone = screen.closest(".phone"), focused = root.contains(document.activeElement) && document.activeElement.matches("input,textarea");
+      const keyboard = Boolean(viewport && focused && innerHeight - viewport.height > 120 && matchMedia("(max-width:700px)").matches);
+      phone?.classList.toggle("as-keyboard", keyboard);
+      if (keyboard) phone?.style.setProperty("--as-visible-height", viewport.height + "px");
+      else phone?.style.removeProperty("--as-visible-height");
+    };
+    viewport?.addEventListener("resize", fitKeyboard);
+    root.addEventListener("focusin", fitKeyboard); root.addEventListener("focusout", () => setTimeout(fitKeyboard, 0));
     wireMic();
     B.event?.addEventListener("auth", () => { F.ticket++; F = fresh("task"); showWelcome(); });
     document.addEventListener("task-navigation", () => { if (root.dataset.view === "chat" && F.step === "done" && activeScreen() !== "start") showWelcome(); });

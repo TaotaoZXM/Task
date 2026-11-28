@@ -12,7 +12,7 @@ function page(title: string, body: string) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${title} · Task</title>
+<title>${title} · UpLoop</title>
 <style>
   body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;align-items:safe center;justify-content:safe center;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#f5f5f5;color:#262626;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
   main{box-sizing:border-box;flex:0 0 auto;align-self:center;width:min(100%,400px);height:auto;margin:0;padding:22px 20px 20px;background:#fff;border:1px solid #e5e5e5;border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.055)}

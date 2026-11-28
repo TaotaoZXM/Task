@@ -1,0 +1,378 @@
+/* UpLoop 主题（2026-11-21）6 套可切换主题，源自 App 图标 E 组「跳跃亮色 + 白色投影」。
+ * 默认 = 荧光绿（与 App 图标同源）；其余 5 套通过 <html data-theme="..."> 覆盖，
+ * 由 js/theme.js 切换并持久化到 localStorage。全部沿用「白底 + 主色 + 深墨字」结构。
+ * 放在所有样式表最后加载；draw.css / praise.css 均已使用主题变量，自动跟随。
+ */
+
+/* ---------- 1. 荧光绿 lime（默认） ---------- */
+:root {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #fcfdf8;
+  --selected: #e8fba8;
+
+  --line: #e3ebd1;
+  --line-soft: #f1f6e6;
+  --line-strong: #d3e2b4;
+  --line-active: #b9d770;
+
+  --text: #1e2a12;
+  --text-2: #344424;
+  --text-3: #4c5e36;
+  --muted: #79886a;
+  --disabled: #aebaa0;
+
+  --primary: #cbf53a;
+  --on-primary: #1b2809;
+  --primary-strong: #b9e523;
+  --accent: #cbf53a;
+  --accent-text: #2e4310;
+  --accent-soft: #e8fba8;
+  --accent-line: #c7ec63;
+  --focus: #87ab20;
+
+  --danger: #c04436;
+  --danger-text: #ab362a;
+  --danger-soft: #fdf1ee;
+
+  --shadow: 0 3px 12px rgba(46, 67, 16, .06);
+  --ring-soft: 0 0 0 4px rgba(203, 245, 58, .34);
+}
+
+/* ---------- 2. 柠檬黄 lemon ---------- */
+html[data-theme="lemon"] {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #fffdf3;
+  --selected: #fff0b3;
+
+  --line: #efe3bb;
+  --line-soft: #f8f2dd;
+  --line-strong: #ddc878;
+  --line-active: #f0c93c;
+
+  --text: #33290a;
+  --text-2: #4b3f12;
+  --text-3: #665719;
+  --muted: #8a7d4f;
+  --disabled: #c6b980;
+
+  --primary: #ffd84a;
+  --on-primary: #3a2c00;
+  --primary-strong: #f5c418;
+  --accent: #ffd84a;
+  --accent-text: #6b5200;
+  --accent-soft: #fff0b3;
+  --accent-line: #f0c93c;
+  --focus: #c79a00;
+
+  --danger: #c04436;
+  --danger-text: #ab362a;
+  --danger-soft: #fdf1ee;
+
+  --shadow: 0 3px 12px rgba(51, 41, 10, .07);
+  --ring-soft: 0 0 0 4px rgba(255, 216, 74, .4);
+}
+
+/* ---------- 3. 电光青 cyan ---------- */
+html[data-theme="cyan"] {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f4fcfd;
+  --selected: #cdf4f6;
+
+  --line: #cde9eb;
+  --line-soft: #e7f5f6;
+  --line-strong: #a6dce0;
+  --line-active: #6fdade;
+
+  --text: #0a3338;
+  --text-2: #17454c;
+  --text-3: #2e626a;
+  --muted: #5f8a8f;
+  --disabled: #a8c9cc;
+
+  --primary: #45e1e8;
+  --on-primary: #04333a;
+  --primary-strong: #22cfda;
+  --accent: #45e1e8;
+  --accent-text: #0a6a72;
+  --accent-soft: #cdf4f6;
+  --accent-line: #6fdade;
+  --focus: #0fa5b0;
+
+  --danger: #c04436;
+  --danger-text: #ab362a;
+  --danger-soft: #fdf1ee;
+
+  --shadow: 0 3px 12px rgba(10, 51, 56, .07);
+  --ring-soft: 0 0 0 4px rgba(69, 225, 232, .4);
+}
+
+/* ---------- 4. 蜜桃橙 peach ---------- */
+html[data-theme="peach"] {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #fffaf6;
+  --selected: #ffe2d0;
+
+  --line: #f2dcc9;
+  --line-soft: #fbeee3;
+  --line-strong: #e8c3a6;
+  --line-active: #ffb68c;
+
+  --text: #3a1d08;
+  --text-2: #553014;
+  --text-3: #744723;
+  --muted: #9a7455;
+  --disabled: #d2b096;
+
+  --primary: #ff9c68;
+  --on-primary: #361905;
+  --primary-strong: #f8874f;
+  --accent: #ff9c68;
+  --accent-text: #a64a16;
+  --accent-soft: #ffe2d0;
+  --accent-line: #ffb68c;
+  --focus: #e06a28;
+
+  --danger: #c04436;
+  --danger-text: #ab362a;
+  --danger-soft: #fdf1ee;
+
+  --shadow: 0 3px 12px rgba(58, 29, 8, .07);
+  --ring-soft: 0 0 0 4px rgba(255, 156, 104, .38);
+}
+
+/* ---------- 5. 糖果粉 candy ---------- */
+html[data-theme="candy"] {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #fffafd;
+  --selected: #ffdfea;
+
+  --line: #f3d4dc;
+  --line-soft: #fcedf1;
+  --line-strong: #e4b4c2;
+  --line-active: #ffa8c8;
+
+  --text: #3d0f23;
+  --text-2: #5a2236;
+  --text-3: #7c3a50;
+  --muted: #a06879;
+  --disabled: #d8b3bd;
+
+  --primary: #ff8fb6;
+  --on-primary: #3b0a1e;
+  --primary-strong: #f5759f;
+  --accent: #ff8fb6;
+  --accent-text: #b02a5e;
+  --accent-soft: #ffdfea;
+  --accent-line: #ffa8c8;
+  --focus: #e0578b;
+
+  --danger: #c04436;
+  --danger-text: #ab362a;
+  --danger-soft: #fdf1ee;
+
+  --shadow: 0 3px 12px rgba(61, 15, 35, .07);
+  --ring-soft: 0 0 0 4px rgba(255, 143, 182, .38);
+}
+
+/* ---------- 6. 亮紫 violet ---------- */
+html[data-theme="violet"] {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #faf9ff;
+  --selected: #ebdcff;
+
+  --line: #e0d4f0;
+  --line-soft: #f1ecf9;
+  --line-strong: #c3a9e3;
+  --line-active: #c9a3ff;
+
+  --text: #2a1450;
+  --text-2: #3d245f;
+  --text-3: #57396f;
+  --muted: #7e6995;
+  --disabled: #c2b4d2;
+
+  --primary: #b47cff;
+  --on-primary: #1e0a38;
+  --primary-strong: #9d63f2;
+  --accent: #b47cff;
+  --accent-text: #6a3dc0;
+  --accent-soft: #ebdcff;
+  --accent-line: #c9a3ff;
+  --focus: #8e52e6;
+
+  --danger: #c04436;
+  --danger-text: #ab362a;
+  --danger-soft: #fdf1ee;
+
+  --shadow: 0 3px 12px rgba(42, 20, 80, .08);
+  --ring-soft: 0 0 0 4px rgba(180, 124, 255, .4);
+}
+
+/* ---------- 组件跟随主题 ---------- */
+
+/* 进度条使用主色，和图标/按钮同一条视觉线 */
+.task-routine-progress progress::-webkit-progress-value,
+.task-water-progress progress::-webkit-progress-value {
+  background: var(--primary);
+}
+.task-routine-progress progress::-moz-progress-bar,
+.task-water-progress progress::-moz-progress-bar {
+  background: var(--primary);
+}
+
+/* 语音页主按钮的阴影与 hover 同色系 */
+.assistant .as-primary {
+  box-shadow: 0 6px 16px var(--shadow), 0 6px 16px var(--ring-soft);
+}
+.assistant .as-primary:hover {
+  background: var(--primary-strong);
+}
+
+/* ---------- 主题切换入口（appbar 色点按钮 + 选择面板） ---------- */
+.theme-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-right: 10px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.theme-button:hover { background: var(--line-soft); }
+.theme-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 -3px 4px rgba(0, 0, 0, .08);
+  flex: none;
+}
+
+.theme-menu {
+  position: absolute;
+  z-index: 40;
+  top: 44px;
+  right: 56px;
+  width: 208px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(41, 41, 41, .14);
+}
+.theme-menu.hidden { display: none; }
+.theme-menu-head {
+  margin: 0 0 8px;
+  padding: 0 4px;
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: var(--muted);
+}
+.theme-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.theme-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 4px 7px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text-3);
+  font-size: 10px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.theme-option:hover { background: var(--line-soft); }
+.theme-option .theme-dot { width: 26px; height: 26px; }
+.theme-option[aria-checked="true"] {
+  border-color: var(--focus);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.theme-option:focus-visible,
+.theme-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* draw 页主按钮 hover 与全局 hover 色保持一致 */
+.draw .dr-primary:hover { background: var(--primary-strong); border-color: var(--primary-strong); }
+
+/* ---------- 非默认主题的残留底色清理 ----------
+ * 荧光绿（lime）是最初的主题，视觉一个地方都不动：以下覆盖只在另外 5 套主题下生效。
+ * 注意 dock 选中态特意不在这里覆盖：它原本就是「浅色底 + 深色图标」单层，
+ * 早前叠加一层主色方块造成叠色，已彻底删除。
+ */
+html[data-theme]:not([data-theme="lime"]) {
+  /* 计划卡「当前行」残留的旧蓝底 → 主题选中色 */
+  .plan-row.is-current,
+  .plan-list .plan-row.is-current { background: var(--selected); }
+
+  /* 主按钮 hover 残留的旧深蓝 → 主题深一档主色 */
+  .plan-bottom .plan-begin:hover:not(:disabled) { background: var(--primary-strong); }
+  .phone #todayScreen #taskDiarySave:hover { background: var(--primary-strong); }
+  .ws-add:hover {
+    background: var(--primary-strong);
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+
+  /* 语音页大圆脸光晕 → 主题主色（lime 下原值与 var 完全等价，故无需覆盖） */
+  .assistant .as-avatar-xl {
+    box-shadow: 0 14px 30px color-mix(in srgb, var(--primary) 34%, transparent);
+  }
+  .assistant .as-mode.is-primary:hover { border-color: var(--primary-strong); background: var(--primary-strong); }
+
+  /* 亮底主题下「白字压亮主色」对比不足 → 主题墨色 */
+  .start-button,
+  .start-button-arrow,
+  .idea-input button,
+  .sheet-submit,
+  .review-done,
+  .capacity-alert-card button,
+  #taskHealth .og-action.og-primary,
+  .task-voice button,
+  .task-subtabs button.active,
+  .task-kind-toggle button.active { color: var(--on-primary); }
+
+  /* 完成勾选圆点、周条选中日、日历选中日 → 主题色 */
+  .tcheck.is-done::after,
+  .phone #doneList .done-row .swipe-content::after,
+  .plan-list .plan-row.is-done .plan-circle::after { border-color: var(--on-primary); }
+  .phone .task-week-days button.is-selected > span { color: var(--on-primary); opacity: .78; }
+  .phone .task-week-days button.is-selected.is-today::after { background: var(--on-primary); }
+  .cal-day.selected { background: var(--primary); color: var(--on-primary); }
+
+  /* 亮色 --accent 当文字色对比不足 → 深一档 */
+  .todo-empty-state button,
+  .todo-empty-state-mark,
+  .idea-to-task,
+  .project.new-project { color: var(--accent-text); }
+}
+
+/* 脉冲圈：lime 下 var(--primary)=#cbf53a 与原来的 rgba(203,245,58,.) 完全相同 */
+@keyframes as-orb {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 20px transparent; }
+}

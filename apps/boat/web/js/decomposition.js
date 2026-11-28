@@ -30,13 +30,31 @@
   // mode: draft (not yet a task/checklist) · task (parent task view) · routine (daily checklist view)
   let draft=null, mode='draft', parentId=null, routine=null, busy=false, adjusting=false, menu=false, status='', failed=false, session=0, lastRequest={mode:'create'}, returnTo='todo', focusAdd=null;
   const panel=document.createElement('section');panel.className='screen work hidden decomposition-screen';panel.id='decompositionScreen';
+  let previewRoot=null, previewConfirm=null;
+  const surface=()=>previewRoot||panel;
   document.querySelector('.phone').appendChild(panel);screens.decomposition=panel;
+  let checklistSwipe=null;
+  panel.addEventListener('pointerdown',event=>{
+    if(mode==='draft'||panel.classList.contains('hidden')||event.button>0)return;
+    if(event.target.closest('.plan-row,button,input,textarea,select,[data-drag],.plan-bottom'))return;
+    checklistSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+  });
+  panel.addEventListener('pointerup',event=>{
+    if(!checklistSwipe||checklistSwipe.id!==event.pointerId)return;
+    const dx=event.clientX-checklistSwipe.x,dy=event.clientY-checklistSwipe.y;checklistSwipe=null;
+    if(dx < -72&&Math.abs(dx)>Math.abs(dy)*1.35){event.preventDefault();showScreen('todo');}
+  });
+  panel.addEventListener('pointercancel',()=>{checklistSwipe=null;});
+  const listScreen=document.getElementById('routineScreen');let listSwipe=null;
+  listScreen?.addEventListener('pointerdown',event=>{if(event.button>0||event.target.closest('button,input,textarea,select,.checklist-card,.task-row'))return;listSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};});
+  listScreen?.addEventListener('pointerup',event=>{if(!listSwipe||listSwipe.id!==event.pointerId)return;const dx=event.clientX-listSwipe.x,dy=event.clientY-listSwipe.y;listSwipe=null;if(dx < -72&&Math.abs(dx)>Math.abs(dy)*1.35){event.preventDefault();showScreen('todo');}});
+  listScreen?.addEventListener('pointercancel',()=>{listSwipe=null;});
   const account=()=>currentUser?.id||null;
   let owner=account();
   const activeScreen=()=>Object.keys(screens).find(key=>key!=='decomposition'&&!screens[key].classList.contains('hidden'))||'todo';
   const findParent=id=>[...document.querySelectorAll('#todoGroups .task-row,#doneList .done-row')].find(row=>(row.dataset.taskId||row.querySelector('.todo-check')?.dataset.taskId)===id);
   const taskTitle=row=>row.querySelector('.task-title,.done-copy strong')?.textContent.trim()||'';
-  const show=()=>{session++;busy=false;menu=false;status='';failed=false;showScreen('decomposition');render();};
+  const show=()=>{session++;busy=false;menu=false;status='';failed=false;if(!previewRoot)showScreen('decomposition');render();};
 
   /* ---------- daily checklist <-> plan ---------- */
   const routineToPlan=(item,doneIds=[])=>{
@@ -56,7 +74,7 @@
   const persist=()=>{
     if(!draft||!account())return;
     if(mode==='draft'){
-      if(draft.kind==='checklist')return; // checklist drafts live only on screen until confirmed
+      if(previewRoot||draft.kind==='checklist')return; // checklist drafts live only on screen until confirmed
       const index=planDrafts.findIndex(item=>item.id===draft.id),value=clone(draft);
       if(index<0)planDrafts.unshift(value);else planDrafts[index]=value;persistAppState();return;
     }
@@ -103,10 +121,15 @@
     returnTo=activeScreen();mode='draft';parentId=null;routine=null;draft=value;adjusting=!auto;persist();show();
     if(auto)request('create');
   };
+  const closePreview=()=>{const submit=document.querySelector('#todoSheet button.sheet-submit:not([type=button])');if(submit)submit.disabled=false;session++;busy=false;previewRoot?.replaceChildren();previewRoot?.classList.add('hidden');previewRoot=null;previewConfirm=null;draft=null;mode='draft';};
+  const previewTask=(container,value,onConfirm)=>{
+    if(!container||!value)return;
+    session++;busy=false;mode='draft';parentId=null;routine=null;returnTo='todo';previewRoot=container;previewConfirm=onConfirm;draft=clone(value);draft.kind='task';draft.plan=draft.plan||{stages:[]};adjusting=false;menu=false;status='';failed=false;container.classList.remove('hidden');const submit=document.querySelector('#todoSheet button.sheet-submit:not([type=button])');if(submit)submit.disabled=true;render();request('create');
+  };
   const newChecklist=()=>{
     if(!requireAccount())return;
     startDraft({id:uid(),kind:'checklist',title:'',task:{scenario:'life'},plan:{stages:[]},source:'manual',createdAt:new Date().toISOString()},false);
-    panel.querySelector('#planTitle')?.focus();
+    surface().querySelector('#planTitle')?.focus();
   };
 
   /* ---------- AI ---------- */
@@ -159,17 +182,18 @@
   };
   const editTime=(id,value)=>{const step=stepById(id);if(!step)return;const minutes=parseTime(value);if(!minutes){status='时间可写成 25、1.5 小时、1 小时 20 分或半天';render();return;}step.minutes=minutes;status='';changed();render();};
   const commitInputs=()=>{
-    panel.querySelectorAll('[data-title]').forEach(input=>{const step=stepById(input.dataset.title);if(step&&input.value.trim()&&input.value.trim()!==step.title)step.title=input.value.trim();});
-    panel.querySelectorAll('[data-add]').forEach(input=>{if(input.value.trim())addStep(input.dataset.add,input.value);});
-    const title=panel.querySelector('#planTitle');if(title)draft.title=title.value.trim();
+    surface().querySelectorAll('[data-title]').forEach(input=>{const step=stepById(input.dataset.title);if(step&&input.value.trim()&&input.value.trim()!==step.title)step.title=input.value.trim();});
+    surface().querySelectorAll('[data-add]').forEach(input=>{if(input.value.trim())addStep(input.dataset.add,input.value);});
+    const title=surface().querySelector('#planTitle');if(title)draft.title=title.value.trim();
   };
 
   /* ---------- confirm & complete ---------- */
   const begin=async()=>{
     if(busy)return;commitInputs();
-    if(draft.kind==='checklist'&&!draft.title){status='请写清单名称';render();panel.querySelector('#planTitle')?.focus();return;}
+    if(draft.kind==='checklist'&&!draft.title){status='请写清单名称';render();surface().querySelector('#planTitle')?.focus();return;}
     const error=planError(draft.plan);if(error){status=error;adjusting=true;render();return;}
     if(!requireAccount())return;
+    if(previewRoot){const callback=previewConfirm,plan=clone(draft.plan),taskDraft=clone(draft);closePreview();callback?.(plan,taskDraft);return;}
     steps(draft.plan).forEach(step=>{step.done=false;});
     if(draft.kind==='checklist'){
       busy=true;render();
@@ -196,10 +220,17 @@
     mode='task';adjusting=false;status='';persist();render();
   };
   const dayKeyToday=()=>dateKey(new Date());
+  /* A finished checklist is praised by completeTask (tasks) or here (daily routines); every other tick gets a step line. */
+  const praiseStep=(title,plan,routine)=>{
+    const all=steps(plan),k=all.filter(s=>s.done).length;
+    if(isComplete(plan)){if(routine)B.praise?.notify({type:'done',title,plan:true});return;}
+    B.praise?.notify({type:'step',title,k,total:all.length});
+  };
   const completeStep=async id=>{
     if(busy)return;
     const step=current(draft.plan);if(!step||step.id!==id)return;
     step.done=true;
+    praiseStep(draft.title,draft.plan,mode==='routine');
     if(mode==='routine'){
       const ids=steps(draft.plan).map((item,index)=>item.done?'r'+index:null).filter(Boolean);
       checklistProgress[progressKey()]=ids;persistAppState();render();
@@ -236,8 +267,6 @@
         const canEdit=editing&&!step.done;
  return `<div class="plan-row ${state}" data-step-id="${esc(step.id)}"><button type="button" class="plan-circle" data-complete="${esc(step.id)}" ${step===next&&!finished&&!editing?'':'disabled'} aria-label="完成${esc(step.title)}"></button>${canEdit?`<input class="plan-row-input" data-title="${esc(step.id)}" maxlength="30" value="${esc(step.title)}" aria-label="步骤">${editControls(step)}`:`<span class="plan-copy"><strong>${esc(step.title)}</strong>${step===next&&!finished?`<small>${timeText(step.minutes)} · 今天就能做</small>`:''}</span>${step===next&&!finished?'<b class="plan-badge">当前</b>':''}`}</div>`;
       }).join('')+(editing?addRow(stage.id):'')+'</section>').join('')+'</div>';
-      html+=finished?`<div class="plan-note">${all.length} 步全部完成${mode==='task'?' · 已进 Done，写进当晚 AI 战报':' · 明天自动重新开始'}</div>`
-        :`<div class="plan-note">完成当前步 → 下一步自动浮出<br>${all.length} 步全做完 → ${mode==='task'?'父任务自动完成<br>进 Done · 写进当晚 AI 战报':'今天这份清单完成<br>明天自动重新开始'}</div>`;
     }else{
       const half=all.filter(step=>step.minutes>=240).length, latest=latestStart();
       html+=`<header class="plan-head"><button type="button" data-back aria-label="返回">‹</button><strong>拆解</strong><button type="button" class="plan-pill" data-menu aria-expanded="${menu}">草稿</button></header>`;
@@ -248,17 +277,17 @@
       if(!all.length&&!busy)html+=`<p class="plan-empty">把要做的事一步步写下来${draft.kind==='checklist'?'，或 <button type="button" class="plan-link" data-ai>让 AI 拆解</button>':''}。点「开始」前不会生成任务。</p>`;
       html+='<div class="plan-stages">'+draft.plan.stages.map((stage,index)=>`<section class="plan-stage" data-stage-id="${esc(stage.id)}">${stageHead(stage,index)}${stage.steps.map(step=>`<div class="plan-row ${step===all[0]&&!editing?'is-current':''}" data-step-id="${esc(step.id)}"><span class="plan-circle" aria-hidden="true"></span>${editing?`<input class="plan-row-input" data-title="${esc(step.id)}" maxlength="30" value="${esc(step.title)}" aria-label="步骤">${editControls(step)}`:`<span class="plan-copy"><strong>${esc(step.title)}</strong>${step===all[0]?'<small>今天就能做</small>':''}</span><span class="plan-time">${timeText(step.minutes)}</span>`}</div>`).join('')}${editing?addRow(stage.id):''}</section>`).join('')+(editing&&!draft.plan.stages.length?addRow(''):'')+'</div>';
     }
-    panel.innerHTML=`<div class="plan-scroll">${html}</div>`;
-    if(!viewing)panel.insertAdjacentHTML('beforeend',`<footer class="plan-bottom"><button type="button" data-adjust ${busy?'disabled':''}>${adjusting?'完成调整':'调整 · 再拆细'}</button><button type="button" class="plan-begin" data-begin ${!all.length&&!adjusting||busy?'disabled':''}>就这样，开始第一步</button></footer>`);
-    else if(!finished)panel.insertAdjacentHTML('beforeend',`<footer class="plan-bottom is-single">${adjusting&&mode==='task'?'<button type="button" data-edit-task>编辑任务信息</button>':''}${adjusting&&mode==='routine'?'<button type="button" class="is-danger" data-delete-routine>删除清单</button>':''}<button type="button" data-adjust ${busy?'disabled':''}>${adjusting?'完成调整':'调整步骤'}</button></footer>`);
+    const target=surface();target.innerHTML=`<div class="plan-scroll">${html}</div>`;
+    if(!viewing)target.insertAdjacentHTML('beforeend',`<footer class="plan-bottom"><button type="button" data-adjust ${busy?'disabled':''}>${adjusting?'完成调整':'调整 · 再拆细'}</button><button type="button" class="plan-begin" data-begin ${!all.length&&!adjusting||busy?'disabled':''}>${previewRoot?'确认并添加任务':'就这样，开始第一步'}</button></footer>`);
+    else if(!finished)target.insertAdjacentHTML('beforeend',`<footer class="plan-bottom is-single">${adjusting&&mode==='task'?'<button type="button" data-edit-task>编辑任务信息</button>':''}${adjusting&&mode==='routine'?'<button type="button" class="is-danger" data-delete-routine>删除清单</button>':''}<button type="button" data-adjust ${busy?'disabled':''}>${adjusting?'完成调整':'调整步骤'}</button></footer>`);
     bind();
-    if(focusAdd!==null){const input=[...panel.querySelectorAll('[data-add]')].find(item=>item.dataset.add===focusAdd)||panel.querySelector('[data-add]');input?.focus();focusAdd=null;}
+    if(focusAdd!==null){const input=[...surface().querySelectorAll('[data-add]')].find(item=>item.dataset.add===focusAdd)||surface().querySelector('[data-add]');input?.focus();focusAdd=null;}
   }
   // Rebuild stages from the DOM order after a drag (steps may move across stages).
   const applyOrder=()=>{
-    const byId=new Map(steps(draft.plan).map(step=>[step.id,step]));
+    const target=surface(),byId=new Map(steps(draft.plan).map(step=>[step.id,step]));
     draft.plan.stages.forEach(stage=>{
-      const section=[...panel.querySelectorAll('.plan-stage[data-stage-id]')].find(node=>node.dataset.stageId===stage.id);
+      const section=[...target.querySelectorAll('.plan-stage[data-stage-id]')].find(node=>node.dataset.stageId===stage.id);
       if(section)stage.steps=[...section.querySelectorAll('.plan-row[data-step-id]')].map(node=>byId.get(node.dataset.stepId)).filter(Boolean);
     });
     draft.plan.stages=draft.plan.stages.filter(stage=>stage.steps.length);
@@ -273,21 +302,21 @@
     else if(!up&&si<stages.length-1){list.splice(i,1);stages[si+1].steps.unshift(step);}
     else return;
     draft.plan.stages=stages.filter(stage=>stage.steps.length);changed();render();
-    [...panel.querySelectorAll('[data-drag]')].find(node=>node.dataset.drag===id)?.focus();
+    [...surface().querySelectorAll('[data-drag]')].find(node=>node.dataset.drag===id)?.focus();
   };
   function bindDrag(handle){
     handle.addEventListener('keydown',event=>{if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();commitInputs();moveByKey(handle.dataset.drag,event.key==='ArrowUp');}});
     handle.addEventListener('pointerdown',event=>{
       if(event.button>0)return;
       event.preventDefault();commitInputs();
-      const row=handle.closest('.plan-row'),scroller=panel.querySelector('.plan-scroll');
+      const row=handle.closest('.plan-row'),scroller=surface().querySelector('.plan-scroll');
       row.classList.add('is-dragging');handle.setPointerCapture(event.pointerId);
       let timer=null,lastY=event.clientY;
       const place=y=>{
-        const targets=[...panel.querySelectorAll('.plan-stage .plan-row[data-step-id], .plan-stage .plan-add')].filter(node=>node!==row);
+        const targets=[...surface().querySelectorAll('.plan-stage .plan-row[data-step-id], .plan-stage .plan-add')].filter(node=>node!==row);
         const target=targets.find(node=>{const box=node.getBoundingClientRect();return y<box.top+box.height/2;});
         if(target){if(target.previousElementSibling!==row)target.before(row);}
-        else{const last=[...panel.querySelectorAll('.plan-stage')].at(-1);if(last&&last.lastElementChild!==row)last.appendChild(row);}
+        else{const last=[...surface().querySelectorAll('.plan-stage')].at(-1);if(last&&last.lastElementChild!==row)last.appendChild(row);}
       };
       const edge=()=>{const box=scroller.getBoundingClientRect();const d=lastY<box.top+48?-10:lastY>box.bottom-48?10:0;if(d){scroller.scrollTop+=d;place(lastY);}};
       const move=e=>{lastY=e.clientY;place(e.clientY);};
@@ -297,28 +326,28 @@
     });
   }
   function bind(){
-    const on=(selector,handler)=>panel.querySelectorAll(selector).forEach(node=>node.addEventListener('click',event=>handler(node,event)));
-    on('[data-back]',()=>{commitInputs();session++;busy=false;showScreen(returnTo);});
+    const target=surface(),on=(selector,handler)=>target.querySelectorAll(selector).forEach(node=>node.addEventListener('click',event=>handler(node,event)));
+    on('[data-back]',()=>{commitInputs();if(previewRoot){closePreview();return;}session++;busy=false;showScreen(returnTo);});
     on('[data-menu]',()=>{menu=!menu;render();});
     on('[data-regenerate]',()=>request('regenerate'));
     on('[data-retry]',()=>request(lastRequest.mode,lastRequest.stepId));
     on('[data-ai]',()=>{commitInputs();request('create');});
-    on('[data-discard]',()=>{planDrafts=planDrafts.filter(item=>item.id!==draft.id);session++;draft=null;persistAppState();showScreen(returnTo);decorate();B.records?.renderRoutines();});
+    on('[data-discard]',()=>{if(previewRoot){closePreview();return;}planDrafts=planDrafts.filter(item=>item.id!==draft.id);session++;draft=null;persistAppState();showScreen(returnTo);decorate();B.records?.renderRoutines();});
     on('[data-adjust]',()=>{commitInputs();adjusting=!adjusting;status='';failed=false;changed();render();});
     on('[data-begin]',begin);
     on('[data-complete]',node=>completeStep(node.dataset.complete));
-    panel.querySelectorAll('[data-time]').forEach(input=>{input.addEventListener('change',()=>editTime(input.dataset.time,input.value));input.addEventListener('focus',()=>input.select());});
-    panel.querySelectorAll('[data-drag]').forEach(bindDrag);
+    target.querySelectorAll('[data-time]').forEach(input=>{input.addEventListener('change',()=>editTime(input.dataset.time,input.value));input.addEventListener('focus',()=>input.select());});
+    target.querySelectorAll('[data-drag]').forEach(bindDrag);
     on('[data-refine]',node=>{commitInputs();request('refine',node.dataset.refine);});
     on('[data-del]',node=>{if(mode!=='draft'&&steps(draft.plan).filter(step=>!step.done).length<=1){status='最后一步请完成，或删除整个清单';render();return;}removeStep(node.dataset.del);changed();render();});
     on('[data-edit-task]',()=>{const row=findParent(parentId);if(row){showScreen(returnTo);B.taskCards?.edit(row);}});
     on('[data-delete-routine]',async()=>{try{await B.api('/api/routines/'+encodeURIComponent(routine.id),{method:'DELETE'});delete checklistProgress[progressKey()];persistAppState();draft=null;await B.records?.renderRoutines();showScreen(returnTo);}catch(error){status=error.message||'删除失败';render();}});
-    panel.querySelectorAll('[data-title]').forEach(input=>input.addEventListener('change',()=>editTitle(input.dataset.title,input.value)));
-    panel.querySelectorAll('[data-add]').forEach(input=>{
+    surface().querySelectorAll('[data-title]').forEach(input=>input.addEventListener('change',()=>editTitle(input.dataset.title,input.value)));
+    surface().querySelectorAll('[data-add]').forEach(input=>{
       input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addStep(input.dataset.add,input.value);}});
       input.addEventListener('blur',()=>{if(input.value.trim()&&input.isConnected)addStep(input.dataset.add,input.value);});
     });
-    panel.querySelector('#planTitle')?.addEventListener('input',event=>{draft.title=event.target.value;});
+    target.querySelector('#planTitle')?.addEventListener('input',event=>{draft.title=event.target.value;});
   }
 
   /* ---------- To-do parent card: title · 4/7 · 当前：xx · progress · › ---------- */
@@ -347,10 +376,14 @@
     const title=document.getElementById('newTaskTitle').value.trim();if(!title){document.getElementById('newTaskTitle').focus();return;}
     const repeating=document.getElementById('newTaskRepeatToggle').checked,repeatDays=Number(document.getElementById('newTaskRepeatDays').value);
     if(repeating&&(!Number.isInteger(repeatDays)||repeatDays<1||repeatDays>365)){document.getElementById('newTaskRepeatDays').reportValidity();return;}
-    const priority=document.querySelector('#todoSheet [data-priority].active')?.dataset.priority||'other',project=document.querySelector('#todoSheet .project.active')?.textContent.trim()||'未分类';
+    const scenario=document.getElementById('newTaskScenario').value||'life';
+    const project=scenario==='work'?(document.querySelector('#todoSheet .project.active')?.textContent.trim()||'未分类'):'未分类';
     const date=taskDeadlineValue,time=document.getElementById('taskDeadlineTime').value,deadline=date?date+'T'+(time||'23:59'):'';
+    // Same full-page plan screen as 新建清单: close the sheet, then open the draft there.
     document.getElementById('todoSheet').classList.add('hidden');
-    startDraft({id:uid(),kind:'task',title,task:{priority,project,scenario:document.getElementById('newTaskScenario').value,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},createdAt:new Date().toISOString()},true);
+    document.getElementById('newTaskTitle').value='';
+    startDraft({id:uid(),kind:'task',title,task:{priority:'other',project,scenario,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},source:'manual',createdAt:new Date().toISOString()},true);
+    surface().querySelector('[data-add]')?.focus();
   };
   const decomposeTask=row=>{
     if(row.taskPlan){open(row);return;}
@@ -362,12 +395,14 @@
     if(!row?.taskPlan)return;
     const step=current(row.taskPlan);if(!step||step.id!==id)return;
     step.done=true;persistAppState();updateCounts();decorate();
+    praiseStep(row.querySelector('.todo-check')?.dataset.title||'',row.taskPlan,false);
     if(isComplete(row.taskPlan)&&row.querySelector('.todo-check'))completeTask(row.querySelector('.todo-check'));
     B.records?.renderRoutines();
   };
   let queued=false;
   new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;decorate();});}).observe(document.querySelector('.phone'),{childList:true,subtree:true});
-  B.event.addEventListener('auth',()=>{if(owner!==account()){owner=account();session++;busy=false;draft=null;parentId=null;routine=null;panel.innerHTML='';if(!panel.classList.contains('hidden'))showScreen('overview');}decorate();});
-  B.decomposition={open,openRoutine,resume,newChecklist,decomposeTask,completeCurrent,advanceFromChecklist,isComplete,steps,errorFor,latestStart,routineToPlan,refresh:decorate};
+  B.event.addEventListener('auth',()=>{if(owner!==account()){owner=account();session++;busy=false;draft=null;parentId=null;routine=null;closePreview();panel.innerHTML='';if(!panel.classList.contains('hidden'))showScreen('overview');}decorate();});
+  new MutationObserver(()=>{if(document.getElementById('todoSheet').classList.contains('hidden')&&previewRoot)closePreview();}).observe(document.getElementById('todoSheet'),{attributes:true,attributeFilter:['class']});
+  B.decomposition={open,openRoutine,resume,previewTask,newChecklist,decomposeTask,completeCurrent,advanceFromChecklist,isComplete,steps,errorFor,latestStart,routineToPlan,refresh:decorate};
   decorate();
 })();

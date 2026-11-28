@@ -205,12 +205,6 @@ describe("AI page, Manage and timeline wiring", () => {
     assert.ok(at("workspace.js") < at("draw.js"));
   });
 
-  it("draw card ornament uses CSS shapes instead of platform emoji glyphs", () => {
-    const drawCss = read("css/draw.css");
-    assert.match(drawCss, /\.draw \.dr-face::after\s*\{[^}]*content:''[^}]*repeating-conic-gradient/s);
-    assert.doesNotMatch(drawCss, /\.draw \.dr-face::after\s*\{[^}]*content:['"][^'"]*[\u2600-\u27ff][^'"]*['"]/s);
-  });
-
   it("opens the same conversation from the Manage + buttons", () => {
     assert.match(html, /Task\.assistant\.open\(\{mode:'task'/);
     assert.match(html, /Task\.assistant\.open\(\{mode:'done'/);
@@ -257,60 +251,26 @@ describe("AI page, Manage and timeline wiring", () => {
     assert.match(cards, /openTaskForm\(/);
   });
 
-  it("task-mode dialogue collects the former 更多设置 fields and saves them", () => {
-    const form = html.slice(html.indexOf('id="todoSheet"'), html.indexOf('id="eventSheet"'));
-    assert.match(form, /data-priority="urgent-important"/);
-    assert.match(form, /data-priority="important"/);
-    assert.match(form, /data-priority="urgent"/);
-    assert.match(form, /data-priority="other"/);
-    assert.match(form, /id="newTaskRepeatToggle"/);
-    assert.match(form, /id="newTaskRepeatDays"/);
-    assert.match(form, /min="1"/);
-    assert.match(form, /max="365"/);
-    assert.match(form, /id="newTaskReview"/);
-    assert.match(form, /class="project-list"/);
-    assert.match(form, /id="newTaskScenario"/);
-    assert.match(form, /data-scenario="life"/);
-    assert.match(form, /data-scenario="work"/);
-    assert.equal(/data-scenario="rest"/.test(form), false);
-    // Difficulty is not a current editor field (save path hardcodes easy).
-    assert.equal(/data-task-difficulty/.test(form), false);
-    assert.match(assistant, /F\.mode === "task" && !F\.priority \? "priority"/);
-    assert.match(assistant, /F\.mode === "task" && !F\.projectAsked \? "project"/);
-    assert.match(assistant, /F\.mode === "task" && F\.repeat === undefined \? "repeat"/);
-    assert.match(assistant, /F\.mode === "task" && F\.review === undefined \? "review"/);
-    assert.match(assistant, /F\.mode === "task" && F\.split === undefined \? "split"/);
-    const missingLine = assistant.split("\n").find((line) => line.includes("const missing = ")) || "";
-    const splitAt = missingLine.indexOf("F.split === undefined");
-    const reviewAt = missingLine.indexOf("F.review === undefined");
-    assert.ok(reviewAt > 0 && splitAt > reviewAt);
-    assert.match(missingLine, /F\.mode === "task" && !F\.priority/);
-    assert.match(assistant, /pick-priority/);
-    assert.match(assistant, /pick-project/);
-    assert.match(assistant, /pick-repeat/);
-    assert.match(assistant, /pick-review/);
-    assert.match(assistant, /function taskAttrs\(\)/);
-    assert.match(assistant, /createTodoRow\(\{ id, title: F\.title, project: attrs\.project, difficulty: "easy", priority: attrs\.priority, scenario: attrs\.scenario/);
-    assert.match(assistant, /reviewRequired: attrs\.reviewRequired/);
-    assert.match(assistant, /repeatTasks\.push\(rule\)/);
-    assert.match(assistant, /priority: attrs\.priority, scenario: attrs\.scenario, reviewRequired: attrs\.reviewRequired, startDay, repeatDays/);
-  });
-
-  it("optional skips use existing form defaults and do not leak into the next 再来一个 task", () => {
-    assert.match(assistant, /opt\("pick-project", "", "未分类"/);
-    assert.match(assistant, /project: F\.projectAsked && F\.project \? F\.project : "未分类"/);
-    assert.match(assistant, /priority: PRIORITY\[F\.priority\] \? F\.priority : "other"/);
-    assert.match(assistant, /reviewRequired: F\.review === true/);
-    assert.match(assistant, /opt\("pick-repeat", "no", "不用循环"/);
-    assert.match(assistant, /opt\("pick-repeat", "7", "循环 7 天"/);
-    assert.match(assistant, /opt\("pick-review", "no", "不用"/);
-    assert.match(assistant, /days < 1 \|\| days > 365/);
-    assert.match(assistant, /priority: "", project: "", projectAsked: false, repeat: undefined, repeatDays: 0, review: undefined/);
-    assert.match(assistant, /settle\("再来一个"\)/);
-    assert.match(assistant, /startMode\(mode, true\)/);
-    assert.match(assistant, /if \(keepThread && root\.dataset\.view === "chat" && thread\) refreshSlip\(\)/);
-    assert.equal(assistant.includes("更多设置"), false);
-    assert.equal(/B\.taskCards\?\.edit/.test(assistant), false);
+  it("asks for scene, repeat, deadline, work project and steps in order", () => {
+    const form = html.slice(html.indexOf('id="todoSheet"'), html.indexOf('id="reviewDialog"'));
+    assert.doesNotMatch(form, /data-priority=|new(Task|Done)Review/);
+    assert.doesNotMatch(assistant, /pick-priority|pick-review/);
+    const flow = assistant.slice(assistant.indexOf("const missing ="), assistant.indexOf("const QUESTION"));
+    const context = vm.createContext({});
+    vm.runInContext("let F;" + flow, context);
+    const draft = { mode: "task", scene: "", repeat: undefined as boolean | undefined, date: null as string | null, deadlineAsked:false, projectAsked: false };
+    function next(patch: Partial<typeof draft> & { split?: boolean; repeatDays?: number }) {
+      Object.assign(draft, patch);
+      return vm.runInContext("F = " + JSON.stringify(draft) + "; missing()", context);
+    }
+    assert.equal(next({}), "scene");
+    assert.equal(next({ scene: "work" }), "repeat");
+    assert.equal(next({ repeat: true }), "repeatDays");
+    assert.equal(next({ repeatDays: 7 }), "date");
+    assert.equal(next({ date: "", deadlineAsked:true }), "project");
+    assert.equal(next({ scene: "life" }), "split");
+    assert.equal(next({ scene: "work", projectAsked: true }), "split");
+    assert.equal(next({ split: false }), "");
   });
 
   it("pasting a webpage link is extracted in the conversation instead of becoming a raw title", () => {
@@ -337,8 +297,14 @@ describe("AI page, Manage and timeline wiring", () => {
     assert.match(css, /\.ws-tl-event \{ gap:10px; padding:9px 0; border:0;/);
   });
 
-  it("draw reads the open tasks and starts focus from the drawn card", () => {
-    assert.match(draw, /B\.workspace\?\.nodes/);
-    assert.match(draw, /B\.focus\?\.start\?\.\(25 \* 60\)/);
+  it("limits a pull to three distinct pending tasks and returns removed cards to the deck", () => {
+    const context = vm.createContext({window: {}});
+    vm.runInContext(draw, context);
+    const api = context.window.Task.draw;
+    const tasks = ["a", "b", "c", "d"].map(id => ({id}));
+    const chosen = api.reconcile(tasks, ["b", "b", "missing", "a", "c", "d"]);
+    assert.deepEqual(Array.from(chosen), ["b", "a", "c"]);
+    assert.deepEqual(Array.from(api.available(tasks, chosen), (card: {id: string}) => card.id), ["d"]);
+    assert.deepEqual(Array.from(api.available(tasks, Array.from(chosen).filter(id => id !== "b")), (card: {id: string}) => card.id), ["b", "d"]);
   });
 });

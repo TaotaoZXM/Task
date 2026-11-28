@@ -1,0 +1,51 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: Task
+    - button "admin" [ref=e5] [cursor=pointer]
+  - text: ⌄ ⌄ ⌄ ✓ ✓ ✓ ✓
+  - generic [ref=e6]:
+    - generic [ref=e7]:
+      - heading "Overview" [level=1] [ref=e9]
+      - button "＋ 新增" [ref=e10] [cursor=pointer]
+    - paragraph [ref=e11]: 0 tasks · 0 ideas · 2 checklists
+    - generic [ref=e12]:
+      - searchbox "搜索全景" [ref=e13]
+      - combobox "筛选内容" [ref=e14]:
+        - option "全部内容" [selected]
+        - option "Tasks"
+        - option "Ideas"
+        - option "Checklist"
+      - generic [ref=e15]:
+        - checkbox "Done" [ref=e16]
+        - generic [ref=e17]: Done
+    - status
+    - group "关系图，拖动空白平移，使用缩放按钮查看节点" [ref=e19]:
+      - generic [ref=e20]:
+        - generic [ref=e21]: Tasks0
+        - generic [ref=e22]: Ideas0
+        - generic [ref=e23]: Checklist2
+        - button "晨间护肤 今天未完成" [ref=e24] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e25]: ↻
+          - generic [ref=e26]:
+            - strong [ref=e27]: 晨间护肤
+            - generic [ref=e28]: 今天未完成
+        - button "睡前整理桌面 今天未完成" [ref=e29] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e30]: ↻
+          - generic [ref=e31]:
+            - strong [ref=e32]: 睡前整理桌面
+            - generic [ref=e33]: 今天未完成
+      - group "全景显示方式" [ref=e34]:
+        - button "Map 关系图" [pressed] [ref=e35] [cursor=pointer]: Map
+        - button "List 列表" [ref=e36] [cursor=pointer]: List
+        - button "Timeline 时间线" [ref=e37] [cursor=pointer]: Timeline
+      - group "地图缩放" [ref=e38]:
+        - button "缩小" [ref=e39] [cursor=pointer]: −
+        - button "适合画布" [ref=e40] [cursor=pointer]: 适合
+        - button "放大" [ref=e41] [cursor=pointer]: ＋
+  - generic:
+    - button "和 AI 对话" [ref=e42] [cursor=pointer]:
+      - generic [ref=e43]: AI
+    - navigation "主导航" [ref=e44]:
+      - button "Overview" [ref=e45] [cursor=pointer]
+      - button "Manage" [ref=e55] [cursor=pointer]
+      - button "Today" [ref=e62] [cursor=pointer]

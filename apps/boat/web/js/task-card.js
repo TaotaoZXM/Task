@@ -10,11 +10,10 @@
     document.getElementById('addAndDecompose').hidden=true;
     document.getElementById('editTaskDecompose').classList.remove('hidden');
     setScenarioChoice('newTaskScenario',meta.scenario);
-    sheet.querySelectorAll('[data-priority]').forEach(button=>button.classList.toggle('active',button.dataset.priority===meta.priority));
     setProjectActive(sheet.querySelector('.project-list'),meta.project);
     showTaskDeadline(meta.deadline?.slice(0,10)||'',meta.deadline?.slice(11,16)||'');
     const rule=repeatTasks.find(rule=>rule.id===meta.repeatId),toggle=document.getElementById('newTaskRepeatToggle');
-    toggle.checked=Boolean(rule);document.getElementById('newTaskRepeatDays').value=rule?.repeatDays||7;toggle.dispatchEvent(new Event('change'));
+    window.setTaskRepeatChoice?.('newTaskRepeatToggle',Boolean(rule));document.getElementById('newTaskRepeatDays').value=rule?.repeatDays||7;
     document.getElementById('newTaskTitle').focus();
   };
   const saveEdit=async(decomposeAfter=false)=>{
@@ -25,7 +24,8 @@
     const repeating=document.getElementById('newTaskRepeatToggle').checked,days=Number(document.getElementById('newTaskRepeatDays').value);
     if(repeating&&(!Number.isInteger(days)||days<1||days>365)){document.getElementById('newTaskRepeatDays').reportValidity();return null;}
     const date=taskDeadlineValue,time=document.getElementById('taskDeadlineTime').value;
-    const item={id:meta.id,title,scenario:document.getElementById('newTaskScenario').value,priority:sheet.querySelector('[data-priority].active')?.dataset.priority||'other',project:sheet.querySelector('.project.active')?.textContent.trim()||'未分类',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty};
+    const scenario=document.getElementById('newTaskScenario').value||'life';
+    const item={id:meta.id,title,scenario,priority:meta.priority||'other',project:scenario==='work'?(sheet.querySelector('.project.active')?.textContent.trim()||'未分类'):'未分类',important:row.dataset.important==='true',reviewRequired:row.dataset.reviewRequired==='true',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty};
     const rule=repeatTasks.find(rule=>rule.id===meta.repeatId);
     if(rule&&repeating){Object.assign(rule,{title:item.title,scenario:item.scenario,priority:item.priority,project:item.project,repeatDays:days});}
     else if(repeating){repeatTasks.push({...item,id:meta.id,startDay:dateKey(new Date()),repeatDays:days});row.remove();}
@@ -44,7 +44,7 @@
   const target=event=>event.target.closest('#todoGroups .task-row');
   document.addEventListener('click',event=>{
     const row=target(event);if(!row)return;
-    if(event.target.closest('.todo-check,.swipe-delete,.plan-card-open'))return;
+    if(event.target.closest('.todo-check,.swipe-delete,.plan-card-open,.task-important-toggle'))return;
     if(row.classList.contains('swiped'))return;
     event.preventDefault();event.stopImmediatePropagation();
     if(row.taskPlan){B.decomposition.open(row);return;}

@@ -63,7 +63,7 @@ export async function buildExport(db: AppDeps["db"], userId: string) {
     ]);
   return {
     exportedAt: new Date().toISOString(),
-    product: "Task",
+    product: "UpLoop",
     user: user ? {
       id: user.id, email: user.email, username: user.username,
       emailVerifiedAt: user.email_verified_at, role: user.role,
