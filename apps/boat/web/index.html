@@ -17,7 +17,14 @@ window.btUrl = function (path) {
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="UpLoop" />
+<style>
+#upl-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#CBF53A;transition:opacity .4s ease}
+#upl-splash.upl-splash--hide{opacity:0;pointer-events:none}
+#upl-splash img{width:76px;height:76px;border-radius:18px;box-shadow:0 10px 26px rgba(60,60,60,.18)}
+@media (prefers-reduced-motion: reduce){#upl-splash{transition:none}}
+</style>
 <link rel="manifest" href="./manifest.json" />
+<link rel="stylesheet" href="./css/install-guide.css" />
 <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
@@ -397,6 +404,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <link rel="stylesheet" href="./css/theme-uploop.css">
 </head>
 <body>
+<div id="upl-splash" aria-hidden="true"><img src="./icon-192.png" alt="" width="76" height="76" /></div>
+<script>
+(function () {
+  var el = document.getElementById('upl-splash');
+  if (!el) return;
+  var done = false;
+  var hide = () => {
+    if (done) return;
+    done = true;
+    el.classList.add('upl-splash--hide');
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
+  };
+  window.addEventListener('load', hide);
+  setTimeout(hide, 2500);
+})();
+</script>
 <script src="./js/features.js"></script>
 <div class="phone">
   <div class="appbar"><div class="brand">UpLoop</div><button id="accountButton" class="account-button" type="button">账户</button></div>
@@ -2250,5 +2273,7 @@ initAuth();
 <script defer src="./js/home.js"></script>
 <script defer src="./js/praise-corpus.js"></script>
 <script defer src="./js/praise.js"></script>
+<script defer src="./js/install-guide.js"></script>
+<script>window.addEventListener('load', function () { if (window.UpLoopInstallGuide) window.UpLoopInstallGuide.mount(); });</script>
 </body>
 </html>

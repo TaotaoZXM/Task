@@ -1,0 +1,209 @@
+/* UpLoop PWA install guide.
+ * Follows theme-uploop / monochrome: white surface, soft light border,
+ * #CBF53A primary action. Every rule is scoped to .uploop-install, and the
+ * card alone is fixed to the bottom, so the rest of the page is untouched. */
+
+.uploop-install,
+.uploop-install *,
+.uploop-install *::before,
+.uploop-install *::after {
+  box-sizing: border-box;
+}
+
+.uploop-install {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  z-index: 6000;
+  width: min(420px, calc(100vw - 24px));
+  margin: 0 auto;
+  color: var(--text, #1e2a12);
+  font-family: inherit;
+  line-height: 1.5;
+  pointer-events: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+.uploop-install-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: 20px;
+  background: var(--surface, #fff);
+  box-shadow: 0 16px 40px rgba(46, 67, 16, .14), var(--shadow, 0 3px 12px rgba(46, 67, 16, .06));
+  pointer-events: auto;
+  animation: uploop-install-in .22s ease-out both;
+}
+
+.uploop-install-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding-right: 26px;
+}
+
+.uploop-install-icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent-soft, #e8fba8);
+  color: var(--on-primary, #1b2809);
+}
+
+.uploop-install-icon svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+
+.uploop-install-copy { min-width: 0; }
+
+.uploop-install-title {
+  margin: 0;
+  color: var(--text, #1e2a12);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+}
+
+.uploop-install-step {
+  margin: 3px 0 0;
+  color: var(--muted, #79886a);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.uploop-install-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted, #79886a);
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .14s ease, color .14s ease, transform .1s ease;
+}
+
+.uploop-install-close:hover {
+  background: var(--line-soft, #f1f6e6);
+  color: var(--text, #1e2a12);
+}
+
+.uploop-install-close:active { transform: scale(.94); }
+
+.uploop-install-close:focus-visible {
+  outline: 2px solid var(--focus, #87ab20);
+  outline-offset: 2px;
+}
+
+.uploop-install-primary {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary, #cbf53a);
+  color: var(--on-primary, #1b2809);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .14s ease, transform .1s ease;
+}
+
+.uploop-install-primary:hover { background: #b9e523; }
+.uploop-install-primary:active { transform: scale(.985); }
+
+.uploop-install-primary:focus-visible {
+  outline: 2px solid var(--focus, #87ab20);
+  outline-offset: 2px;
+}
+
+@keyframes uploop-install-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes uploop-install-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(10px); }
+}
+
+.uploop-install.is-leaving .uploop-install-card {
+  animation: uploop-install-out .16s ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uploop-install-card,
+  .uploop-install.is-leaving .uploop-install-card { animation: none; }
+}
+
+/* 320px-class screens: tighter card, same layout. */
+@media (max-width: 360px) {
+  .uploop-install {
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    left: 8px;
+    width: calc(100vw - 16px);
+  }
+
+  .uploop-install-card {
+    gap: 10px;
+    padding: 13px 13px 14px;
+    border-radius: 17px;
+  }
+
+  .uploop-install-head {
+    gap: 9px;
+    padding-right: 22px;
+  }
+
+  .uploop-install-icon {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .uploop-install-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .uploop-install-title { font-size: 15px; }
+  .uploop-install-step { font-size: 12px; }
+
+  .uploop-install-close {
+    top: 5px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .uploop-install-primary {
+    min-height: 40px;
+    font-size: 13px;
+  }
+}

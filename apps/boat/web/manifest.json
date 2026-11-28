@@ -1,12 +1,24 @@
 {
+  "id": "./",
   "name": "UpLoop",
   "short_name": "UpLoop",
+  "description": "UpLoop：说出今天想做成的事，AI 帮你拆成能完成的小步。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
   "background_color": "#CBF53A",
   "theme_color": "#CBF53A",
   "lang": "zh-CN",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-192.png",
