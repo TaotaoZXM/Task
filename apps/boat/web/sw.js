@@ -2,7 +2,7 @@
 // cannot shadow new files. Buckets use the "task-" prefix only: CacheStorage
 // is shared per origin, and qingzhou runs on the same host under /taskmanager/,
 // so a blanket "delete every bucket" would wipe the other app's offline cache.
-const CACHE = "task-v67";
+const CACHE = "task-v68";
 const PREFIX = "task-";
 // Resolved from the script URL, so this is "/task/" in production and "/" in dev.
 const BASE = new URL("./", self.location.href).pathname;

@@ -117,14 +117,28 @@
   padding-bottom: 8px;
 }
 #weekTaskSheet .form input[type="text"],
-#weekTaskSheet .form input[type="date"] {
+#weekTaskSheet .form input[type="date"],
+#weekTaskSheet .form select {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface-subtle);
   font-size: 14px;
+  color: var(--text);
+  font: inherit;
+  width: 100%;
 }
-#weekTaskSheet .form input:focus {
+#weekTaskSheet .form select {
+  min-height: 44px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+}
+#weekTaskSheet .form input:focus,
+#weekTaskSheet .form select:focus {
   border-color: var(--accent-line);
   outline: none;
   box-shadow: var(--ring-soft);
@@ -331,16 +345,6 @@
   font-size: 13px;
 }
 .week-block-tools .danger { color: var(--danger-text); border-color: #ecc9cf; }
-#weekTaskSheet .add-block,
-#weekTaskSheet [data-week-add-block] {
-  min-height: 44px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 14px;
-  background: transparent;
-  color: var(--text-3);
-  font-size: 13px;
-}
-
 #weekPlanScreen.screen.work {
   display: flex;
   flex-direction: column;

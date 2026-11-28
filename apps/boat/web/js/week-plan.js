@@ -17,18 +17,12 @@
         "week.sheet.create": "新建长任务",
         "week.sheet.edit": "调整长任务",
         "week.sheet.title": "要花几天完成的事",
-        "week.sheet.titlePh": "例如：准备 12 月 5 日的家庭聚餐",
         "week.sheet.scenario": "场景",
+        "week.sheet.project": "项目",
         "week.life": "生活",
         "week.work": "工作",
-        "week.sheet.week": "排在哪几天",
-        "week.sheet.caption": "日期条 · 可按天滑动",
-        "week.sheet.hint": "先点一天，再点另一天，就能圈住跨几天的一段。窗口可以按天往后滑，一段也可以跨过周末。",
         "week.sheet.blockName": "这一段叫什么",
-        "week.sheet.blockPh": "例如：采购食材与餐具",
-        "week.sheet.addBlock": "加上 {range}",
-        "week.sheet.deadline": "截止时间（可选）",
-        "week.sheet.noLoop": "长任务不能同时设成「循环」。循环仍是每天重复出现的那一种。",
+        "week.sheet.deadline": "截止时间",
         "week.sheet.submit": "排进日程",
         "week.sheet.save": "保存调整",
         "week.sheet.cancel": "取消",
@@ -68,18 +62,12 @@
         "week.sheet.create": "New long task",
         "week.sheet.edit": "Edit long task",
         "week.sheet.title": "What needs a few days",
-        "week.sheet.titlePh": "e.g. Prep the family dinner on Dec 5",
         "week.sheet.scenario": "Context",
+        "week.sheet.project": "Project",
         "week.life": "Life",
         "week.work": "Work",
-        "week.sheet.week": "Which days",
-        "week.sheet.caption": "Date bar · swipe by day",
-        "week.sheet.hint": "Tap one day, then another, to cover a continuous stretch. You can slide the window forward; a stretch may cross a weekend.",
         "week.sheet.blockName": "Name this stretch",
-        "week.sheet.blockPh": "e.g. Buy groceries and tableware",
-        "week.sheet.addBlock": "Add {range}",
-        "week.sheet.deadline": "Deadline (optional)",
-        "week.sheet.noLoop": "A long task can’t also be a repeating task. Repeats still mean once a day.",
+        "week.sheet.deadline": "Deadline",
         "week.sheet.submit": "Add to the plan",
         "week.sheet.save": "Save changes",
         "week.sheet.cancel": "Cancel",
@@ -584,6 +572,50 @@
   var movingId = "";
   var notice = "";
 
+
+  function existingProjects() {
+    var names = [];
+    var seen = {};
+    function add(name) {
+      var clean = String(name || "").trim();
+      if (!clean || seen[clean] || clean === "未分类") return;
+      if (clean === "工作" || clean === "产品" || clean === "个人成长" || clean === "生活" || clean === "日常") return;
+      seen[clean] = true;
+      names.push(clean);
+    }
+    try {
+      var stored = JSON.parse(localStorage.getItem("lighttask-projects-v1") || "[]");
+      if (Array.isArray(stored)) stored.forEach(add);
+    } catch (error) {}
+    if (typeof window.projectNames !== "undefined" && Array.isArray(window.projectNames)) {
+      window.projectNames.forEach(add);
+    }
+    document.querySelectorAll(".project-picker .project-list .project:not(.new-project)").forEach(function (item) {
+      add(item.textContent);
+    });
+    [window.todo, window.done, window.weekTasks].forEach(function (list) {
+      if (!Array.isArray(list)) return;
+      list.forEach(function (item) { if (item && item.project) add(item.project); });
+    });
+    names.sort(function (a, b) { return a.localeCompare(b, "zh"); });
+    return names;
+  }
+
+  function fillProjectSelect(select, selected) {
+    if (!select) return;
+    var value = String(selected || "");
+    var names = existingProjects();
+    var html = '<option value=""></option>';
+    names.forEach(function (name) {
+      html += '<option value="' + esc(name) + '">' + esc(name) + "</option>";
+    });
+    if (value && names.indexOf(value) < 0) {
+      html += '<option value="' + esc(value) + '">' + esc(value) + "</option>";
+    }
+    select.innerHTML = html;
+    select.value = value;
+  }
+
   function ensureSheet() {
     if (sheet) return sheet;
     var phone = document.querySelector(".phone");
@@ -603,26 +635,21 @@
               '<button type="button" class="choice active" data-week-scene="life">' + esc(tr("week.life", "生活")) + "</button>" +
               '<button type="button" class="choice" data-week-scene="work">' + esc(tr("week.work", "工作")) + "</button>" +
             "</div></div>" +
-          '<div class="form-field project-picker hidden" data-week-project-wrap><span>项目</span>' +
-            '<input data-week-project type="text" maxlength="40" placeholder="可选"></div>' +
-          '<div class="form-field"><span>' + esc(tr("week.sheet.week", "排在哪几天")) + "</span>" +
-            '<div class="week-caption"><span>' + esc(tr("week.sheet.caption", "日期条 · 可按天滑动")) + '</span><strong data-week-range></strong></div>' +
+          '<div class="form-field project-picker hidden" data-week-project-wrap><span>' + esc(tr("week.sheet.project", "项目")) + "</span>" +
+            '<select data-week-project></select></div>' +
+          '<div class="form-field">' +
             '<div class="week-nav">' +
               '<button type="button" data-week-prev aria-label="' + esc(tr("week.prev", "前一天")) + '">‹</button>' +
               '<div class="week-days" data-week-days role="group"></div>' +
               '<button type="button" data-week-next aria-label="' + esc(tr("week.next", "后一天")) + '">›</button>' +
             "</div>" +
-            '<p class="hint">' + esc(tr("week.sheet.hint", "先点一天，再点另一天，就能圈住跨几天的一段。窗口可以按天往后滑，一段也可以跨过周末。")) + "</p>" +
             '<div class="week-span-track" data-week-spans></div>' +
           "</div>" +
           '<div class="form-field"><span>' + esc(tr("week.sheet.blockName", "这一段叫什么")) + '</span>' +
-            '<input data-week-block-title type="text" maxlength="30">' +
-            '<div class="block-tools" style="margin-top:8px"><button type="button" class="ghost" data-week-add-block></button></div>' +
-          "</div>" +
+            '<input data-week-block-title type="text" maxlength="30"></div>' +
           '<div class="week-block-list" data-week-blocks></div>' +
-          '<div class="form-field"><span>' + esc(tr("week.sheet.deadline", "截止时间（可选）")) + "</span>" +
+          '<div class="form-field"><span>' + esc(tr("week.sheet.deadline", "截止时间")) + "</span>" +
             '<input data-week-deadline type="date"></div>' +
-          '<p class="hint">' + esc(tr("week.sheet.noLoop", "长任务不能同时设成「循环」。循环仍是每天重复出现的那一种。")) + "</p>" +
           '<p class="form-error hidden" data-week-error></p>' +
         "</form>" +
         '<div class="task-add-actions" data-week-actions></div>' +
@@ -638,7 +665,12 @@
     };
     sheet.querySelector("[data-week-prev]").onclick = function () { shiftView(-1); };
     sheet.querySelector("[data-week-next]").onclick = function () { shiftView(1); };
-    sheet.querySelector("[data-week-add-block]").onclick = function () { addDraftBlock(); };
+    var projectSelect = sheet.querySelector("[data-week-project]");
+    if (projectSelect) {
+      projectSelect.onchange = function () {
+        if (draft) draft.project = projectSelect.value.trim();
+      };
+    }
     sheet.querySelectorAll("[data-week-scene]").forEach(function (button) {
       button.onclick = function () { setScenario(button.getAttribute("data-week-scene")); };
     });
@@ -675,31 +707,31 @@
     if (movingId) {
       if (!selection.start || (selection.start && selection.end && selection.start !== selection.end)) {
         selection = { start: day, end: day };
-      } else {
-        selection.end = day;
-        var start = selection.start <= selection.end ? selection.start : selection.end;
-        var end = selection.start <= selection.end ? selection.end : selection.start;
-        draft.blocks = draft.blocks.map(function (block) {
-          if (block.id !== movingId) return block;
-          var checks = {};
-          daysIn(start, end).forEach(function (d) { checks[d] = Boolean(block.checks[d]); });
-          return normalizeBlock({ id: block.id, title: block.title, startDay: start, endDay: end, checks: checks });
-        });
-        movingId = "";
-        selection = { start: start, end: end };
-        notice = "";
+        paintSheet();
+        return;
       }
+      selection.end = day;
+      var start = selection.start <= selection.end ? selection.start : selection.end;
+      var end = selection.start <= selection.end ? selection.end : selection.start;
+      draft.blocks = draft.blocks.map(function (block) {
+        if (block.id !== movingId) return block;
+        var checks = {};
+        daysIn(start, end).forEach(function (d) { checks[d] = Boolean(block.checks[d]); });
+        return normalizeBlock({ id: block.id, title: block.title, startDay: start, endDay: end, checks: checks });
+      });
+      movingId = "";
+      selection = { start: "", end: "" };
+      notice = "";
       paintSheet();
       return;
     }
     if (!selection.start || (selection.start && selection.end && selection.start !== selection.end)) {
       selection = { start: day, end: day };
-    } else if (selection.start === day && selection.end === day) {
-      selection = { start: day, end: day };
-    } else {
-      selection.end = day;
+      paintSheet();
+      return;
     }
-    paintSheet();
+    selection.end = day;
+    addDraftBlock();
   }
 
   function selectedRange() {
@@ -713,11 +745,7 @@
   function addDraftBlock() {
     if (!draft) return;
     var range = selectedRange();
-    if (!range) {
-      notice = tr("week.sheet.hint", "先点一天，再点另一天，就能圈住跨几天的一段。窗口可以按天往后滑，一段也可以跨过周末。");
-      paintSheet();
-      return;
-    }
+    if (!range) return;
     var input = sheet.querySelector("[data-week-block-title]");
     var title = input ? input.value.trim().slice(0, 30) : "";
     if (!title) title = rangeLabel(range.start, range.end);
@@ -902,14 +930,12 @@
     var titleInput = sheet.querySelector("[data-week-title]");
     if (titleInput && titleInput !== document.activeElement) {
       titleInput.value = draft.title;
-      titleInput.placeholder = tr("week.sheet.titlePh", "例如：准备 12 月 5 日的家庭聚餐");
+      titleInput.removeAttribute("placeholder");
     }
     var blockInput = sheet.querySelector("[data-week-block-title]");
-    if (blockInput) blockInput.placeholder = tr("week.sheet.blockPh", "例如：采购食材与餐具");
-    sheet.querySelector("[data-week-range]").textContent = fmtRange(draft.weekStart);
+    if (blockInput) blockInput.removeAttribute("placeholder");
     setScenario(draft.scenario);
-    var projectInput = sheet.querySelector("[data-week-project]");
-    if (projectInput && projectInput !== document.activeElement) projectInput.value = draft.project || "";
+    fillProjectSelect(sheet.querySelector("[data-week-project]"), draft.scenario === "work" ? (draft.project || "") : "");
     var deadline = sheet.querySelector("[data-week-deadline]");
     if (deadline && deadline !== document.activeElement) deadline.value = draft.deadline ? String(draft.deadline).slice(0, 10) : "";
     var range = selectedRange();
@@ -926,9 +952,6 @@
       showOthers: true,
       excludeId: excludeId
     });
-    var addBtn = sheet.querySelector("[data-week-add-block]");
-    var label = range ? rangeLabel(range.start, range.end) : tr("week.sheet.hint", "先点一天");
-    addBtn.textContent = tr("week.sheet.addBlock", "加上 {range}").replace("{range}", range ? rangeLabel(range.start, range.end) : "所选的几天");
     var listEl = sheet.querySelector("[data-week-blocks]");
     listEl.innerHTML = draft.blocks.map(function (block) {
       var cls = "week-block";
@@ -948,7 +971,7 @@
       node.querySelector(".week-block-main").onclick = function () {
         movingId = block.id;
         selection = { start: block.startDay, end: block.endDay };
-        notice = tr("week.sheet.hint", "先点一天，再点另一天，就能圈住跨几天的一段。窗口可以按天往后滑，一段也可以跨过周末。");
+        notice = "";
         paintSheet();
       };
     });
@@ -1107,7 +1130,7 @@
       '<div class="week-plan-scroll">' +
         '<h2 class="week-plan-title"></h2>' +
         '<p class="hint" data-week-detail-meta></p>' +
-        '<div class="week-caption"><span>' + esc(tr("week.sheet.caption", "日期条 · 可按天滑动")) + '</span><strong>' + esc(fmtRange(viewStart)) + "</strong></div>" +
+        '<div class="week-caption"><strong>' + esc(fmtRange(viewStart)) + "</strong></div>" +
         '<div class="week-nav">' +
           '<button type="button" data-detail-prev aria-label="' + esc(tr("week.prev", "前一天")) + '">‹</button>' +
           '<div class="week-days" data-detail-days></div>' +
