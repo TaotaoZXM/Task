@@ -31,6 +31,38 @@ window.btUrl = function (path) {
 .lang-toggle:hover{color:var(--text);border-color:#d0d0d0}
 .task-dock-text{display:inline-flex;align-items:center;gap:4px}
 .task-dock-ai-logo{width:13px;height:13px;flex:none;display:block}
+.week-plan{display:grid;gap:14px;padding-bottom:24px}
+.week-head{display:flex;align-items:center;gap:10px}
+.week-back{width:34px;height:34px;border:0;background:transparent;color:var(--text-2);font-size:24px;line-height:1;cursor:pointer}
+.week-title-wrap{flex:1;display:grid;gap:2px}
+.week-title-wrap strong{font-size:17px;font-weight:600}
+.week-range{color:var(--muted);font-size:12px}
+.week-switch{display:flex;gap:6px}
+.week-switch button{width:32px;height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text-2);font-size:16px;cursor:pointer}
+.week-form{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.week-form-row input{width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:14px;outline:0}
+.week-form-selects{display:grid;grid-template-columns:1fr 0.7fr 0.9fr auto;gap:10px;align-items:end}
+.week-form-selects label{display:grid;gap:4px;color:var(--muted);font-size:11px}
+.week-form-selects select{width:100%;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px}
+.week-add{align-self:end;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:var(--primary);color:var(--on-primary);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.week-add:hover{background:var(--primary-strong,#b9e523)}
+.week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.week-day-head{display:grid;justify-items:center;gap:2px;padding:6px 0;color:var(--muted);font-size:10px}
+.week-day-head b{color:var(--text);font-size:13px;font-weight:500}
+.week-day-head.is-today b{width:22px;height:22px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}
+.week-list{display:grid;gap:8px}
+.week-task{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:left;font:inherit;cursor:pointer}
+.week-task-name{font-size:14px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.week-task-name.is-done{text-decoration:line-through;color:var(--disabled)}
+.week-task-meta{grid-column:1;color:var(--muted);font-size:11px}
+.week-bar{grid-column:2;grid-row:1 / span 2;align-self:center;display:grid;grid-template-columns:repeat(7,14px);gap:2px}
+.week-cell{height:8px;border-radius:99px;background:#ececec}
+.week-cell.is-on{background:var(--primary)}
+.week-cell.is-on.is-done{background:var(--disabled)}
+.week-empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:12px}
+.week-empty strong{display:block;margin-bottom:6px;color:var(--text);font-size:13px}
+@media(max-width:420px){.week-form-selects{grid-template-columns:1fr 1fr;}.week-bar{grid-template-columns:repeat(7,10px)}}
+
 .depends-control{position:relative}
 .depends-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .depends-trigger i{font-style:normal;color:var(--muted);font-size:14px}
@@ -449,6 +481,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="appbar"><div class="brand">UpLoop</div><div class="appbar-actions"><button id="langToggle" class="lang-toggle" type="button" aria-label="语言">EN</button><button id="accountButton" class="account-button" type="button" data-i18n="common.account">账户</button></div></div>
   <div id="accountMenu" class="account-menu hidden"><button id="menuSignOut" type="button" data-i18n="common.signOut">退出登录</button></div>
 
+  <section id="weekPlanScreen" class="screen work hidden"><div id="weekPlanBody" class="week-plan"></div></section>
+
   <section id="planScreen" class="screen work hidden">
     <div class="work-head"><div><div class="eyebrow">PLAN</div><h1 data-i18n="plan.title">Plan</h1></div></div>
   </section>
@@ -571,7 +605,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="capacityAlert" class="review-dialog capacity-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK LIMIT</div><h2>当前待办已达上限</h2></div><button class="close" data-close="capacityAlert" type="button" aria-label="关闭">×</button></div><p>待办与循环任务当天合计最多 10 项。请完成或整理现有任务后再添加。</p><div class="review-footer capacity-actions"><button class="review-done" id="closeCapacityAlert" type="button">知道了</button></div></div></div>
   <div id="authDialog" class="auth-dialog hidden"><div class="auth-card"><button id="authClose" class="auth-close" type="button" aria-label="关闭账户弹窗" data-i18n-aria="auth.close">×</button><div class="eyebrow">ACCOUNT</div><h2 id="authTitle">登录 UpLoop</h2><p id="authDescription" data-i18n="auth.lede">登录后，任务会在不同浏览器和设备间保持同步</p><form id="authForm" class="auth-form"><label><span data-i18n="auth.email">邮箱</span><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label><span data-i18n="auth.password">密码</span><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="至少 8 位" data-i18n-ph="auth.passwordHint"></label><button id="authSubmit" class="auth-primary" type="submit" data-i18n="auth.submit">登录</button></form><form id="usernameForm" class="auth-form hidden"><label><span data-i18n="auth.username">用户名</span><input id="authUsername" type="text" maxlength="20" required placeholder="怎么称呼你" data-i18n-ph="auth.usernameHint" autocomplete="nickname"></label><button id="usernameSubmit" class="auth-primary" type="submit" data-i18n="auth.finish">完成</button></form><div id="authActions" class="auth-actions"><button id="authModeToggle" class="auth-secondary" type="button" data-i18n="auth.signup">创建新账号</button><button id="resetPassword" class="auth-secondary" type="button" data-i18n="auth.reset">发送密码重置邮件</button></div><p id="authLink" class="auth-link hidden"></p><p id="authStatus" class="auth-status"></p></div></div></div>
 <script>
-const screens={plan:document.getElementById('planScreen'),start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
+const screens={weekPlan:document.getElementById('weekPlanScreen'),plan:document.getElementById('planScreen'),start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
 let overviewLinks=[];
 const navs={chat:document.getElementById('chatNav'),records:document.getElementById('recordsNav'),modules:document.getElementById('modulesNav'),me:document.getElementById('meNav')};
 let expenses=[];
@@ -722,7 +756,7 @@ function clearVisibleData(){
 }
 
 function readAppState(){
-  const todo=allTodoItems().filter(item=>!item.repeatId).map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired,important:item.important,scenario:item.scenario||'life',createdAt:item.createdAt||'',plan:item.plan||null,checklistId:item.checklistId||'',durationMin:item.durationMin||null,dependsOn:item.dependsOn||[]}));
+  const todo=allTodoItems().filter(item=>!item.repeatId).map(item=>({id:item.id,title:item.title,project:item.project,difficulty:item.difficulty,deadline:item.deadline,display:item.display,priority:item.priority,reviewRequired:item.reviewRequired,important:item.important,scenario:item.scenario||'life',createdAt:item.createdAt||'',plan:item.plan||null,checklistId:item.checklistId||'',durationMin:item.durationMin||null,dependsOn:item.dependsOn||[],startDay:item.startDay||'',spanDays:Number(item.spanDays)||null}));
   const done=[...document.querySelectorAll('#doneList .done-row')].map(row=>({
     id:row.dataset.taskId,title:row.querySelector('.done-copy strong').textContent.trim(),project:row.dataset.project||'未分类',difficulty:row.dataset.difficulty||'easy',deadline:row.dataset.deadline||'',display:row.dataset.display||'',priority:row.dataset.priority||'other',important:row.dataset.important==='true',completed:Number(row.dataset.completed)||null,reviewRequired:row.dataset.reviewRequired==='true',reviewNote:completedReviewNotes.get(row.dataset.taskId)||'',scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',plan:row.taskPlan||null,checklistId:row.dataset.checklistId||''
   }));
@@ -1068,7 +1102,7 @@ function createTodoRow(item){
   row.dataset.important=item.important?'true':'false';
   if(item.repeatId){row.classList.add('repeat-instance');row.dataset.repeatId=item.repeatId;row.dataset.occurrenceDay=item.occurrenceDay||'';}
   row.dataset.reviewRequired=item.reviewRequired?'true':'false';
-  row.dataset.durationMin=String(item.durationMin||'');row.dataset.dependsOn=JSON.stringify(Array.isArray(item.dependsOn)?item.dependsOn:[]);
+  row.dataset.durationMin=String(item.durationMin||'');row.dataset.startDay=item.startDay||'';row.dataset.spanDays=String(item.spanDays||'');row.dataset.dependsOn=JSON.stringify(Array.isArray(item.dependsOn)?item.dependsOn:[]);
   const check=document.createElement('button');
   check.className='check todo-check';check.type='button';check.dataset.taskId=item.id;check.dataset.title=item.title;check.dataset.project=row.dataset.project;check.dataset.difficulty=row.dataset.difficulty;check.dataset.deadline=row.dataset.deadline;check.dataset.display=item.display&&item.display!=='未设置截止时间'?item.display:(item.deadline?new Date(item.deadline).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');check.textContent='○';
   const main=document.createElement('button');main.className='task-main';
@@ -1408,7 +1442,7 @@ function taskMeta(button){
     priority:row.dataset.priority||priorityIds[groupName]||'other',important:row.dataset.important==='true',
     plan:row.taskPlan||null,checklistId:row.dataset.checklistId||'',reviewRequired:row.dataset.reviewRequired==='true',
     scenario:row.dataset.scenario||'life',repeatId:row.dataset.repeatId||'',occurrenceDay:row.dataset.occurrenceDay||'',createdAt:row.dataset.createdAt||'',
-    durationMin:Number(row.dataset.durationMin)||null,dependsOn:(()=>{try{return JSON.parse(row.dataset.dependsOn||'[]')}catch(error){return []}})(),
+    durationMin:Number(row.dataset.durationMin)||null,startDay:row.dataset.startDay||'',spanDays:Number(row.dataset.spanDays)||null,dependsOn:(()=>{try{return JSON.parse(row.dataset.dependsOn||'[]')}catch(error){return []}})(),
     row:row,
     button:button
   };
@@ -2048,6 +2082,7 @@ function addTaskToList(plan=null){
   row.dataset.reviewRequired=reviewRequired?'true':'false';row.dataset.scenario=scenario;
   row.dataset.durationMin=String(durationMin||'');row.dataset.dependsOn=JSON.stringify(dependsOn);
   row.dataset.createdAt=new Date().toISOString();
+  if(window.__weekPending){row.dataset.startDay=window.__weekPending.startDay;row.dataset.spanDays=String(window.__weekPending.spanDays);if(window.__weekPending.durationMin)row.dataset.durationMin=String(window.__weekPending.durationMin);window.__weekPending=null;}
   row.dataset.important='false';
   const check=document.createElement('button');
   check.className='check todo-check';
@@ -2330,6 +2365,7 @@ initAuth();
 })();
 </script>
 <script defer src="./js/plan.js"></script>
+<script defer src="./js/week-plan.js"></script>
 <script defer src="./js/depends-picker.js"></script>
 <script defer src="./js/install-guide.js"></script>
 <script>window.addEventListener('load', function () { if (window.UpLoopInstallGuide) window.UpLoopInstallGuide.mount(); });</script>

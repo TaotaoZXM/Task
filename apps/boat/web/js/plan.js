@@ -61,11 +61,8 @@
   ];
 
   function openWeekly() {
-    if (typeof window.openTaskForm !== "function") return;
-    window.openTaskForm("");
-    if (window.setTaskRepeatChoice) window.setTaskRepeatChoice("newTaskRepeatToggle", true);
-    var days = document.getElementById("newTaskRepeatDays");
-    if (days) days.value = "7";
+    if (B.weekPlan && typeof B.weekPlan.open === "function") B.weekPlan.open();
+    if (typeof window.showScreen === "function") window.showScreen("weekPlan");
   }
 
   function openTask() {
