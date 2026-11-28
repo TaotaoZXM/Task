@@ -33,10 +33,8 @@
         "week.next": "后一天",
         "week.thisWeek": "进行中",
         "week.group": "进行中",
-        "week.detail": "安排",
+        "week.detail": "汇总",
         "week.back": "返回",
-        "week.adjust": "调整安排",
-        "week.backTodo": "回到待办",
         "week.emptyTitle": "还没有要花几天完成的长任务",
         "week.emptyHint": "单次待办、循环和拆解都还在原来的入口。这里只用来安排一件更大、要分到几天里的事。",
         "week.meta.today": "第 {n}/{total} 天 · {scenario}",
@@ -52,7 +50,6 @@
         "week.checkToday": "勾掉今天",
         "week.uncheckToday": "取消今天的勾选",
         "week.deleteBlock": "删除这一段",
-        "week.note": "勾选按天算：跨两天的一段要在这两天各勾一次。同一天若有几段，每段都要勾。整件长任务在全部安排日都勾完后，才算完成。",
         "week.todaySlice": "今天这一段",
         "week.allDay": "全天"
       },
@@ -78,10 +75,8 @@
         "week.next": "Next day",
         "week.thisWeek": "In progress",
         "week.group": "In progress",
-        "week.detail": "Plan",
+        "week.detail": "Summary",
         "week.back": "Back",
-        "week.adjust": "Adjust plan",
-        "week.backTodo": "Back to to-do",
         "week.emptyTitle": "No long task that needs a few days yet",
         "week.emptyHint": "One-off tasks, repeats and breakdowns still use the usual entry. This is only for a bigger piece of work spread across days.",
         "week.meta.today": "Day {n}/{total} · {scenario}",
@@ -97,7 +92,6 @@
         "week.checkToday": "Check off today",
         "week.uncheckToday": "Undo today’s check",
         "week.deleteBlock": "Remove this stretch",
-        "week.note": "Progress counts each scheduled day of each stretch. If two stretches share a day, check both. The long task is done when every scheduled day is checked.",
         "week.todaySlice": "Today’s stretch",
         "week.allDay": "All day"
       }
@@ -1118,7 +1112,6 @@
     var stat = progress(task);
     var scenario = task.scenario === "work" ? tr("week.work", "工作") : tr("week.life", "生活");
     var latest = latestText(task);
-    var cur = currentBlock(task, today);
     var scene = task.scenario === "work" ? "work" : "life";
     if (!detailViewStart) detailViewStart = defaultWindowStart(task);
     var viewStart = detailViewStart;
@@ -1126,7 +1119,7 @@
     host.className = "week-plan-body is-" + scene;
     host.innerHTML =
       '<div class="work-head is-back"><button class="back" type="button" data-week-back aria-label="' + esc(tr("week.back", "返回")) + '">‹</button>' +
-        '<div><div class="eyebrow">LONG TASK</div><h1>' + esc(tr("week.detail", "安排")) + "</h1></div></div>" +
+        '<div><div class="eyebrow">LONG TASK</div><h1>' + esc(tr("week.detail", "汇总")) + "</h1></div></div>" +
       '<div class="week-plan-scroll">' +
         '<h2 class="week-plan-title"></h2>' +
         '<p class="hint" data-week-detail-meta></p>' +
@@ -1138,11 +1131,6 @@
         "</div>" +
         '<div class="week-span-track" data-detail-spans></div>' +
         '<div class="week-block-list" data-detail-blocks></div>' +
-        '<p class="note-inline">' + esc(tr("week.note", "勾选按天算：跨两天的一段要在这两天各勾一次。同一天若有几段，每段都要勾。整件长任务在全部安排日都勾完后，才算完成。")) + "</p>" +
-      "</div>" +
-      '<div class="week-plan-foot">' +
-        '<button class="sheet-submit" type="button" data-week-adjust>' + esc(tr("week.adjust", "调整安排")) + "</button>" +
-        '<button class="sheet-submit primary" type="button" data-week-todo>' + esc(tr("week.backTodo", "回到待办")) + "</button>" +
       "</div>";
     host.querySelector(".week-plan-title").textContent = displayTitle(task);
     host.querySelector("[data-week-detail-meta]").textContent =
@@ -1155,42 +1143,25 @@
     var listEl = host.querySelector("[data-detail-blocks]");
     listEl.innerHTML = task.blocks.map(function (block) {
       var cls = "week-block is-" + scene;
-      var extra = "";
+      var extra = '<div class="week-block-title"></div>';
       if (isBlockDone(block)) cls += " is-done";
       if (today >= block.startDay && today <= block.endDay) {
         cls += " is-current";
         extra = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="week-block-title"></div><span class="week-badge">' +
           esc(tr("week.todaySlice", "今天这一段")) + "</span></div>";
-      } else {
-        extra = '<div class="week-block-title"></div>';
-      }
-      var tools = "";
-      if (today >= block.startDay && today <= block.endDay) {
-        tools = '<div class="week-block-tools"><button type="button" class="ghost" data-toggle-today="' + esc(block.id) + '">' +
-          esc(block.checks[today] ? tr("week.uncheckToday", "取消今天的勾选") : tr("week.checkToday", "勾掉今天")) +
-          "</button></div>";
       }
       return '<div class="' + cls + '" data-block-id="' + esc(block.id) + '">' + extra +
-        '<div class="week-block-meta"></div>' + tools + "</div>";
+        '<div class="week-block-meta"></div></div>';
     }).join("");
     listEl.querySelectorAll(".week-block").forEach(function (node) {
       var block = task.blocks.filter(function (item) { return item.id === node.getAttribute("data-block-id"); })[0];
       if (!block) return;
       node.querySelector(".week-block-title").textContent = spanLabel(task, block);
-      var meta = blockMetaText(block, today);
-      if (cur && cur.block.id === block.id && today >= block.startDay && today <= block.endDay) {
-        if (!block.checks[today] && daysIn(block.startDay, block.endDay).some(function (d) { return d < today && block.checks[d]; })) {
-          meta = rangeLabel(block.startDay, block.endDay) + " · 已勾" + weekdayName(daysIn(block.startDay, block.endDay).filter(function (d) { return block.checks[d]; })[0] || "").replace(/^周/, "") + "，今天还没勾";
-        }
-      }
-      node.querySelector(".week-block-meta").textContent = meta;
-    });
-    listEl.querySelectorAll("[data-toggle-today]").forEach(function (button) {
-      button.onclick = function () { toggleCheck(task.id, button.getAttribute("data-toggle-today"), today); };
+      var parts = [fmtSpan(block.startDay, block.endDay) || rangeLabel(block.startDay, block.endDay)];
+      if (isBlockDone(block)) parts.push(tr("week.block.done", "已完成"));
+      node.querySelector(".week-block-meta").textContent = parts.join(" · ");
     });
     host.querySelector("[data-week-back]").onclick = goTodo;
-    host.querySelector("[data-week-todo]").onclick = goTodo;
-    host.querySelector("[data-week-adjust]").onclick = function () { openEdit(task.id); };
     host.querySelector("[data-detail-prev]").onclick = function () { shiftDetailView(-1); };
     host.querySelector("[data-detail-next]").onclick = function () { shiftDetailView(1); };
   }

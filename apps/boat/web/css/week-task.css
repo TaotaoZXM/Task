@@ -381,25 +381,6 @@
   overflow: auto;
   padding: 8px 0 16px;
 }
-#weekPlanScreen .week-plan-foot {
-  flex: none;
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 8px;
-  padding: 12px 0 10px;
-  border-top: 1px solid var(--line-soft);
-  background: var(--surface-subtle);
-}
-#weekPlanScreen .note-inline {
-  margin: 8px 0 0;
-  padding: 10px 12px;
-  border-left: 3px solid var(--primary);
-  background: var(--surface);
-  border-radius: 0 12px 12px 0;
-  font-size: 12px;
-  color: var(--text-3);
-  line-height: 1.6;
-}
 #weekPlanScreen .week-badge {
   display: inline-flex;
   align-items: center;
