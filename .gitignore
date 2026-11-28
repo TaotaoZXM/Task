@@ -22,3 +22,6 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 desktop.ini
+
+# 编辑器的原子写入临时目录
+.*.tmpdir/
