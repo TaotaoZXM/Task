@@ -468,11 +468,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   </section>
 
   <section id="todoScreen" class="screen work hidden">
-    <div class="work-head"><div><div class="eyebrow">WORKSPACE</div><h1>To-do</h1></div><div class="head-actions"><button class="add is-quiet" id="openDoneFromTodo" type="button">Done</button><button class="add is-quiet" id="newTodo">＋ 新任务</button><button class="add" id="newWeekTask" type="button">新建周任务</button></div></div>
+    <div class="work-head"><div><div class="eyebrow">WORKSPACE</div><h1>To-do</h1></div><div class="head-actions"><button class="add is-quiet" id="openDoneFromTodo" type="button">Done</button><button class="add is-quiet" id="newTodo">＋ 新任务</button><button class="add" id="newWeekTask" type="button">新建长任务</button></div></div>
     <div class="tabs"><button class="tab active" id="todoTasksTab">任务 <span id="todoTabCount">0</span></button><button class="tab" id="todoIdeasTab">灵感 <span>0</span></button></div>
     <div id="todoTasksView">
       <div class="filters"><div class="filter-set"><div class="filter-control" id="todoProjectFilter" data-value=""><button class="filter-trigger" type="button" data-i18n="done.project">项目</button><div class="filter-menu hidden"></div></div></div></div>
-      <div id="weekTaskGroup" class="groups week-task-group"></div><div id="todoGroups" class="groups"><section class="group"><div class="group-title">未设日期 <small>0</small></div></section></div><div id="todoSettled" class="todo-settled"></div><div id="todoEmptyState" class="todo-empty-state is-week hidden"><div class="todo-empty-mark">周</div><button type="button" class="todo-empty-add" id="todoEmptyAdd" aria-label="新任务">＋</button><strong>这周还没有要花几天完成的事</strong><p data-week-empty-hint>单次待办、循环和拆解都还在原来的入口。这里只用来安排一件更大、要分到几天里的事。</p><button type="button" class="todo-empty-week" id="todoEmptyWeekAdd">新建周任务</button></div>
+      <div id="weekTaskGroup" class="groups week-task-group"></div><div id="todoGroups" class="groups"><section class="group"><div class="group-title">未设日期 <small>0</small></div></section></div><div id="todoSettled" class="todo-settled"></div><div id="todoEmptyState" class="todo-empty-state is-week hidden"><div class="todo-empty-mark">长</div><button type="button" class="todo-empty-add" id="todoEmptyAdd" aria-label="新任务">＋</button><strong>还没有要花几天完成的长任务</strong><p data-week-empty-hint>单次待办、循环和拆解都还在原来的入口。这里只用来安排一件更大、要分到几天里的事。</p><button type="button" class="todo-empty-week" id="todoEmptyWeekAdd">新建长任务</button></div>
     </div>
 
   </section>
@@ -1115,16 +1115,14 @@ const adoptWeekBoardTodos=state=>{
     const start=String(item&&item.startDay||'');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(start)){kept.push(item);return;}
     if(item&&item.id&&existingIds.has(String(item.id)))return;
-    const weekStart=mondayOfKey(start);
-    const weekEnd=shiftKeyLocal(weekStart,6);
     let end=shiftKeyLocal(start,Math.max(1,Number(item.spanDays)||1)-1);
-    if(!end||end>weekEnd)end=weekEnd;
-    if(end<start)end=start;
+    if(!end||end<start)end=start;
+    const weekStart=start;
     const checks={};
     for(let day=start;day&&day<=end;day=shiftKeyLocal(day,1))checks[day]=false;
     added.push({
       id:String(item.id||('week_'+Date.now()+'_'+added.length)),
-      title:String(item.title||'').trim()||'周任务',
+      title:String(item.title||'').trim()||'长任务',
       scenario:item.scenario==='work'?'work':'life',
       project:item.scenario==='work'?String(item.project||''):'',
       weekStart,

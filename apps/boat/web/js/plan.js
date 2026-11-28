@@ -1,4 +1,4 @@
-/* Plan 页：五个入口卡片（新建周任务 / 新建任务 / 记录完成 / 任务排期 / 任务拆解）。
+/* Plan 页：五个入口卡片（新建长任务 / 新建任务 / 记录完成 / 任务排期 / 任务拆解）。
    卡片复用 index.html 里已有的 .module-grid / .module-card 样式。 */
 (function () {
   "use strict";
@@ -10,8 +10,8 @@
   if (window.UpLoopI18n && window.UpLoopI18n.register) {
     window.UpLoopI18n.register({
       zh: {
-        "plan.card.weekly": "新建周任务",
-        "plan.card.weeklySub": "把一件大事分到这周的几天里",
+        "plan.card.weekly": "新建长任务",
+        "plan.card.weeklySub": "把一件大事分到接下来的几天里",
         "plan.card.task": "新建任务",
         "plan.card.taskSub": "说一句，AI 帮你理清",
         "plan.card.done": "记录完成",
@@ -30,8 +30,8 @@
         "plan.pick.close": "关闭"
       },
       en: {
-        "plan.card.weekly": "New weekly task",
-        "plan.card.weeklySub": "Spread a bigger piece of work across this week",
+        "plan.card.weekly": "New long task",
+        "plan.card.weeklySub": "Spread a bigger piece of work across several days",
         "plan.card.task": "New task",
         "plan.card.taskSub": "Say it, AI helps you sort it out",
         "plan.card.done": "Log a win",
@@ -53,7 +53,7 @@
   }
 
   var CARDS = [
-    { key: "weekly", titleKey: "plan.card.weekly", subKey: "plan.card.weeklySub", title: "新建周任务", sub: "把一件大事分到这周的几天里", num: "01" },
+    { key: "weekly", titleKey: "plan.card.weekly", subKey: "plan.card.weeklySub", title: "新建长任务", sub: "把一件大事分到接下来的几天里", num: "01" },
     { key: "task", titleKey: "plan.card.task", subKey: "plan.card.taskSub", title: "新建任务", sub: "说一句，AI 帮你理清", num: "02" },
     { key: "done", titleKey: "plan.card.done", subKey: "plan.card.doneSub", title: "记录完成", sub: "做完的事，补一笔", num: "03" },
     { key: "schedule", titleKey: "plan.card.schedule", subKey: "plan.card.scheduleSub", title: "任务排期", sub: "看时间线，安排到哪天", num: "04" },
