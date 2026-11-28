@@ -28,7 +28,7 @@
   const planError=plan=>!steps(plan).length?'请先添加一步':steps(plan).length>60?'清单最多60步':steps(plan).map(errorFor).find(Boolean)||'';
 
   // mode: draft (not yet a task/checklist) · task (parent task view) · routine (daily checklist view)
-  let draft=null, mode='draft', parentId=null, routine=null, busy=false, adjusting=false, menu=false, status='', failed=false, session=0, lastRequest={mode:'create'}, returnTo='todo', focusAdd=null;
+  let draft=null, mode='draft', parentId=null, routine=null, busy=false, adjusting=false, menu=false, status='', failed=false, session=0, lastRequest={mode:'create'}, returnTo='todo', focusAdd=null, stageFold={};
   const panel=document.createElement('section');panel.className='screen work hidden decomposition-screen';panel.id='decompositionScreen';
   let previewRoot=null, previewConfirm=null;
   const surface=()=>previewRoot||panel;
@@ -54,7 +54,7 @@
   const activeScreen=()=>Object.keys(screens).find(key=>key!=='decomposition'&&!screens[key].classList.contains('hidden'))||'todo';
   const findParent=id=>[...document.querySelectorAll('#todoGroups .task-row,#doneList .done-row')].find(row=>(row.dataset.taskId||row.querySelector('.todo-check')?.dataset.taskId)===id);
   const taskTitle=row=>row.querySelector('.task-title,.done-copy strong')?.textContent.trim()||'';
-  const show=()=>{session++;busy=false;menu=false;status='';failed=false;if(!previewRoot)showScreen('decomposition');render();};
+  const show=()=>{session++;busy=false;menu=false;status='';failed=false;stageFold={};if(!previewRoot)showScreen('decomposition');render();};
 
   /* ---------- daily checklist <-> plan ---------- */
   const routineToPlan=(item,doneIds=[])=>{
@@ -124,7 +124,7 @@
   const closePreview=()=>{const submit=document.querySelector('#todoSheet button.sheet-submit:not([type=button])');if(submit)submit.disabled=false;session++;busy=false;previewRoot?.replaceChildren();previewRoot?.classList.add('hidden');previewRoot=null;previewConfirm=null;draft=null;mode='draft';};
   const previewTask=(container,value,onConfirm)=>{
     if(!container||!value)return;
-    session++;busy=false;mode='draft';parentId=null;routine=null;returnTo='todo';previewRoot=container;previewConfirm=onConfirm;draft=clone(value);draft.kind='task';draft.plan=draft.plan||{stages:[]};adjusting=false;menu=false;status='';failed=false;container.classList.remove('hidden');const submit=document.querySelector('#todoSheet button.sheet-submit:not([type=button])');if(submit)submit.disabled=true;render();request('create');
+    session++;busy=false;mode='draft';parentId=null;routine=null;returnTo='todo';previewRoot=container;previewConfirm=onConfirm;draft=clone(value);draft.kind='task';draft.plan=draft.plan||{stages:[]};adjusting=false;menu=false;status='';failed=false;stageFold={};container.classList.remove('hidden');const submit=document.querySelector('#todoSheet button.sheet-submit:not([type=button])');if(submit)submit.disabled=true;render();request('create');
   };
   const newChecklist=()=>{
     if(!requireAccount())return;
@@ -250,9 +250,52 @@
   };
 
   /* ---------- render ---------- */
-  const editControls=step=>`<input class="plan-time-input" data-time="${esc(step.id)}" value="${timeText(step.minutes)}" aria-label="时间，例如 25、1.5 小时、半天"><button type="button" class="plan-icon" data-refine="${esc(step.id)}" ${busy?'disabled':''} title="让 AI 再拆细" aria-label="再拆细${esc(step.title)}">拆</button><button type="button" class="plan-icon" data-del="${esc(step.id)}" aria-label="删除${esc(step.title)}">×</button><button type="button" class="plan-drag" data-drag="${esc(step.id)}" aria-label="拖动调整顺序，也可用上下方向键">⋮⋮</button>`;
+  const editControls=step=>`<div class="edit-tools"><input class="plan-time-input" data-time="${esc(step.id)}" value="${timeText(step.minutes)}" aria-label="时间，例如 25、1.5 小时、半天"><button type="button" class="plan-refine" data-refine="${esc(step.id)}" ${busy?'disabled':''} title="让 AI 再拆细" aria-label="再拆细${esc(step.title)}">再拆细</button><button type="button" class="plan-icon" data-del="${esc(step.id)}" aria-label="删除${esc(step.title)}">删除</button><button type="button" class="plan-drag" data-drag="${esc(step.id)}" aria-label="拖动调整顺序，也可用上下方向键">⋮⋮</button></div>`;
   const stageHead=(stage,index)=>stage.title||draft.plan.stages.length>1?`<h2><span class="plan-num">${String(index+1).padStart(2,'0')}</span> · ${esc(stage.title||'步骤')}</h2>`:'';
   const addRow=stageId=>`<label class="plan-row plan-add"><span class="plan-plus" aria-hidden="true">＋</span><input data-add="${esc(stageId)}" maxlength="30" placeholder="添加一步，回车确认" aria-label="添加一步"></label>`;
+  const cssId=id=>typeof CSS!=='undefined'&&CSS.escape?CSS.escape(id):String(id).replace(/[^a-zA-Z0-9_-]/g,'\\$&');
+  const waitLabel=days=>days===1?'等 1 天':'等 '+days+' 天';
+  const waitBreak=step=>step.waitDays>0?`<div class="wait-break">${esc(waitLabel(step.waitDays))}</div>`:'';
+  const sumTimeText=list=>{
+    const mins=list.reduce((n,s)=>n+(s.minutes||0),0);
+    if(!mins)return '';
+    if(list.some(s=>s.minutes>=240)&&mins<300)return '约半天';
+    if(mins>=240){const h=Math.floor(mins/60),m=mins%60;return '约 '+(m?h+' 小时 '+m+' 分':h+' 小时');}
+    return '约 '+timeText(mins);
+  };
+  const currentStageIndex=(plan,step)=>step?(plan.stages||[]).findIndex(stage=>stage.steps.some(item=>item.id===step.id)): -1;
+  const railHtml=(plan,next)=>{
+    if((plan.stages||[]).length<2)return '';
+    const cur=Math.max(0,currentStageIndex(plan,next));
+    return `<div class="stage-rail" aria-label="阶段进度">`+plan.stages.map((stage,index)=>{
+      const done=stage.steps.length&&stage.steps.every(item=>item.done);
+      const cls=index===cur?'is-current':done?'is-done':'';
+      return `<button type="button" class="${cls}" data-rail="${esc(stage.id)}" aria-current="${index===cur?'step':'false'}"><span class="n">${String(index+1).padStart(2,'0')}</span>${esc(stage.title||'步骤')}</button>`;
+    }).join('')+'</div>';
+  };
+  const heroHtml=(plan,next)=>{
+    if(!next)return '';
+    const stage=(plan.stages||[]).find(item=>item.steps.some(step=>step.id===next.id));
+    const done=stage?stage.steps.filter(step=>step.done).length:0;
+    const total=stage?stage.steps.length:0;
+    return `<div class="today-hero"><div class="label"><span>今天这一步</span><span>${esc(stage?.title||'步骤')} · ${done}/${total}</span></div><div class="today-hero-body"><button type="button" class="today-check" data-complete="${esc(next.id)}" aria-label="完成${esc(next.title)}"></button><div><h3>${esc(next.title)}</h3><div class="meta">${esc(timeText(next.minutes))} · 今天就能做</div></div></div></div>`;
+  };
+  const isCollapsed=(stage,index,plan,next,viewing,editing,finished)=>{
+    if(editing||!viewing||finished)return false;
+    const cur=Math.max(0,currentStageIndex(plan,next));
+    if(index===cur)return false;
+    if(Object.prototype.hasOwnProperty.call(stageFold,stage.id))return Boolean(stageFold[stage.id]);
+    return index>cur+1&&!stage.steps.every(step=>step.done);
+  };
+  const stageToggle=(stage,index,plan,next,collapsed)=>{
+    const cur=Math.max(0,currentStageIndex(plan,next));
+    const n=stage.steps.length,done=stage.steps.filter(step=>step.done).length;
+    let hint='';
+    if(index===cur)hint=done+'/'+n;
+    else if(index===cur+1)hint=n+' 步 · '+sumTimeText(stage.steps);
+    else hint=n+' 步 · '+sumTimeText(stage.steps)+(collapsed?' · 展开':'');
+    return `<button type="button" class="plan-stage-toggle" data-toggle-stage="${esc(stage.id)}" aria-expanded="${collapsed?'false':'true'}"><span><span class="plan-num">${String(index+1).padStart(2,'0')}</span> · ${esc(stage.title||'步骤')}</span><small>${esc(hint)}</small></button>`;
+  };
   function render(){
     if(!draft)return;
     const all=steps(draft.plan),next=current(draft.plan),doneCount=all.filter(step=>step.done).length;
@@ -262,11 +305,19 @@
     let html='';
     if(viewing){
       html+=`<header class="plan-head is-view"><button type="button" data-back aria-label="返回">‹</button><strong>${esc(draft.title)}</strong><span class="plan-count">${doneCount}/${all.length}</span></header>`;
-      html+=`<p class="plan-status" role="status">${esc(status)}</p><div class="plan-list">`+draft.plan.stages.map((stage,index)=>`<section class="plan-stage" data-stage-id="${esc(stage.id)}">${stageHead(stage,index)}`+stage.steps.map(step=>{
+      html+=`<p class="plan-status" role="status">${esc(status)}</p>`;
+      html+=railHtml(draft.plan,next);
+      const showHero=Boolean(next&&!finished&&!editing);
+      if(showHero)html+=heroHtml(draft.plan,next);
+      html+=`<div class="plan-list${showHero?' has-hero':''}">`+draft.plan.stages.map((stage,index)=>{
+        const collapsed=isCollapsed(stage,index,draft.plan,next,viewing,editing,finished);
+        const head=editing||draft.plan.stages.length<2?stageHead(stage,index):stageToggle(stage,index,draft.plan,next,collapsed);
+        return `<section class="plan-stage${collapsed?' is-collapsed':''}" data-stage-id="${esc(stage.id)}">${head}`+stage.steps.map(step=>{
         const state=step.done?'is-done':step===next?'is-current':'is-upcoming';
         const canEdit=editing&&!step.done;
- return `<div class="plan-row ${state}" data-step-id="${esc(step.id)}"><button type="button" class="plan-circle" data-complete="${esc(step.id)}" ${step===next&&!finished&&!editing?'':'disabled'} aria-label="完成${esc(step.title)}"></button>${canEdit?`<input class="plan-row-input" data-title="${esc(step.id)}" maxlength="30" value="${esc(step.title)}" aria-label="步骤">${editControls(step)}`:`<span class="plan-copy"><strong>${esc(step.title)}</strong>${step===next&&!finished?`<small>${timeText(step.minutes)} · 今天就能做</small>`:''}</span>${step===next&&!finished?'<b class="plan-badge">当前</b>':''}`}</div>`;
-      }).join('')+(editing?addRow(stage.id):'')+'</section>').join('')+'</div>';
+        return `<div class="plan-row ${state}${canEdit?' is-editing':''}" data-step-id="${esc(step.id)}"><button type="button" class="plan-circle" data-complete="${esc(step.id)}" ${step===next&&!finished&&!editing?'':'disabled'} aria-label="完成${esc(step.title)}"></button>${canEdit?`<input class="plan-row-input" data-title="${esc(step.id)}" maxlength="30" value="${esc(step.title)}" aria-label="步骤">${editControls(step)}`:`<span class="plan-copy"><strong>${esc(step.title)}</strong>${step===next&&!finished?`<small>${timeText(step.minutes)} · 今天就能做</small>`:''}</span>${step===next&&!finished?'<b class="plan-badge">当前</b>':''}`}</div>${waitBreak(step)}`;
+      }).join('')+(editing?addRow(stage.id):'')+'</section>';
+      }).join('')+'</div>';
     }else{
       const half=all.filter(step=>step.minutes>=240).length, latest=latestStart();
       html+=`<header class="plan-head"><button type="button" data-back aria-label="返回">‹</button><strong>拆解</strong><button type="button" class="plan-pill" data-menu aria-expanded="${menu}">草稿</button></header>`;
@@ -275,7 +326,8 @@
       html+=`<p class="plan-summary">${draft.source==='ai'?'AI 草案':'手动草案'} · ${all.length} 步${half?` · 其中 ${half} 步需要半天`:''}${latest?` · 最晚 ${esc(latest.slice(5).replace('-','.'))} 开始`:''}</p><hr class="plan-rule">`;
       html+=`<p class="plan-status ${failed?'is-error':''}" role="status">${esc(status)}${failed&&!busy?' <button type="button" class="plan-link" data-retry>重试</button>':''}</p>`;
       if(!all.length&&!busy)html+=`<p class="plan-empty">把要做的事一步步写下来${draft.kind==='checklist'?'，或 <button type="button" class="plan-link" data-ai>让 AI 拆解</button>':''}。点「开始」前不会生成任务。</p>`;
-      html+='<div class="plan-stages">'+draft.plan.stages.map((stage,index)=>`<section class="plan-stage" data-stage-id="${esc(stage.id)}">${stageHead(stage,index)}${stage.steps.map(step=>`<div class="plan-row ${step===all[0]&&!editing?'is-current':''}" data-step-id="${esc(step.id)}"><span class="plan-circle" aria-hidden="true"></span>${editing?`<input class="plan-row-input" data-title="${esc(step.id)}" maxlength="30" value="${esc(step.title)}" aria-label="步骤">${editControls(step)}`:`<span class="plan-copy"><strong>${esc(step.title)}</strong>${step===all[0]?'<small>今天就能做</small>':''}</span><span class="plan-time">${timeText(step.minutes)}</span>`}</div>`).join('')}${editing?addRow(stage.id):''}</section>`).join('')+(editing&&!draft.plan.stages.length?addRow(''):'')+'</div>';
+      html+=railHtml(draft.plan,all[0]||null);
+      html+='<div class="plan-stages">'+draft.plan.stages.map((stage,index)=>`<section class="plan-stage" data-stage-id="${esc(stage.id)}">${stageHead(stage,index)}${stage.steps.map(step=>`<div class="plan-row${editing?' is-editing':''}${step===all[0]&&!editing?' is-current':''}" data-step-id="${esc(step.id)}"><span class="plan-circle" aria-hidden="true"></span>${editing?`<input class="plan-row-input" data-title="${esc(step.id)}" maxlength="30" value="${esc(step.title)}" aria-label="步骤">${editControls(step)}`:`<span class="plan-copy"><strong>${esc(step.title)}</strong>${step===all[0]?'<small>今天就能做</small>':''}</span><span class="plan-time">${timeText(step.minutes)}</span>`}</div>${waitBreak(step)}`).join('')}${editing?addRow(stage.id):''}</section>`).join('')+(editing&&!draft.plan.stages.length?addRow(''):'')+'</div>';
     }
     const target=surface();target.innerHTML=`<div class="plan-scroll">${html}</div>`;
     if(!viewing)target.insertAdjacentHTML('beforeend',`<footer class="plan-bottom"><button type="button" data-adjust ${busy?'disabled':''}>${adjusting?'完成调整':'调整 · 再拆细'}</button><button type="button" class="plan-begin" data-begin ${!all.length&&!adjusting||busy?'disabled':''}>${previewRoot?'确认并添加任务':'就这样，开始第一步'}</button></footer>`);
@@ -348,15 +400,23 @@
       input.addEventListener('blur',()=>{if(input.value.trim()&&input.isConnected)addStep(input.dataset.add,input.value);});
     });
     target.querySelector('#planTitle')?.addEventListener('input',event=>{draft.title=event.target.value;});
+    on('[data-rail]',node=>{
+      const id=node.dataset.rail,sel='.plan-stage[data-stage-id="'+cssId(id)+'"]';
+      if(stageFold[id]||surface().querySelector(sel)?.classList.contains('is-collapsed')){stageFold[id]=false;render();}
+      requestAnimationFrame(()=>surface().querySelector(sel)?.scrollIntoView({behavior:'smooth',block:'start'}));
+    });
+    on('[data-toggle-stage]',node=>{stageFold[node.dataset.toggleStage]=node.getAttribute('aria-expanded')==='true';render();});
   }
 
   /* ---------- To-do parent card: title · 4/7 · 当前：xx · progress · › ---------- */
   const decorate=()=>{
     document.querySelectorAll('#todoGroups .task-row,#doneList .done-row').forEach(row=>{
       const main=row.querySelector('.task-main')||row.querySelector('.done-copy');if(!main)return;
-      if(!row.taskPlan){row.classList.remove('has-task-plan');row.querySelectorAll('.plan-card-summary,.plan-card-progress,.plan-card-open').forEach(node=>node.remove());return;}
+      if(!row.taskPlan){row.classList.remove('has-task-plan');row.querySelectorAll('.plan-card-summary,.plan-card-progress,.plan-card-open,.plan-stage-dots').forEach(node=>node.remove());return;}
       const all=steps(row.taskPlan),next=current(row.taskPlan),done=all.filter(step=>step.done).length;
-      const text=done+'/'+all.length+(next?' · 当前：'+next.title:' · 全部完成');
+      const stages=row.taskPlan.stages||[];
+      const currentStage=next?stages.find(stage=>stage.steps.some(step=>step.id===next.id)):null;
+      const text=done+'/'+all.length+(next?(currentStage&&currentStage.title?' · '+currentStage.title:'')+' · 当前：'+next.title:' · 全部完成');
       let summary=row.querySelector('.plan-card-summary');
       if(!summary){summary=document.createElement('span');summary.className='plan-card-summary';main.appendChild(summary);}
       if(summary.textContent!==text)summary.textContent=text;
@@ -364,6 +424,16 @@
       if(!bar){bar=document.createElement('span');bar.className='plan-card-progress';bar.innerHTML='<i></i>';summary.after(bar);}
       const width=(all.length?Math.round(done/all.length*100):0)+'%';if(bar.firstChild.style.width!==width)bar.firstChild.style.width=width;
       bar.setAttribute('aria-label','清单进度 '+done+'/'+all.length);
+      let dots=row.querySelector('.plan-stage-dots');
+      if(stages.length){
+        if(!dots){dots=document.createElement('div');dots.className='plan-stage-dots';dots.setAttribute('aria-hidden','true');bar.after(dots);}
+        const html=stages.map(stage=>{
+          const stDone=stage.steps.length&&stage.steps.every(step=>step.done);
+          const stCur=Boolean(next&&stage.steps.some(step=>step.id===next.id));
+          return '<span'+(stDone?' class="is-done"':stCur?' class="is-current"':'')+'></span>';
+        }).join('');
+        if(dots.innerHTML!==html)dots.innerHTML=html;
+      }else if(dots)dots.remove();
       let link=row.querySelector('.plan-card-open');
       if(!link){link=document.createElement('button');link.type='button';link.className='plan-card-open';link.textContent='›';link.setAttribute('aria-label','打开清单');(row.querySelector('.swipe-content')||row).appendChild(link);}
       link.onclick=event=>{event.preventDefault();event.stopPropagation();open(row);};

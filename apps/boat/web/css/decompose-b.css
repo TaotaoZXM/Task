@@ -1,0 +1,241 @@
+/* Option B · 阶段轨道：拆解屏与预览共用。代币沿用 UpLoop，只覆盖拆解相关表面。 */
+.decomposition-screen,
+.decompose-preview {
+  --serif-num: Georgia, "Songti SC", "Noto Serif SC", serif;
+}
+
+/* Fix leftover navy/haze and white-on-lime in decompose surfaces */
+.decomposition-screen .plan-row.is-current,
+.decompose-preview .plan-row.is-current,
+.decomposition-screen .plan-list .plan-row.is-current,
+.decompose-preview .plan-list .plan-row.is-current {
+  background: #e8fba8;
+  border-color: transparent;
+}
+.decomposition-screen .plan-bottom .plan-begin:hover:not(:disabled),
+.decompose-preview .plan-bottom .plan-begin:hover:not(:disabled) {
+  background: #b9e523;
+  border-color: #b9e523;
+  color: #1b2809;
+}
+.decomposition-screen .plan-pill,
+.decompose-preview .plan-pill {
+  background: var(--line-soft);
+  color: var(--text-3);
+}
+.decomposition-screen .plan-pill[aria-expanded="true"],
+.decompose-preview .plan-pill[aria-expanded="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.decomposition-screen .plan-list .plan-row.is-done .plan-circle::after,
+.decompose-preview .plan-list .plan-row.is-done .plan-circle::after {
+  border-color: var(--on-primary);
+}
+.decomposition-screen .plan-list .plan-row.is-upcoming,
+.decompose-preview .plan-list .plan-row.is-upcoming {
+  color: var(--muted);
+}
+
+.decomposition-screen .plan-scroll,
+.decompose-preview .plan-scroll { padding-top: 12px; }
+
+/* Sticky stage rail */
+.stage-rail {
+  display: flex;
+  gap: 6px;
+  padding: 0 0 12px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--line-soft);
+  overflow-x: auto;
+  position: sticky;
+  top: 0;
+  background: var(--surface-subtle);
+  z-index: 2;
+}
+.decompose-preview .stage-rail { background: var(--surface); }
+.stage-rail button {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.stage-rail button .n {
+  font-family: var(--serif-num);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.stage-rail button.is-done { color: var(--muted); }
+.stage-rail button.is-current {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-text);
+}
+.stage-rail button.is-current .n { color: var(--accent-text); }
+
+/* Today hero */
+.today-hero {
+  margin: 4px 0 16px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+.today-hero .label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.today-hero h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.today-hero .meta { margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.today-hero-body { display: flex; gap: 12px; align-items: flex-start; }
+.today-check {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  padding: 0;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.today-check:hover { background: color-mix(in srgb, var(--primary) 22%, #fff); }
+
+/* Hide the in-list current row when the hero is showing it */
+.plan-list.has-hero .plan-row.is-current { display: none; }
+
+/* Wait as a calendar separator, not work-time */
+.wait-break {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 4px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+.wait-break::before,
+.wait-break::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 4px, transparent 4px 8px);
+}
+
+.plan-stage-toggle {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  min-height: 36px;
+  cursor: pointer;
+}
+.plan-stage-toggle small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.plan-stage.is-collapsed .plan-row,
+.plan-stage.is-collapsed .wait-break { display: none; }
+
+/* Two-row 44px edit tools */
+.decomposition-screen .plan-row.is-editing,
+.decompose-preview .plan-row.is-editing {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.plan-row.is-editing .plan-circle {
+  grid-row: 1 / 3;
+  align-self: start;
+  margin-top: 8px;
+}
+.plan-row.is-editing .plan-row-input { grid-column: 2; width: 100%; }
+.edit-tools {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.plan-row.is-editing .plan-time-input,
+.plan-row.is-editing .plan-refine,
+.plan-row.is-editing .plan-icon,
+.plan-row.is-editing .plan-drag {
+  min-height: 44px;
+  height: 44px;
+  box-sizing: border-box;
+}
+.plan-row.is-editing .plan-time-input { width: 96px; border-radius: 12px; }
+.plan-refine,
+.plan-row.is-editing .plan-icon[data-del] {
+  width: auto;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.plan-row.is-editing .plan-icon[data-del]:hover { color: var(--danger); border-color: #ecc9cf; }
+.plan-row.is-editing .plan-drag { width: 44px; margin: 0; letter-spacing: -3px; }
+@media (max-width: 380px) {
+  .plan-row.is-editing .plan-time-input { width: 88px; }
+  .plan-row.is-editing .plan-icon,
+  .plan-row.is-editing .plan-refine { min-width: 44px; width: auto; }
+}
+
+/* Parent card: segmented by stage */
+.plan-stage-dots {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 300px;
+  margin-top: 8px;
+}
+.plan-stage-dots span {
+  flex: 1;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--line-soft);
+}
+.plan-stage-dots span.is-done { background: var(--primary); opacity: .55; }
+.plan-stage-dots span.is-current { background: var(--primary); opacity: 1; }
+.plan-card-summary .stage-name { color: var(--text-3); }
+.task-row:has(.plan-stage-dots) .plan-card-progress,
+.done-row:has(.plan-stage-dots) .plan-card-progress { display: none; }
