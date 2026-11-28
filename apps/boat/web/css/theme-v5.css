@@ -70,7 +70,7 @@
 .plan-head > strong { text-align:center; font-size:17px; font-weight:600; }
 .plan-head.is-view > strong { text-align:left; font-size:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .plan-head button[data-back] { width:36px; height:36px; border:0; background:transparent; color:var(--text-2); font-size:28px; line-height:1; cursor:pointer; }
-.plan-pill { padding:6px 14px; border:0; border-radius:99px; background:#e9edf1; color:var(--text-3); font:inherit; font-size:12px; cursor:pointer; }
+.plan-pill { padding:6px 14px; border:0; border-radius:99px; background:#eefbc9; color:var(--text-2); font:inherit; font-size:12px; cursor:pointer; }
 .plan-pill[aria-expanded=true] { background:var(--accent-soft); color:var(--accent-text); }
 .plan-count { font-family:Georgia,"Songti SC",serif; font-size:20px; color:var(--text-3); }
 .plan-menu { display:flex; justify-content:flex-end; gap:8px; margin:-8px 0 12px; }
@@ -89,7 +89,8 @@
 .plan-stage h2 { margin:20px 0 8px; font-size:14px; font-weight:600; color:var(--text); }
 .plan-num { font-family:Georgia,"Songti SC",serif; font-weight:700; color:var(--text-3); }
 .plan-row { display:flex; align-items:center; gap:12px; min-height:52px; margin:8px 0; padding:8px 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--text); }
-.plan-row.is-current { border-color:transparent; background:#e7ecf3; }
+.plan-row.is-current { position:relative; overflow:hidden; border-color:transparent; background:#e8fba8; }
+.plan-row.is-current::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--primary); border-radius:14px 0 0 14px; }
 .plan-circle { flex:none; position:relative; width:26px; height:26px; padding:0; border:2px solid #cfcfcf; border-radius:50%; background:transparent; box-sizing:border-box; }
 .plan-row.is-current .plan-circle { border-color:var(--primary); }
 button.plan-circle:not(:disabled) { cursor:pointer; }
@@ -108,13 +109,13 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 .plan-plus { flex:none; width:26px; text-align:center; color:var(--muted); font-size:18px; }
 /* view screen: done → filled check + strike, current → lit + 当前, rest quiet grey */
 .plan-list .plan-row { border-color:transparent; background:transparent; margin:4px 0; }
-.plan-list .plan-row.is-current { background:#e7ecf3; box-shadow:none; padding:14px; }
+.plan-list .plan-row.is-current { background:#e8fba8; box-shadow:none; padding:14px; }
 .plan-list .plan-row.is-current .plan-copy strong { font-weight:600; }
-.plan-list .plan-row.is-upcoming { color:#6b6b6b; }
+.plan-list .plan-row.is-upcoming { color:#4c5e36; }
 .plan-list .plan-row.is-done { color:var(--disabled); }
 .plan-list .plan-row.is-done .plan-copy strong { text-decoration:line-through; }
 .plan-list .plan-row.is-done .plan-circle { border-color:var(--primary); background:var(--primary); }
-.plan-list .plan-row.is-done .plan-circle::after { content:''; position:absolute; left:7px; top:3px; width:6px; height:11px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.plan-list .plan-row.is-done .plan-circle::after { content:''; position:absolute; left:7px; top:3px; width:6px; height:11px; border:solid #1b2809; border-width:0 2px 2px 0; transform:rotate(45deg); }
 .plan-list .plan-add { border:1px dashed var(--line-strong); }
 .plan-badge { flex:none; align-self:flex-start; padding:3px 12px; border-radius:99px; background:var(--primary); color:var(--on-primary); font-size:12px; font-weight:500; }
 .plan-note { display:none; }
@@ -122,7 +123,7 @@ button.plan-circle:not(:disabled):hover { background:var(--accent-soft); }
 .plan-bottom.is-single { display:flex; justify-content:flex-end; }
 .plan-bottom button { min-height:50px; padding:0 12px; white-space:nowrap; border:1px solid var(--line-strong); border-radius:14px; background:var(--surface); color:var(--text-2); font:inherit; font-size:14px; cursor:pointer; }
 .plan-bottom .plan-begin { border-color:var(--primary); background:var(--primary); color:var(--on-primary); font-weight:600; }
-.plan-bottom .plan-begin:hover:not(:disabled) { background:#b2dc2c; border-color:#b2dc2c; color:#1e2a12; }
+.plan-bottom .plan-begin:hover:not(:disabled) { background:#b9e523; border-color:#b9e523; color:#1b2809; }
 .plan-bottom button:active:not(:disabled) { transform:translateY(1px); }
 .decomposition-screen button:disabled { opacity:.45; cursor:default; }
 @media(prefers-reduced-motion:reduce) { .plan-card-progress > i, .phone #todoGroups .task-row { transition:none; } }

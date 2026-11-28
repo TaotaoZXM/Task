@@ -1,0 +1,24 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]: Task
+    - button "admin" [ref=f1e5] [cursor=pointer]
+  - text: ⌄ ⌄ ⌄ ✓ ✓ ✓ ✓
+  - generic [ref=f1e223]:
+    - generic [ref=f1e224]:
+      - button "返回" [ref=f1e225] [cursor=pointer]: ‹
+      - strong [ref=f1e226]: 任务清单
+      - generic [ref=f1e227]: 1/1
+    - heading "是什么" [level=1] [ref=f1e228]
+    - paragraph [ref=f1e229]: Checklist · 1 步 · 预计 10 分钟主动操作
+    - complementary [ref=f1e230]:
+      - strong [ref=f1e231]: 最晚开始日 · 2026.11.11
+      - generic [ref=f1e232]: 估算：每天最多安排半天，按顺序执行；未含未知审批或预约时限。
+      - generic [ref=f1e233]: 按当前估算已晚于最晚开始日，建议现在开始或调整截止日。
+    - status [ref=f1e234]: 全部步骤已完成，父任务已进入 Done，并计入当天战报。
+    - generic [ref=f1e236]:
+      - heading "01 · 开始行动" [level=2] [ref=f1e237]
+      - article [ref=f1e238]:
+        - generic [ref=f1e239]:
+          - button "完成整理桌面" [disabled] [ref=f1e240]: ✓
+          - button [ref=f1e241] [cursor=pointer]:
+            - strong [ref=f1e242]: 整理桌面

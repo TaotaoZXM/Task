@@ -1,0 +1,118 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]: Task
+    - button "admin" [ref=f1e5] [cursor=pointer]
+  - text: ⌄ ⌄ ⌄
+  - generic [ref=f1e69]:
+    - generic [ref=f1e70]:
+      - heading "Manage" [level=1] [ref=f1e71]
+      - navigation "管理内容" [ref=f1e72]:
+        - button "To-do" [ref=f1e73] [cursor=pointer]
+        - button "Done" [ref=f1e74] [cursor=pointer]
+        - button "Checklist" [ref=f1e75] [cursor=pointer]
+        - button "Ideas" [ref=f1e76] [cursor=pointer]
+    - generic [ref=f1e78]:
+      - generic [ref=f1e79]: 今天 · 2026.11.12
+      - generic [ref=f1e80]:
+        - generic [ref=f1e81]:
+          - strong [ref=f1e82]: 当前完成 2 项
+          - generic [ref=f1e83]: Checklist 5 份
+        - progressbar "Checklist 完成进度" [ref=f1e84]
+      - generic [ref=f1e85]:
+        - article [ref=f1e86]:
+          - generic [ref=f1e87]:
+            - generic [ref=f1e88]:
+              - strong [ref=f1e89]: 晨间护肤
+              - text: 生活 · 0/3
+            - button "归档晨间护肤" [ref=f1e90] [cursor=pointer]: 归档
+          - generic [ref=f1e91]:
+            - heading "日常步骤" [level=3] [ref=f1e92]
+            - button [ref=f1e93] [cursor=pointer]:
+              - text: ○
+              - generic [ref=f1e94]:
+                - strong [ref=f1e95]: 温水洗脸
+                - text: 当前 · 10 分钟
+              - text: 当前
+            - button [ref=f1e96] [cursor=pointer]:
+              - text: ○
+              - generic [ref=f1e97]:
+                - strong [ref=f1e98]: 拍爽肤水
+                - text: 10 分钟
+            - button [ref=f1e99] [cursor=pointer]:
+              - text: ○
+              - generic [ref=f1e100]:
+                - strong [ref=f1e101]: 涂防晒
+                - text: 10 分钟
+        - article [ref=f1e102]:
+          - generic [ref=f1e103]:
+            - generic [ref=f1e104]:
+              - strong [ref=f1e105]: 睡前整理桌面
+              - text: 生活 · 0/3
+            - button "归档睡前整理桌面" [ref=f1e106] [cursor=pointer]: 归档
+          - generic [ref=f1e107]:
+            - heading "日常步骤" [level=3] [ref=f1e108]
+            - button [ref=f1e109] [cursor=pointer]:
+              - text: ○
+              - generic [ref=f1e110]:
+                - strong [ref=f1e111]: 清空杯子
+                - text: 当前 · 10 分钟
+              - text: 当前
+            - button [ref=f1e112] [cursor=pointer]:
+              - text: ○
+              - generic [ref=f1e113]:
+                - strong [ref=f1e114]: 归位文具
+                - text: 10 分钟
+            - button [ref=f1e115] [cursor=pointer]:
+              - text: ○
+              - generic [ref=f1e116]:
+                - strong [ref=f1e117]: 擦一遍桌面
+                - text: 10 分钟
+        - article [ref=f1e118]:
+          - generic [ref=f1e119]:
+            - generic [ref=f1e120]:
+              - strong [ref=f1e121]: 演示清单验收
+              - text: 生活 · 1/1
+            - button "删除演示清单验收" [ref=f1e122] [cursor=pointer]: 删除
+          - generic [ref=f1e123]:
+            - heading "开始行动" [level=3] [ref=f1e124]
+            - button [ref=f1e125] [cursor=pointer]:
+              - text: ✓
+              - generic [ref=f1e126]:
+                - strong [ref=f1e127]: 整理桌面
+                - text: 10 分钟
+        - article [ref=f1e128]:
+          - generic [ref=f1e129]:
+            - generic [ref=f1e130]:
+              - strong [ref=f1e131]: 是什么
+              - text: 拆解草稿 · 生活 · 0/0
+            - button "继续拆解" [ref=f1e132] [cursor=pointer]: ›
+        - article [ref=f1e133]:
+          - generic [ref=f1e134]:
+            - generic [ref=f1e135]:
+              - strong [ref=f1e136]: 整理项目资料
+              - text: 工作 · 1/1
+            - button "打开父任务" [ref=f1e137] [cursor=pointer]: ›
+          - generic [ref=f1e138]:
+            - heading "开始行动" [level=3] [ref=f1e139]
+            - button [ref=f1e140] [cursor=pointer]:
+              - text: ✓
+              - generic [ref=f1e141]:
+                - strong [ref=f1e142]: 查项目资料清单
+                - text: 10 分钟
+      - group [ref=f1e143]:
+        - generic "＋ 新建清单" [ref=f1e144] [cursor=pointer]
+      - generic [ref=f1e146]:
+        - generic [ref=f1e147]:
+          - text: 2026.11.11
+          - generic [ref=f1e148]: "1"
+        - generic [ref=f1e149]:
+          - strong [ref=f1e150]: 晨间护肤
+          - generic [ref=f1e151]: 已完成 · 生活
+  - text: ✓ ✓ ✓ ✓
+  - generic:
+    - button "和 AI 对话" [ref=f1e42] [cursor=pointer]:
+      - generic [ref=f1e43]: AI
+    - navigation "主导航" [ref=f1e44]:
+      - button "Overview" [ref=f1e45] [cursor=pointer]
+      - button "Manage" [active] [ref=f1e55] [cursor=pointer]
+      - button "Today" [ref=f1e62] [cursor=pointer]

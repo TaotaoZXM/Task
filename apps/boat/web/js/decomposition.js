@@ -382,7 +382,7 @@
     // Same full-page plan screen as 新建清单: close the sheet, then open the draft there.
     document.getElementById('todoSheet').classList.add('hidden');
     document.getElementById('newTaskTitle').value='';
-    startDraft({id:uid(),kind:'task',title,task:{priority:'other',project,scenario,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},source:'manual',createdAt:new Date().toISOString()},false);
+    startDraft({id:uid(),kind:'task',title,task:{priority:'other',project,scenario,deadline,repeating,repeatDays,reviewRequired:false},plan:{stages:[]},source:'manual',createdAt:new Date().toISOString()},true);
     surface().querySelector('[data-add]')?.focus();
   };
   const decomposeTask=row=>{

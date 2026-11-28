@@ -1,0 +1,100 @@
+<style>
+.tp-wrap{max-width:1180px;margin:0 auto;padding:4px 0 28px;color:#25334a}
+.tp-wrap h2{font:500 23px/1.35 system-ui,sans-serif;margin:0 0 5px;color:#263650}
+.tp-intro{font-size:12px;color:#738096;margin:0 0 19px}
+.tp-grid{display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:15px;align-items:start}
+.tp-choice{padding:11px;border:1px solid #dfe5ee;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.tp-choice:hover,.tp-choice.selected{border-color:#405d91;box-shadow:0 0 0 2px #405d911a}
+.tp-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:10px;color:#7b8799}
+.tp-label b{font-size:12px;color:#263650;font-weight:600}
+.tp-phone{height:482px;overflow:hidden;position:relative;border:1px solid #e2e6ed;border-radius:9px;background:#f8f9fb;box-shadow:0 5px 18px #1d2d4510}
+.tp-top{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#fff;border-bottom:1px solid #e6e9ef;font-weight:650;font-size:15px}
+.tp-user{border:1px solid #e0e4eb;border-radius:99px;padding:4px 9px;font-size:10px;font-weight:400;color:#65738a}
+.tp-main{padding:13px 12px 60px}
+.tp-head{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:650;margin-bottom:10px}
+.tp-plus{width:30px;height:30px;border:0;border-radius:50%;background:#304f88;color:white;font-size:19px}
+.tp-tabs{display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid #e3e7ee;padding-bottom:8px}
+.tp-tab{font-size:10px;color:#68768d;padding:4px 9px;border-radius:99px;background:#f0f3f7}.tp-tab.active{background:#304f88;color:white}
+.tp-task{position:relative;display:flex;gap:9px;align-items:center;background:#fff;border:1px solid #e1e6ed;border-radius:10px;padding:11px 9px;margin:8px 0;font-size:12px}
+.tp-check{width:17px;height:17px;border:1.5px solid #b9c3d1;border-radius:50%;flex:none}
+.tp-task-copy{min-width:0;flex:1}.tp-task small{display:block;margin-top:4px;color:#8490a2;font-size:9px}
+.tp-important{padding:3px 7px;border-radius:99px;background:#f8eee1;color:#9d5c23;font-size:9px;white-space:nowrap}
+.tp-pop{position:absolute;left:12px;right:12px;top:128px;z-index:2;padding:11px;border:1px solid #dce3ed;border-radius:12px;background:#fff;box-shadow:0 12px 26px #2436501b}
+.tp-pop h4{font-size:12px;margin:0 0 7px}.tp-field{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf0f4;font-size:10px;color:#65738a}.tp-input{padding:8px 9px;margin-bottom:6px;border:1px solid #dfe5ed;border-radius:7px;font-size:10px;color:#263650}
+.tp-row-actions{display:flex;gap:6px;margin-top:9px}.tp-row-actions span{padding:6px 8px;border-radius:7px;background:#f1f4f8;font-size:9px}.tp-row-actions .primary{background:#304f88;color:#fff}
+.tp-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0 10px}.tp-slot{aspect-ratio:2/3;border:1px dashed #c9d3e1;border-radius:8px;background:#f2f5f9;display:grid;place-items:center;color:#8290a4;font-family:Georgia,serif;font-size:19px}
+.tp-slot.filled{position:relative;border:1px solid #cbd6e5;background:#fff;padding:8px;align-content:center;text-align:center;font:600 10px/1.5 system-ui;color:#344c73}
+.tp-remove{position:absolute;right:3px;top:3px;font-size:11px;color:#8e99a9}.tp-count{text-align:center;color:#748198;font-size:9px;margin:6px}
+.tp-orbit{position:relative;height:190px;margin:9px -12px 0;overflow:hidden}.tp-arc{position:absolute;left:50%;top:112px;width:470px;height:470px;transform:translateX(-50%);border:1px solid #dce3ee;border-radius:50%}
+.tp-cards{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start}
+.tp-tarot{position:absolute;top:11px;width:88px;height:132px;padding:10px 7px;border:1px solid #c9d4e3;border-radius:10px;background:linear-gradient(145deg,#fff,#f0f4fa);box-shadow:0 5px 14px #24365015;display:flex;flex-direction:column;justify-content:space-between;text-align:center;font-size:9px;color:#344968}
+.tp-tarot:nth-child(1){transform:translateX(-80px) rotate(-17deg);margin-top:28px}.tp-tarot:nth-child(2){z-index:2}.tp-tarot:nth-child(3){transform:translateX(80px) rotate(17deg);margin-top:28px}
+.tp-controls{display:flex;justify-content:center;gap:7px;margin:5px 0}.tp-controls span{border:1px solid #dce2eb;border-radius:50%;width:27px;height:27px;display:grid;place-items:center;color:#536580;font-size:13px}.tp-pull{display:block;margin:9px auto 0;padding:8px 24px;border-radius:99px;border:0;background:#304f88;color:#fff;font-size:10px}
+.tp-plan-top{display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e7ef;padding:8px 10px;background:#fff;font-size:12px;font-weight:650}
+.tp-back{font-size:18px;color:#405777}.tp-count{margin-left:auto;color:#6e7c91;font:12px Georgia,serif}
+.tp-plan{padding:10px 9px 54px;position:relative}
+.tp-step{display:grid;grid-template-columns:24px minmax(0,1fr) 58px;align-items:center;gap:7px;padding:9px 7px;border-bottom:1px solid #e9edf3;min-height:58px}
+.tp-step.current{background:#edf2f8;border-radius:8px}
+.tp-num{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#e8edf5;color:#526783;font-size:9px}
+.tp-step strong{font-size:11px;line-height:1.4;font-weight:550}.tp-step small{display:block;margin-top:3px;color:#8290a3;font-size:8px}
+.tp-tools{display:flex;flex-direction:column;align-items:flex-end;gap:3px;color:#78869a}.tp-tools b{font-size:9px;font-weight:500}.tp-tool-icons{font-size:10px;letter-spacing:2px}
+.tp-bottom{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:flex-end;gap:6px;padding:8px 10px;background:#fff;border-top:1px solid #e5e9f0}.tp-bottom span{padding:7px 9px;border-radius:8px;background:#f0f3f7;font-size:9px}.tp-bottom .go{background:#304f88;color:white}
+.tp-note{margin:8px 3px 0;font-size:8px;color:#8793a4;text-align:center}
+@media(max-width:760px){.tp-grid{grid-template-columns:1fr;max-width:340px;margin:0 auto}.tp-choice{padding:10px}.tp-phone{height:470px}.tp-wrap h2{font-size:20px}}
+</style>
+<div class="tp-wrap">
+  <h2>页面入口与任务交互草图</h2>
+  <p class="tp-intro">三张手机界面预览：My Tasks 新增、牌阵拖回、清单阅读。点击预览卡片可标记确认。</p>
+  <div class="tp-grid">
+    <div class="tp-choice" data-choice="task-entry" onclick="toggleSelect(this)">
+      <div class="tp-label"><b>My Tasks · 快速新增</b><span>非对话表单</span></div>
+      <div class="tp-phone">
+        <div class="tp-top"><span>Task</span><span class="tp-user">admin</span></div>
+        <div class="tp-main">
+          <div class="tp-head"><span>To-do</span><button class="tp-plus">+</button></div>
+          <div class="tp-tabs"><span class="tp-tab active">任务 4</span><span class="tp-tab">Done 12</span><span class="tp-tab">All</span></div>
+          <div class="tp-task"><i class="tp-check"></i><div class="tp-task-copy">完成季度资料整理<small>工作 · 新产品研发</small></div><span class="tp-important">重要</span></div>
+          <div class="tp-task"><i class="tp-check"></i><div class="tp-task-copy">预约牙医<small>生活 · 明天</small></div></div>
+          <div class="tp-task"><i class="tp-check"></i><div class="tp-task-copy">给客户发确认邮件<small>工作</small></div></div>
+          <div class="tp-pop">
+            <h4>新建任务</h4>
+            <div class="tp-input">任务内容</div>
+            <div class="tp-field"><span>场景</span><b>工作　⌄</b></div>
+            <div class="tp-field"><span>截止时间</span><b>选择日期</b></div>
+            <div class="tp-field"><span>项目</span><b>选择项目　⌄</b></div>
+            <div class="tp-row-actions"><span>循环</span><span>任务拆解</span><span class="primary">添加</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tp-choice" data-choice="tarot-return" onclick="toggleSelect(this)">
+      <div class="tp-label"><b>Task Pull · 可拖回牌阵</b><span>重要标记在卡片角落</span></div>
+      <div class="tp-phone">
+        <div class="tp-top"><span>Task</span><span class="tp-user">admin</span></div>
+        <div class="tp-main">
+          <div style="text-align:center;font-size:14px;font-weight:600;margin:3px 0">抽出你想做的三件事</div>
+          <div class="tp-slots"><div class="tp-slot filled">完成季度资料整理<i class="tp-remove">↘</i></div><div class="tp-slot">02</div><div class="tp-slot">03</div></div>
+          <div class="tp-count">已选 1 / 3 · 抓住卡片拖回下方牌阵</div>
+          <div class="tp-orbit"><div class="tp-arc"></div><div class="tp-cards"><div class="tp-tarot"><span>生活</span><strong>预约牙医</strong><span>明天</span></div><div class="tp-tarot"><span>工作</span><strong>重要<br>完成季度资料整理</strong><span>项目</span></div><div class="tp-tarot"><span>工作</span><strong>发确认邮件</strong><span>未设置截止</span></div></div></div>
+          <div class="tp-controls"><span>←</span><span>2 / 4</span><span>→</span></div>
+          <button class="tp-pull">抽取这张</button>
+        </div>
+      </div>
+    </div>
+    <div class="tp-choice" data-choice="checklist-layout" onclick="toggleSelect(this)">
+      <div class="tp-label"><b>Checklist · 阅读与调整</b><span>横滑返回任务</span></div>
+      <div class="tp-phone">
+        <div class="tp-top"><span>Task</span><span class="tp-user">admin</span></div>
+        <div class="tp-plan-top"><span class="tp-back">‹</span><span>准备客户会议材料</span><span class="tp-count">1 / 5</span></div>
+        <div class="tp-plan">
+          <div class="tp-step current"><span class="tp-num">1</span><div><strong>确认本次会议要讨论的事项和预期结果</strong><small>今天就能做</small></div><aside class="tp-tools"><b>20 分</b><span class="tp-tool-icons">○ ···</span></aside></div>
+          <div class="tp-step"><span class="tp-num">2</span><div><strong>收集客户最近提出的问题与相关数据</strong></div><aside class="tp-tools"><b>30 分</b><span class="tp-tool-icons">○ ···</span></aside></div>
+          <div class="tp-step"><span class="tp-num">3</span><div><strong>整理议程，标注需要客户确认的决策</strong></div><aside class="tp-tools"><b>25 分</b><span class="tp-tool-icons">○ ···</span></aside></div>
+          <div class="tp-step"><span class="tp-num">4</span><div><strong>制作会议材料并检查数据与链接</strong></div><aside class="tp-tools"><b>45 分</b><span class="tp-tool-icons">○ ···</span></aside></div>
+          <div class="tp-note">隐藏底部的流程说明，把空间留给步骤内容</div>
+        </div>
+        <div class="tp-bottom"><span>调整步骤</span><span class="go">开始当前步骤</span></div>
+      </div>
+    </div>
+  </div>
+</div>
