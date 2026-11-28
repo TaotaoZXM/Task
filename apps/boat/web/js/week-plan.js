@@ -755,6 +755,65 @@
     host.onpointercancel = function () { start = null; };
   }
 
+  function spanLabel(task, block) {
+    var taskTitle = String(task && task.title || "").trim();
+    var blockTitle = String(block && block.title || "").trim();
+    if (taskTitle && blockTitle && blockTitle !== taskTitle) return taskTitle + " · " + blockTitle;
+    return taskTitle || blockTitle;
+  }
+
+  function clipSpan(block, windowStart, windowEnd) {
+    var start = block.startDay < windowStart ? windowStart : block.startDay;
+    var end = block.endDay > windowEnd ? windowEnd : block.endDay;
+    if (end < windowStart || start > windowEnd) return null;
+    return {
+      from: daysBetween(windowStart, start) + 1,
+      to: daysBetween(windowStart, end) + 2
+    };
+  }
+
+  function spanRowHtml(block, windowStart, windowEnd, today, opts) {
+    opts = opts || {};
+    var clip = clipSpan(block, windowStart, windowEnd);
+    if (!clip) return "";
+    var scene = opts.scenario === "work" ? "work" : "life";
+    var cls = isBlockDone(block) ? "is-done" : "";
+    if (today >= block.startDay && today <= block.endDay && !(block.checks && block.checks[today])) cls = "is-now";
+    var rowCls = "week-span-row is-" + scene + (opts.other ? " is-other" : "");
+    var title = opts.label || block.title;
+    return '<div class="' + rowCls + '"' + (opts.other ? ' aria-hidden="true"' : "") + '><b class="' + cls + '" style="--from:' + clip.from + ";--to:" + clip.to + '">' + esc(title) + "</b></div>";
+  }
+
+  function foreignSpans(windowStart, excludeId) {
+    var windowEnd = shiftKey(windowStart, 6);
+    var rows = [];
+    list().forEach(function (raw) {
+      var task = normalizeTask(raw);
+      if (excludeId && task.id === excludeId) return;
+      (task.blocks || []).forEach(function (block) {
+        if (block.endDay < windowStart || block.startDay > windowEnd) return;
+        rows.push({ task: task, block: block });
+      });
+    });
+    rows.sort(function (a, b) {
+      if (a.block.startDay !== b.block.startDay) return a.block.startDay < b.block.startDay ? -1 : 1;
+      if (a.task.title !== b.task.title) return a.task.title < b.task.title ? -1 : 1;
+      return a.block.id < b.block.id ? -1 : 1;
+    });
+    return rows;
+  }
+
+  function occupiedDays(windowStart, excludeId) {
+    var set = {};
+    var windowEnd = shiftKey(windowStart, 6);
+    foreignSpans(windowStart, excludeId).forEach(function (row) {
+      var start = row.block.startDay < windowStart ? windowStart : row.block.startDay;
+      var end = row.block.endDay > windowEnd ? windowEnd : row.block.endDay;
+      daysIn(start, end).forEach(function (day) { set[day] = true; });
+    });
+    return set;
+  }
+
   function paintStrip(host, weekStart, opts) {
     opts = opts || {};
     var today = todayKey();
@@ -763,6 +822,7 @@
     if (!host) return;
     host.classList.toggle("is-work", !!(task && task.scenario === "work"));
     host.classList.toggle("is-life", !!(task && task.scenario !== "work"));
+    var occupied = opts.showOthers ? occupiedDays(weekStart, opts.excludeId || "") : {};
     host.innerHTML = weekDays(weekStart).map(function (day) {
       var classes = [];
       if (day === today) classes.push("is-today");
@@ -776,6 +836,7 @@
         if (found.length && day === today && found.some(function (block) { return !block.checks[day]; })) classes.push("is-current");
         if (found.length && !range) classes.push("is-span");
       }
+      if (occupied[day]) classes.push("is-occupied");
       return '<button type="button" data-week-day="' + day + '" class="' + classes.join(" ") + '"><span>' +
         WEEKDAYS[weekdayIndex(day)] + "</span><strong>" + Number(day.slice(-2)) + "</strong></button>";
     }).join("");
@@ -787,23 +848,31 @@
     if (opts.onShift) bindStripSwipe(host, opts.onShift);
   }
 
-  function paintSpans(host, task, today, windowStart) {
+  function paintSpans(host, task, today, windowStart, opts) {
     if (!host) return;
-    if (!task || !task.blocks.length) { host.innerHTML = ""; return; }
-    windowStart = windowStart || task.weekStart || todayKey();
+    opts = opts || {};
+    windowStart = windowStart || (task && task.weekStart) || todayKey();
     var windowEnd = shiftKey(windowStart, 6);
-    host.classList.toggle("is-work", task.scenario === "work");
-    host.classList.toggle("is-life", task.scenario !== "work");
-    host.innerHTML = task.blocks.map(function (block) {
-      var start = block.startDay < windowStart ? windowStart : block.startDay;
-      var end = block.endDay > windowEnd ? windowEnd : block.endDay;
-      if (end < windowStart || start > windowEnd) return "";
-      var from = daysBetween(windowStart, start) + 1;
-      var to = daysBetween(windowStart, end) + 2;
-      var cls = isBlockDone(block) ? "is-done" : "";
-      if (today >= block.startDay && today <= block.endDay && !block.checks[today]) cls = "is-now";
-      return '<div class="week-span-row"><b class="' + cls + '" style="--from:' + from + ";--to:" + to + '">' + esc(block.title) + "</b></div>";
-    }).filter(Boolean).join("");
+    var html = "";
+    if (opts.showOthers) {
+      html += foreignSpans(windowStart, opts.excludeId || "").map(function (row) {
+        return spanRowHtml(row.block, windowStart, windowEnd, today, {
+          scenario: row.task.scenario,
+          other: true,
+          label: spanLabel(row.task, row.block)
+        });
+      }).join("");
+    }
+    if (task && task.blocks && task.blocks.length) {
+      host.classList.toggle("is-work", task.scenario === "work");
+      host.classList.toggle("is-life", task.scenario !== "work");
+      html += task.blocks.map(function (block) {
+        return spanRowHtml(block, windowStart, windowEnd, today, { scenario: task.scenario });
+      }).join("");
+    } else {
+      host.classList.remove("is-work", "is-life");
+    }
+    host.innerHTML = html;
   }
 
   function blockMetaText(block, today) {
@@ -840,13 +909,19 @@
     var deadline = sheet.querySelector("[data-week-deadline]");
     if (deadline && deadline !== document.activeElement) deadline.value = draft.deadline ? String(draft.deadline).slice(0, 10) : "";
     var range = selectedRange();
+    var excludeId = editing ? draft.id : "";
     paintStrip(sheet.querySelector("[data-week-days]"), draft.weekStart, {
       range: range,
       task: draft,
       onDay: selectDay,
-      onShift: shiftView
+      onShift: shiftView,
+      showOthers: true,
+      excludeId: excludeId
     });
-    paintSpans(sheet.querySelector("[data-week-spans]"), draft, today, draft.weekStart);
+    paintSpans(sheet.querySelector("[data-week-spans]"), draft, today, draft.weekStart, {
+      showOthers: true,
+      excludeId: excludeId
+    });
     var addBtn = sheet.querySelector("[data-week-add-block]");
     var label = range ? rangeLabel(range.start, range.end) : tr("week.sheet.hint", "先点一天");
     addBtn.textContent = tr("week.sheet.addBlock", "加上 {range}").replace("{range}", range ? rangeLabel(range.start, range.end) : "所选的几天");

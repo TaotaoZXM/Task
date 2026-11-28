@@ -393,20 +393,21 @@
 
 .task-row.week-day-row.is-done .task-title { text-decoration: line-through; color: var(--muted); }
 
-/* long-task scenario colors: life yellow/lime, work green */
+/* long-task scenario colors: work keeps original product lime, life is lemon yellow */
 :root {
-  --long-life: #cbf53a;
-  --long-life-soft: #e8fba8;
-  --long-life-line: #c7ec63;
-  --long-life-done: #d4bc2a;
-  --long-life-on: color-mix(in srgb, #cbf53a 55%, #fff);
-  --long-life-text: #1b2809;
-  --long-work: #3dbb5a;
-  --long-work-soft: #d7f5dd;
-  --long-work-line: #6dcf7a;
-  --long-work-done: #2e8a45;
-  --long-work-on: color-mix(in srgb, #3dbb5a 55%, #fff);
-  --long-work-text: #143116;
+  --long-work: #cbf53a;
+  --long-work-soft: #e8fba8;
+  --long-work-line: #c7ec63;
+  --long-work-done: #9caf4a;
+  --long-work-on: color-mix(in srgb, #cbf53a 55%, #fff);
+  --long-work-text: #1b2809;
+  --long-work-hover: #b9e523;
+  --long-life: #f5e14a;
+  --long-life-soft: #fff4a8;
+  --long-life-line: #e6cd3a;
+  --long-life-done: #d4b62a;
+  --long-life-on: color-mix(in srgb, #f5e14a 55%, #fff);
+  --long-life-text: #2a2408;
 }
 
 /* Parent card left bar + ticks */
@@ -476,19 +477,27 @@
 .week-days.is-work button.is-selected.is-today::after,
 .week-days.is-work button.is-current.is-today::after { background: var(--long-work-text); }
 
-.week-span-track.is-life .week-span-row b {
+.week-span-track .week-span-row.is-life b,
+.week-span-track.is-life .week-span-row.is-life b,
+.week-span-track.is-work .week-span-row.is-life b {
   background: var(--long-life-on);
   color: var(--long-life-text);
 }
-.week-span-track.is-life .week-span-row b.is-now {
+.week-span-track .week-span-row.is-life b.is-now,
+.week-span-track.is-life .week-span-row.is-life b.is-now,
+.week-span-track.is-work .week-span-row.is-life b.is-now {
   background: var(--long-life);
   color: var(--long-life-text);
 }
-.week-span-track.is-work .week-span-row b {
+.week-span-track .week-span-row.is-work b,
+.week-span-track.is-work .week-span-row.is-work b,
+.week-span-track.is-life .week-span-row.is-work b {
   background: var(--long-work-on);
   color: var(--long-work-text);
 }
-.week-span-track.is-work .week-span-row b.is-now {
+.week-span-track .week-span-row.is-work b.is-now,
+.week-span-track.is-work .week-span-row.is-work b.is-now,
+.week-span-track.is-life .week-span-row.is-work b.is-now {
   background: var(--long-work);
   color: var(--long-work-text);
 }
@@ -497,8 +506,23 @@
   color: var(--text-3);
 }
 
+/* Other long tasks on the create/edit date bar: visible, weaker, not interactive */
+.week-span-row.is-other {
+  pointer-events: none;
+  opacity: .62;
+}
+.week-span-row.is-other b {
+  font-weight: 550;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+#weekTaskSheet .week-days button.is-occupied:not(.is-selected):not(.is-current) {
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--text-3) 38%, transparent);
+}
+
 .week-block.is-life.is-current { background: var(--long-life-soft); border-color: var(--long-life-line); }
 .week-block.is-work.is-current { background: var(--long-work-soft); border-color: var(--long-work-line); }
-.week-badge { color: var(--long-life-text); }
+.week-badge { color: var(--long-work-text); }
+.week-block.is-life .week-badge { color: var(--long-life-text); }
 .week-block.is-work .week-badge { color: var(--long-work-text); }
 
