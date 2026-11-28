@@ -1,6 +1,14 @@
 /* Card taps edit, the edit sheet can open decomposition, and horizontal swipes delete. */
 (function(){
-  const B=window.Task,sheet=document.getElementById('todoSheet'),form=sheet.querySelector('form');
+  const B=window.Task,sheet=document.getElementById('todoSheet'),form=sheet.querySelector('form'),duration=document.getElementById('newTaskDuration'),depends=document.getElementById('newTaskDepends'),dependsCount=document.getElementById('taskDependsCount'),I=window.UpLoopI18n;
+  I?.register({zh:{'form.duration.label':'任务耗时','form.duration.none':'不填写','form.depends.label':'选择前置任务','form.depends.count':'已选 {count} 项','meta.duration':'{hours} 小时','meta.depends':'前置 {count} 项'},en:{'form.duration.label':'Duration','form.duration.none':'None','form.depends.label':'Choose prerequisites','form.depends.count':'{count} selected','meta.duration':'{hours} hours','meta.depends':'{count} prerequisites'}});
+  I?.apply(sheet);
+  duration.options[0].textContent=I?.t('form.duration.none','None')||'None';
+  for(let minutes=30;minutes<=480;minutes+=30){const option=document.createElement('option');option.value=String(minutes);option.textContent=I?.t('meta.duration','{hours} hours').replace('{hours}',String(minutes/60))||String(minutes/60);duration.appendChild(option);}
+  const selectedDepends=()=>[...depends.selectedOptions].map(option=>option.value);
+  const updateDependsCount=()=>{dependsCount.textContent=I?.t('form.depends.count','{count} selected').replace('{count}',String(selectedDepends().length))||String(selectedDepends().length);};
+  const populateDepends=(selected=[],exclude='')=>{const choices=[...document.querySelectorAll('#todoGroups .task-row')].map(row=>{const button=row.querySelector('.todo-check');return button?{id:button.dataset.taskId,title:button.dataset.title||row.querySelector('.task-title')?.textContent.trim()||''}:null;}).filter(item=>item&&item.id!==exclude);depends.replaceChildren(...choices.map(item=>{const option=document.createElement('option');option.value=item.id;option.textContent=item.title;option.selected=selected.includes(item.id);return option;}));updateDependsCount();};
+  depends.addEventListener('change',updateDependsCount);
   let editId=null;
   const find=id=>[...document.querySelectorAll('#todoGroups .task-row')].find(row=>row.querySelector('.todo-check')?.dataset.taskId===id);
   const edit=row=>{
@@ -11,6 +19,7 @@
     document.getElementById('editTaskDecompose').classList.remove('hidden');
     setScenarioChoice('newTaskScenario',meta.scenario);
     setProjectActive(sheet.querySelector('.project-list'),meta.project);
+    duration.value=meta.durationMin?String(meta.durationMin):'';populateDepends(meta.dependsOn||[],meta.id);
     showTaskDeadline(meta.deadline?.slice(0,10)||'',meta.deadline?.slice(11,16)||'');
     const rule=repeatTasks.find(rule=>rule.id===meta.repeatId),toggle=document.getElementById('newTaskRepeatToggle');
     window.setTaskRepeatChoice?.('newTaskRepeatToggle',Boolean(rule));document.getElementById('newTaskRepeatDays').value=rule?.repeatDays||7;
@@ -25,9 +34,9 @@
     if(repeating&&(!Number.isInteger(days)||days<1||days>365)){document.getElementById('newTaskRepeatDays').reportValidity();return null;}
     const date=taskDeadlineValue,time=document.getElementById('taskDeadlineTime').value;
     const scenario=document.getElementById('newTaskScenario').value||'life';
-    const item={id:meta.id,title,scenario,priority:meta.priority||'other',project:scenario==='work'?(sheet.querySelector('.project.active')?.textContent.trim()||'未分类'):'未分类',important:row.dataset.important==='true',reviewRequired:row.dataset.reviewRequired==='true',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty};
+    const item={id:meta.id,title,scenario,priority:meta.priority||'other',project:scenario==='work'?(sheet.querySelector('.project.active')?.textContent.trim()||'未分类'):'未分类',important:row.dataset.important==='true',reviewRequired:row.dataset.reviewRequired==='true',deadline:date?date+'T'+(time||'23:59'):'',plan:row.taskPlan||null,createdAt:meta.createdAt,difficulty:meta.difficulty,durationMin:Number(duration.value)||null,dependsOn:selectedDepends()};
     const rule=repeatTasks.find(rule=>rule.id===meta.repeatId);
-    if(rule&&repeating){Object.assign(rule,{title:item.title,scenario:item.scenario,priority:item.priority,project:item.project,repeatDays:days});}
+    if(rule&&repeating){Object.assign(rule,{title:item.title,scenario:item.scenario,priority:item.priority,project:item.project,repeatDays:days,durationMin:item.durationMin,dependsOn:item.dependsOn});}
     else if(repeating){repeatTasks.push({...item,id:meta.id,startDay:dateKey(new Date()),repeatDays:days});row.remove();}
     else{
       if(rule){repeatTasks=repeatTasks.filter(value=>value.id!==rule.id);item.id='task_'+crypto.randomUUID();}
@@ -51,4 +60,5 @@
     edit(row);
   },true);
   B.taskCards={edit};
+  B.taskFields={populateDepends,reset(){duration.value='';populateDepends();}};
 })();
