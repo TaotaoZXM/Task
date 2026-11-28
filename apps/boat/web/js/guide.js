@@ -27,10 +27,10 @@
   const fromKey = key => { const [y, m, d] = String(key).split("-").map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const clone = value => JSON.parse(JSON.stringify(value));
-  const WEEK = [tr("guide.week.sun", "日"), tr("guide.week.mon", "一"), tr("guide.week.tue", "二"), tr("guide.week.wed", "三"), tr("guide.week.thu", "四"), tr("guide.week.fri", "五"), tr("guide.week.sat", "六")];
-  const SCENES = { work: tr("guide.scene.work", "工作"), life: tr("guide.scene.life", "生活") };
+  const WEEK = () => [tr("guide.week.sun", "日"), tr("guide.week.mon", "一"), tr("guide.week.tue", "二"), tr("guide.week.wed", "三"), tr("guide.week.thu", "四"), tr("guide.week.fri", "五"), tr("guide.week.sat", "六")];
+  const SCENES = () => ({ work: tr("guide.scene.work", "工作"), life: tr("guide.scene.life", "生活") });
   const dayText = key => { const d = fromKey(key); return (d.getMonth() + 1) + tr("guide.unit.month", "月") + d.getDate() + tr("guide.unit.day", "日"); };
-  const dayLong = key => dayText(key) + " " + tr("guide.unit.week", "周") + WEEK[fromKey(key).getDay()];
+  const dayLong = key => dayText(key) + " " + tr("guide.unit.week", "周") + WEEK()[fromKey(key).getDay()];
   const minutesText = m => m >= 240 ? tr("guide.duration.halfDay", "半天") : m >= 60 ? (m % 60 ? Math.floor(m / 60) + " " + tr("guide.duration.hour", "小时") + " " + (m % 60) + " " + tr("guide.duration.minute", "分") : m / 60 + " " + tr("guide.duration.hour", "小时")) : m + " " + tr("guide.duration.minutes", "分钟");
   // A single step of 240 min reads as 半天; a total must stay exact (330 min is 5 小时 30 分, not 半天).
   const totalText = m => m >= 60 ? Math.floor(m / 60) + " " + tr("guide.duration.hour", "小时") + (m % 60 ? " " + (m % 60) + " " + tr("guide.duration.minute", "分") : "") : m + " " + tr("guide.duration.minutes", "分钟");
@@ -167,7 +167,7 @@
   const stepsOf = plan => (plan?.stages || []).flatMap(stage => stage.steps || []);
   /* ---------- choices offered by the assistant ---------- */
   const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
-  const dayName = d => tr("guide.unit.week", "周") + WEEK[d.getDay()] + " " + dayText(ymd(d));
+  const dayName = d => tr("guide.unit.week", "周") + WEEK()[d.getDay()] + " " + dayText(ymd(d));
   /** Quick day choices. "future": 今天 / 明天 / 本周日 / 下周日. "past": 今天 / 昨天 / 前天. Each key appears once. */
   function dateOptions(now, kind) {
     const base = now || new Date(), t = new Date(base.getFullYear(), base.getMonth(), base.getDate());
@@ -193,8 +193,10 @@
     if (!key) return "";
     const base = now || new Date(), diff = Math.round((fromKey(key) - new Date(base.getFullYear(), base.getMonth(), base.getDate())) / 864e5);
     const rel = { "-2": tr("guide.date.dayBeforeYesterday", "前天"), "-1": tr("guide.date.yesterday", "昨天"), 0: tr("guide.date.today", "今天"), 1: tr("guide.date.tomorrow", "明天"), 2: tr("guide.date.dayAfterTomorrow", "后天") }[diff];
-    return (rel || dayText(key)) + " " + tr("guide.unit.week", "周") + WEEK[fromKey(key).getDay()] + (time ? " " + time : "");
+    return (rel || dayText(key)) + " " + tr("guide.unit.week", "周") + WEEK()[fromKey(key).getDay()] + (time ? " " + time : "");
   }
   // A single step of 240 min reads as 半天; a total must stay exact (330 min is 5 小时 30 分, not 半天).
-  B.guide = { read, readScene, latestStart, dateOptions, timeOptions, whenText, totalText, minutesText, dayText, dayLong, stepsOf, SCENES, ymd, fromKey, addDays };
+  B.guide = { read, readScene, latestStart, dateOptions, timeOptions, whenText, totalText, minutesText, dayText, dayLong, stepsOf, ymd, fromKey, addDays };
+  // 对外保持对象形态（测试与调用方按 SCENES[scene] 使用），但每次读取都按当前语言重算。
+  Object.defineProperty(B.guide, "SCENES", { enumerable: true, get: () => SCENES() });
 })();
