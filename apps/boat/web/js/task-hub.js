@@ -7,13 +7,39 @@
    step (D1.6). */
 (function () {
   "use strict";
+  window.UpLoopI18n.register({
+    zh: {
+      "taskhub.reviews": "任务复盘",
+      "taskhub.feedback": "正反馈",
+      "taskhub.ideas": "灵感",
+      "taskhub.gridLabel": "任务子页面",
+      "taskhub.feedbackUnit": "条",
+      "taskhub.taskUnit": "项",
+      "taskhub.todoDescription": "待安排与进行中",
+      "taskhub.doneDescription": "已完成的任务",
+      "taskhub.reviewsDescription": "待完成的复盘",
+      "taskhub.feedbackDescription": "值得记住的小进步"
+    },
+    en: {
+      "taskhub.reviews": "Task Review",
+      "taskhub.feedback": "Positive Feedback",
+      "taskhub.ideas": "Ideas",
+      "taskhub.gridLabel": "Task subpages",
+      "taskhub.feedbackUnit": "items",
+      "taskhub.taskUnit": "tasks",
+      "taskhub.todoDescription": "Planned and in progress",
+      "taskhub.doneDescription": "Completed tasks",
+      "taskhub.reviewsDescription": "Reviews to complete",
+      "taskhub.feedbackDescription": "Small wins worth remembering"
+    }
+  });
   var B = (window.Task = window.Task || {});
 
   var SUBS = [
     { key: "todo", label: "To-do", tone: "green", screen: "todoScreen" },
     { key: "done", label: "Done", tone: "blue", screen: "doneScreen" },
-    { key: "reviews", label: "任务复盘", screen: "doneScreen" },
-    { key: "feedback", label: "正反馈", tone: "violet", screen: "startScreen" }
+    { key: "reviews", labelKey: "taskhub.reviews", label: "任务复盘", screen: "doneScreen" },
+    { key: "feedback", labelKey: "taskhub.feedback", label: "正反馈", tone: "violet", screen: "startScreen" }
   ];
 
   var COUNT_SELECTORS = {
@@ -44,7 +70,7 @@
       setTodoHead.cache = { h1: h1, eyebrow: eyebrow, title: h1.textContent, eyebrowText: eyebrow ? eyebrow.textContent : "" };
     }
     var c = setTodoHead.cache;
-    c.h1.textContent = ideas ? "灵感" : c.title;
+    c.h1.textContent = ideas ? window.UpLoopI18n.t("taskhub.ideas", "灵感") : c.title;
     if (c.eyebrow) c.eyebrow.textContent = ideas ? "IDEAS" : c.eyebrowText;
   }
 
@@ -113,7 +139,7 @@
     } else if (key === "done" || key === "reviews") {
       go("done");
       document.getElementById(key === "reviews" ? "reviewsTab" : "completedTab").click();
-      document.querySelector("#doneScreen .work-head h1").textContent = key === "reviews" ? "任务复盘" : "Done";
+      document.querySelector("#doneScreen .work-head h1").textContent = key === "reviews" ? window.UpLoopI18n.t("taskhub.reviews", "任务复盘") : "Done";
       document.getElementById("newEvent").hidden = key === "reviews";
     } else {
       go("start");
@@ -139,12 +165,12 @@
     grid.id = "taskTaskGrid";
     grid.className = "task-task-grid og-cards";
     grid.setAttribute("role", "tablist");
-    grid.setAttribute("aria-label", "任务子页面");
+    grid.setAttribute("aria-label", window.UpLoopI18n.t("taskhub.gridLabel", "任务子页面"));
     grid.innerHTML = SUBS.map(function (sub) {
-      return '<button class="task-task-cell og-card" type="button" role="tab" aria-selected="false" data-hub="' + sub.key + '" aria-label="' + sub.label + '">' +
-        '<span class="og-card-label">' + sub.label + '</span>' +
-        '<span class="og-value"><span class="task-task-value">0</span><small>' + (sub.key === "feedback" ? '条' : '项') + '</small></span>' +
-        '<span class="og-sub">' + ({todo:'待安排与进行中',done:'已完成的任务',reviews:'待完成的复盘',feedback:'值得记住的小进步'})[sub.key] + '</span>' +
+      return '<button class="task-task-cell og-card" type="button" role="tab" aria-selected="false" data-hub="' + sub.key + '" aria-label="' + tr(sub.labelKey, sub.label) + '">' +
+        '<span class="og-card-label">' + tr(sub.labelKey, sub.label) + '</span>' +
+        '<span class="og-value"><span class="task-task-value">0</span><small>' + (sub.key === "feedback" ? window.UpLoopI18n.t("taskhub.feedbackUnit", "条") : window.UpLoopI18n.t("taskhub.taskUnit", "项")) + '</small></span>' +
+        '<span class="og-sub">' + ({todo:window.UpLoopI18n.t("taskhub.todoDescription", "待安排与进行中"),done:window.UpLoopI18n.t("taskhub.doneDescription", "已完成的任务"),reviews:window.UpLoopI18n.t("taskhub.reviewsDescription", "待完成的复盘"),feedback:window.UpLoopI18n.t("taskhub.feedbackDescription", "值得记住的小进步")})[sub.key] + '</span>' +
       '</button>';
     }).join("");
     grid.style.display = "none";

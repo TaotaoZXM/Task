@@ -25,6 +25,14 @@ window.btUrl = function (path) {
 </style>
 <link rel="manifest" href="./manifest.json" />
 <link rel="stylesheet" href="./css/install-guide.css" />
+<style>
+.appbar-actions{display:flex;align-items:center;gap:10px}
+.lang-toggle{position:relative;z-index:1;min-width:30px;padding:3px 8px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.02em;-webkit-appearance:none;appearance:none}
+.lang-toggle:hover{color:var(--text);border-color:#d0d0d0}
+html[data-lang="en"] .as-hello{font-size:21px!important;line-height:1.32;letter-spacing:-.035em;overflow-wrap:anywhere}
+html[data-lang="en"] .as-sub,html[data-lang="en"] .as-hint{letter-spacing:0}
+</style>
+
 <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
@@ -421,13 +429,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 })();
 </script>
 <script src="./js/features.js"></script>
+<script src="./js/i18n.js"></script>
 <div class="phone">
-  <div class="appbar"><div class="brand">UpLoop</div><button id="accountButton" class="account-button" type="button">账户</button></div>
-  <div id="accountMenu" class="account-menu hidden"><button id="menuSignOut" type="button">退出登录</button></div>
+  <div class="appbar"><div class="brand">UpLoop</div><div class="appbar-actions"><button id="langToggle" class="lang-toggle" type="button" aria-label="语言">EN</button><button id="accountButton" class="account-button" type="button" data-i18n="common.account">账户</button></div></div>
+  <div id="accountMenu" class="account-menu hidden"><button id="menuSignOut" type="button" data-i18n="common.signOut">退出登录</button></div>
 
   <section id="startScreen" class="screen start">
     <div class="start-date-block"><div id="startDate" class="start-date"></div><i class="start-date-line" aria-hidden="true"></i></div>
-    <h1 class="greeting" id="startGreeting">现在状态如何，<br><span>要不要先开始？</span></h1>
+    <h1 class="greeting" id="startGreeting" data-i18n="plan.greeting">现在状态如何，<br><span>要不要先开始？</span></h1>
     <div id="feedbackBlock" class="feedback-block hidden">
       <form class="feedback-form" id="feedbackForm"><input id="feedbackInput" maxlength="200" placeholder="今天有什么正反馈？" autocomplete="off"><button type="submit" aria-label="保存正反馈">→</button></form>
       <p class="feedback-motto">值得记住的小进步，留在这里。</p>
@@ -460,9 +469,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   </section>
 
   <section id="todayScreen" class="screen work hidden">
-    <div class="cal-header"><div class="work-head"><div><div class="eyebrow">LOOKING BACK</div><h1>Daily Recap</h1></div></div><p>回看记录，也看见自己做到了什么。</p></div>
-    <div class="cal-month"><div class="cal-month-head"><h2 id="calMonthTitle" class="cal-month-title"></h2><div class="cal-month-actions"><button id="calPrevMonth" type="button" aria-label="上个月">‹</button><button id="calNextMonth" type="button" aria-label="下个月">›</button></div></div><div class="cal-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div id="calDays" class="cal-days"></div></div>
-    <div class="cal-selected"><h2 id="calSelectedTitle"></h2><p id="calSelectedSubtitle">这一天留下的记录</p></div>
+    <div class="cal-header"><div class="work-head"><div><div class="eyebrow">LOOKING BACK</div><h1 data-i18n="review.title">Review</h1></div></div><p data-i18n="review.lede">回看记录，也看见自己做到了什么。</p></div>
+    <div class="cal-month"><div class="cal-month-head"><h2 id="calMonthTitle" class="cal-month-title"></h2><div class="cal-month-actions"><button id="calPrevMonth" type="button" aria-label="上个月" data-i18n-aria="review.prevMonth">‹</button><button id="calNextMonth" type="button" aria-label="下个月" data-i18n-aria="review.nextMonth">›</button></div></div><div class="cal-weekdays"><span data-i18n="review.wd0">日</span><span data-i18n="review.wd1">一</span><span data-i18n="review.wd2">二</span><span data-i18n="review.wd3">三</span><span data-i18n="review.wd4">四</span><span data-i18n="review.wd5">五</span><span data-i18n="review.wd6">六</span></div><div id="calDays" class="cal-days"></div></div>
+    <div class="cal-selected"><h2 id="calSelectedTitle"></h2><p id="calSelectedSubtitle" data-i18n="review.selected">这一天留下的记录</p></div>
     <div id="calRecords"></div>
   </section>
 
@@ -2273,6 +2282,23 @@ initAuth();
 <script defer src="./js/home.js"></script>
 <script defer src="./js/praise-corpus.js"></script>
 <script defer src="./js/praise.js"></script>
+<script>
+(function () {
+  var btn = document.getElementById('langToggle');
+  if (!btn || !window.UpLoopI18n) return;
+  var sync = () => {
+    var lang = UpLoopI18n.getLang();
+    btn.textContent = lang === 'zh' ? 'EN' : '中';
+    btn.setAttribute('title', lang === 'zh' ? 'Switch to English' : '切换为中文');
+  };
+  btn.addEventListener('click', () => {
+    UpLoopI18n.setLang(UpLoopI18n.getLang() === 'zh' ? 'en' : 'zh');
+    sync();
+  });
+  UpLoopI18n.onChange(sync);
+  sync();
+})();
+</script>
 <script defer src="./js/install-guide.js"></script>
 <script>window.addEventListener('load', function () { if (window.UpLoopInstallGuide) window.UpLoopInstallGuide.mount(); });</script>
 </body>

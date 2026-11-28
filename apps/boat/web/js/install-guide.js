@@ -10,10 +10,37 @@
   var DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
   var ROOT_ID = "uploop-install-guide";
 
+  var tr = function (key, fallback) {
+    return (window.UpLoopI18n && window.UpLoopI18n.t) ? window.UpLoopI18n.t(key, fallback) : fallback;
+  };
+
+  if (window.UpLoopI18n && window.UpLoopI18n.register) {
+    window.UpLoopI18n.register({
+      zh: {
+        "install.title": "把 UpLoop 装成 App",
+        "install.step.ios": "点底部分享按钮 → 添加到主屏幕",
+        "install.step.android": "右上角菜单 → 安装应用",
+        "install.step.desktop": "地址栏右侧的安装图标",
+        "install.dismiss": "知道了",
+        "install.close": "关闭安装提示",
+        "install.root": "安装 UpLoop"
+      },
+      en: {
+        "install.title": "Install UpLoop as an app",
+        "install.step.ios": "Tap Share → Add to Home Screen",
+        "install.step.android": "Menu → Install app",
+        "install.step.desktop": "Click the install icon in the address bar",
+        "install.dismiss": "Got it",
+        "install.close": "Dismiss install prompt",
+        "install.root": "Install UpLoop"
+      }
+    });
+  }
+
   var STEPS = {
-    ios: "点底部分享按钮 → 添加到主屏幕",
-    android: "右上角菜单 → 安装应用",
-    desktop: "地址栏右侧的安装图标"
+    ios: () => tr("install.step.ios", "点底部分享按钮 → 添加到主屏幕"),
+    android: () => tr("install.step.android", "右上角菜单 → 安装应用"),
+    desktop: () => tr("install.step.desktop", "地址栏右侧的安装图标")
   };
 
   var mounted = null;
@@ -103,7 +130,7 @@
     root.id = ROOT_ID;
     root.className = "uploop-install";
     root.setAttribute("role", "complementary");
-    root.setAttribute("aria-label", "安装 UpLoop");
+    root.setAttribute("aria-label", tr("install.root", "安装 UpLoop"));
 
     var card = document.createElement("div");
     card.className = "uploop-install-card";
@@ -111,7 +138,7 @@
     var close = document.createElement("button");
     close.type = "button";
     close.className = "uploop-install-close";
-    close.setAttribute("aria-label", "关闭安装提示");
+    close.setAttribute("aria-label", tr("install.close", "关闭安装提示"));
     close.textContent = "×";
 
     var head = document.createElement("div");
@@ -129,11 +156,11 @@
 
     var title = document.createElement("h2");
     title.className = "uploop-install-title";
-    title.textContent = "把 UpLoop 装成 App";
+    title.textContent = tr("install.title", "把 UpLoop 装成 App");
 
     var step = document.createElement("p");
     step.className = "uploop-install-step";
-    step.textContent = STEPS[platform];
+    step.textContent = STEPS[platform]();
 
     copy.appendChild(title);
     copy.appendChild(step);
@@ -143,7 +170,7 @@
     var primary = document.createElement("button");
     primary.type = "button";
     primary.className = "uploop-install-primary";
-    primary.textContent = "知道了";
+    primary.textContent = tr("install.dismiss", "知道了");
 
     card.appendChild(close);
     card.appendChild(head);

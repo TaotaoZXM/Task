@@ -89,7 +89,7 @@ describe("D1.6: index.html existing slice-tested functions are untouched", () =>
     const dock = readFileSync(join(root, "web", "js", "dock.js"), "utf8");
     assert.equal(dock.includes('id="taskDockAi"'), false);
     for (const [label, screen] of [
-      ["Home", "start"], ["My Tasks", "manage"], ["Daily Recap", "today"],
+      ["Plan", "start"], ["Task", "manage"], ["Review", "today"],
     ] as const) {
       assert.ok(dock.includes(`label: "${label}", screen: "${screen}"`), `${label} -> ${screen}`);
     }

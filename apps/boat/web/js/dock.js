@@ -6,6 +6,10 @@
   "use strict";
   var B = (window.Task = window.Task || {});
 
+  function tr(key, fallback) {
+    return (window.UpLoopI18n && window.UpLoopI18n.t) ? window.UpLoopI18n.t(key, fallback) : fallback;
+  }
+
   var AI_FACE = [
     '<svg class="task-dock-ai-face" viewBox="0 0 72 72" aria-hidden="true">',
     '<circle cx="36" cy="36" r="36" fill="#cbf53a"/>',
@@ -30,9 +34,9 @@
   };
 
   var SLOTS = [
-    { key: "home", label: "Home", screen: "start" },
-    { key: "manage", label: "My Tasks", screen: "manage" },
-    { key: "today", label: "Daily Recap", screen: "today" }
+    { key: "home", labelKey: "nav.plan", label: "Plan", screen: "start" },
+    { key: "manage", labelKey: "nav.task", label: "Task", screen: "manage" },
+    { key: "today", labelKey: "nav.review", label: "Review", screen: "today" }
   ];
 
   var SCREEN_TO_SLOT = {
@@ -59,11 +63,12 @@
     dock.id = "taskDock";
     dock.className = "task-dock";
     dock.innerHTML =
-      '<nav class="task-dock-pill" style="grid-template-columns:repeat(' + SLOTS.length + ',minmax(0,1fr))" aria-label="主导航">' +
+      '<nav class="task-dock-pill" style="grid-template-columns:repeat(' + SLOTS.length + ',minmax(0,1fr))" aria-label="" + tr("nav.main", "Main navigation") + "">' +
         SLOTS.map(function (slot) {
-          return '<button class="task-dock-item" type="button" data-dock="' + slot.key + '" aria-label="' + slot.label + '">' +
+          var label = tr(slot.labelKey, slot.label);
+          return '<button class="task-dock-item" type="button" data-dock="' + slot.key + '" aria-label="' + label + '">' +
             '<span class="task-dock-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[slot.key] + '</svg></span>' +
-            '<span>' + slot.label + '</span>' +
+            '<span data-dock-label>' + label + '</span>' +
             '<span class="task-dock-badge" hidden></span>' +
           '</button>';
         }).join("") +
@@ -71,6 +76,19 @@
     phone.appendChild(dock);
 
     var items = Array.prototype.slice.call(dock.querySelectorAll(".task-dock-item"));
+
+    function applyDockLabels() {
+      items.forEach(function (item) {
+        var slot = SLOTS.filter(function (s) { return s.key === item.dataset.dock; })[0];
+        if (!slot) return;
+        var label = tr(slot.labelKey, slot.label);
+        var span = item.querySelector("[data-dock-label]");
+        if (span) span.textContent = label;
+        item.setAttribute("aria-label", label);
+      });
+      if (window.UpLoopI18n) window.UpLoopI18n.apply(dock);
+    }
+    if (window.UpLoopI18n) window.UpLoopI18n.onChange(applyDockLabels);
 
     function go(name) {
       // Leaving any dock destination closes the Task sub-page breadcrumb and

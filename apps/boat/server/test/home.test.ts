@@ -79,7 +79,7 @@ describe("home wiring", () => {
   });
   it("leaves the Task Pull page alone: it is reached from the My Tasks board, not from the dock", () => {
     const dock = read("js/dock.js");
-    assert.ok(dock.includes('label: "Home", screen: "start"'));
+    assert.ok(dock.includes('label: "Plan", screen: "start"'));
     assert.equal(dock.includes('label: "Task Pull"'), false);
     assert.ok(dock.includes('overview: "manage"'));   // while on the pull page the My Tasks slot stays lit
     assert.ok(read("js/home.js").includes('showScreen?.("overview")'));
