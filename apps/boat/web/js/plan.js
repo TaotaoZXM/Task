@@ -20,7 +20,14 @@
         "plan.card.scheduleSub": "看时间线，安排到哪天",
         "plan.card.decompose": "任务拆解",
         "plan.card.decomposeSub": "把大任务拆成小步",
-        "plan.gridLabel": "计划入口"
+        "plan.gridLabel": "计划入口",
+        "plan.pick.title": "选一个任务来拆解",
+        "plan.pick.lede": "拆成可以一步步完成的小任务。",
+        "plan.pick.empty": "还没有任务",
+        "plan.pick.emptyHint": "先新建一个任务，再回来拆解。",
+        "plan.pick.done": "已拆解",
+        "plan.pick.open": "去拆解",
+        "plan.pick.close": "关闭"
       },
       en: {
         "plan.card.weekly": "New weekly task",
@@ -33,7 +40,14 @@
         "plan.card.scheduleSub": "Open the timeline and pick a day",
         "plan.card.decompose": "Break it down",
         "plan.card.decomposeSub": "Split a big task into small steps",
-        "plan.gridLabel": "Plan entry points"
+        "plan.gridLabel": "Plan entry points",
+        "plan.pick.title": "Pick a task to break down",
+        "plan.pick.lede": "Turn it into small steps you can finish.",
+        "plan.pick.empty": "No tasks yet",
+        "plan.pick.emptyHint": "Create a task first, then come back.",
+        "plan.pick.done": "Already broken down",
+        "plan.pick.open": "Break down",
+        "plan.pick.close": "Close"
       }
     });
   }
@@ -67,11 +81,79 @@
     else if (typeof window.showScreen === "function") window.showScreen("manage");
   }
 
-  function openDecompose() {
-    if (B.assistant && B.assistant.open) B.assistant.open({ mode: "task" });
+  var picker = null;
+
+  function taskRows() {
+    return Array.prototype.slice.call(document.querySelectorAll("#todoGroups .task-row"));
   }
 
-  var ACTIONS = { weekly: openWeekly, task: openTask, done: openDone, schedule: openSchedule, decompose: openDecompose };
+  function ensurePicker() {
+    if (picker) return picker;
+    var phone = document.querySelector(".phone");
+    if (!phone) return null;
+    picker = document.createElement("div");
+    picker.id = "planPickDialog";
+    picker.className = "review-dialog hidden";
+    picker.innerHTML =
+      '<div class="review-card">' +
+        '<div class="sheet-head"><div>' +
+          '<div class="eyebrow">BREAK DOWN</div>' +
+          '<h2 data-pick-title></h2>' +
+        '</div><button class="close" type="button" data-pick-close aria-label="×">×</button></div>' +
+        '<p data-pick-lede></p>' +
+        '<div data-pick-list></div>' +
+      '</div>';
+    phone.appendChild(picker);
+    picker.querySelector("[data-pick-close]").onclick = closePicker;
+    picker.addEventListener("click", function (event) {
+      if (event.target === picker) closePicker();
+    });
+    return picker;
+  }
+
+  function closePicker() {
+    if (picker) picker.classList.add("hidden");
+  }
+
+  function openPicker() {
+    var dialog = ensurePicker();
+    if (!dialog) return;
+    var rows = taskRows();
+    dialog.querySelector("[data-pick-title]").textContent = tr("plan.pick.title", "选一个任务来拆解");
+    dialog.querySelector("[data-pick-lede]").textContent = tr("plan.pick.lede", "拆成可以一步步完成的小任务。");
+    dialog.querySelector("[data-pick-close]").setAttribute("aria-label", tr("plan.pick.close", "关闭"));
+
+    var list = dialog.querySelector("[data-pick-list]");
+    if (!rows.length) {
+      list.innerHTML = '<div class="task-empty-state"><strong>' + tr("plan.pick.empty", "还没有任务") +
+        '</strong><p>' + tr("plan.pick.emptyHint", "先新建一个任务，再回来拆解。") + '</p></div>';
+    } else {
+      list.innerHTML = rows.map(function (row, index) {
+        var title = row.querySelector(".task-title");
+        var name = title ? title.textContent.trim() : "";
+        var hasPlan = row.classList.contains("has-task-plan");
+        return '<button type="button" class="review-row" data-pick="' + index + '">' +
+          '<div class="review-copy"><strong>' + name + '</strong>' +
+          '<small>' + (hasPlan ? tr("plan.pick.done", "已拆解") : tr("plan.pick.open", "去拆解")) + '</small></div>' +
+          '<span class="review-arrow">→</span></button>';
+      }).join("");
+      Array.prototype.forEach.call(list.querySelectorAll("[data-pick]"), function (button) {
+        button.onclick = function () {
+          var row = rows[Number(button.getAttribute("data-pick"))];
+          closePicker();
+          if (!row || !B.decomposition) return;
+          // 已有拆解方案 → 直接打开；没有 → 调用 decomposeTask 生成（它会自己判断）
+          if (typeof B.decomposition.decomposeTask === "function") B.decomposition.decomposeTask(row);
+          else if (typeof B.decomposition.open === "function") B.decomposition.open(row);
+        };
+      });
+    }
+    dialog.classList.remove("hidden");
+    var first = list.querySelector("button");
+    if (first) first.focus();
+  }
+
+  var ACTIONS = { weekly: openWeekly, task: openTask, done: openDone, schedule: openSchedule, decompose: openPicker };
 
   function render() {
     var screen = document.getElementById("planScreen");
