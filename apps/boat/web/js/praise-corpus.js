@@ -128,4 +128,121 @@
       "今晚的你很拼，记得好好休息。"
     ]
   };
+  B.praiseCorpusEn = {
+    step: [
+      "One more steady step forward.",
+      "That step is done. Keep it up.",
+      "Lovely. One step at a time, and you'll get there.",
+      "Your progress bar just grew. That's progress you can see.",
+      "You don't have to finish it all at once. You're already on your way.",
+      "“{title}” moved forward another step. Well done.",
+      "That wasn't an easy step, and you did it.",
+      "You're moving along steadily, and I'm happy for you.",
+      "Small steps count. You're doing great today.",
+      "One less step to think about. Feeling a little lighter?",
+      "Break it down step by step, and even a big task gets smaller.",
+      "{k}/{total} done. Every step counts.",
+      "{left} steps to go. Take your time.",
+      "You're in a good groove. Keep going.",
+      "You made some progress. That's one step beyond where you were."
+    ],
+    stepFirst: [
+      "You've taken the first step. The hardest part is behind you.",
+      "Getting started is a win. It gets easier from here.",
+      "You're moving! Now that you've taken the first step, the rest will flow."
+    ],
+    stepLast: [
+      "Just one last step. The finish line is right there.",
+      "One final step, and you'll have it all wrapped up.",
+      "Almost done. Give it one more push."
+    ],
+    done: [
+      "Done! You can cross this one off your mind.",
+      "Another one done. You're really capable.",
+      "“{title}” is complete. Nicely done.",
+      "You got it done, and that deserves a little praise.",
+      "You did what you said you'd do. That's impressive.",
+      "What a finish! Give yourself a round of applause.",
+      "That thing you've been putting off is done. Feel lighter?",
+      "I never worry when you take something on.",
+      "Another one wrapped up. Your list is getting shorter.",
+      "That took effort, and you handled it so well.",
+      "You did it! Remember to be happy with yourself.",
+      "One thing at a time. You're moving forward steadily.",
+      "You're more dependable today than you were yesterday.",
+      "Full marks for follow-through. Nice work.",
+      "“{title}” is done. Go get a drink of water and take a break.",
+      "It feels good to get it done, doesn't it?",
+      "You really finished something you wanted to do. That's no small thing.",
+      "I knew you could do it.",
+      "People who see things through are impressive in their own right.",
+      "You won another round. Your opponent was procrastination.",
+      "Ding! Task complete. You're shining today."
+    ],
+    planDone: [
+      "The whole checklist is done, every step accounted for. Amazing.",
+      "You made it through every step and finished the whole thing.",
+      "Break it down, take it one step at a time, and finish it all. That's your way.",
+      "You saw “{title}” through from start to finish. That sense of completion is special.",
+      "Checklist cleared! Your patience and follow-through deserve a cheer."
+    ],
+    hard: [
+      "That was tough, and you got through it. I'm impressed.",
+      "It wasn't easy, but you finished it. That patience means a lot.",
+      "You took on a real challenge and came out strong.",
+      "The hardest part is done. Be kind to yourself today.",
+      "Finishing something this challenging shows you're more capable than you think.",
+      "“{title}” wasn't easy, but you did it. Applause!"
+    ],
+    first: [
+      "Your first task of the day is done. A great start.",
+      "Off to a great start! The first one is in the bag.",
+      "With the first one done, today won't be a wasted day."
+    ],
+    three: [
+      "Task number {n} is done. You're in a great rhythm today.",
+      "That's {n} tasks already. Steady progress.",
+      "{n} tasks today. You're on a roll."
+    ],
+    many: [
+      "That's task number {n} today. You're on fire.",
+      "Already {n} tasks. How do you do it? Amazing.",
+      "{n} tasks cleared. Your productivity is off the charts today."
+    ],
+    stepNamed: [
+      "{name}, that was a great step.",
+      "{name}, you've made a little more progress. Keep going.",
+      "{name}, you're doing great today.",
+      "Steady as ever, {name}."
+    ],
+    doneNamed: [
+      "{name}, another one done. Great work.",
+      "{name}, I knew you could do it.",
+      "You did it, {name}. Give yourself a round of applause.",
+      "Well done, {name}. You wrapped that up beautifully.",
+      "When {name} gets to work, things get done."
+    ],
+    work: [
+      "Another work task cleared. You're doing great professionally.",
+      "This work task is done. Your colleagues and future self will thank you.",
+      "Professional and efficient. You wrapped that up beautifully.",
+      "Your workload just got a little lighter. You handled it well."
+    ],
+    life: [
+      "You took care of that little life task, too. That's wonderful.",
+      "Keeping life organized is a skill in itself.",
+      "You're getting life's little things in order and taking good care of yourself.",
+      "That little life task is done. Feeling more at ease?"
+    ],
+    morning: [
+      "Getting things moving first thing. Today is off to a good start.",
+      "Morning focus is precious, and you made great use of it.",
+      "You've made progress before noon. You're already ahead."
+    ],
+    night: [
+      "You're still making progress this late. Once you're done, get some rest.",
+      "It's late and you're still at it. Finish this bit, then get a good night's sleep.",
+      "You've worked hard tonight. Remember to get some rest."
+    ]
+  };
 })();

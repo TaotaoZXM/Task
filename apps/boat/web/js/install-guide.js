@@ -131,6 +131,7 @@
     root.className = "uploop-install";
     root.setAttribute("role", "complementary");
     root.setAttribute("aria-label", tr("install.root", "安装 UpLoop"));
+    root.setAttribute("data-platform", platform);
 
     var card = document.createElement("div");
     card.className = "uploop-install-card";
@@ -216,6 +217,22 @@
     mounted = buildCard(platform);
     document.body.appendChild(mounted);
     return mounted;
+  }
+
+  if (window.UpLoopI18n && window.UpLoopI18n.onChange) {
+    window.UpLoopI18n.onChange(function () {
+      var node = document.getElementById(ROOT_ID);
+      if (!node) return;
+      var t = node.querySelector(".uploop-install-title");
+      if (t) t.textContent = tr("install.title", "把 UpLoop 装成 App");
+      var stepEl = node.querySelector(".uploop-install-step");
+      var platform = node.getAttribute("data-platform") || "desktop";
+      if (stepEl && STEPS[platform]) stepEl.textContent = STEPS[platform]();
+      var primary = node.querySelector(".uploop-install-primary");
+      if (primary) primary.textContent = tr("install.dismiss", "知道了");
+      var closeBtn = node.querySelector(".uploop-install-close");
+      if (closeBtn) closeBtn.setAttribute("aria-label", tr("install.close", "关闭安装提示"));
+    });
   }
 
   window.UpLoopInstallGuide = { mount: mount };

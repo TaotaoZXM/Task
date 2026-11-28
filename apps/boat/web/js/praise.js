@@ -4,6 +4,26 @@
 (function () {
   "use strict";
   const B = (window.Task = window.Task || {});
+  const translations = {
+    zh: {
+      "praise.heading": "AI 鼓励：完成任务或推进一步时夸夸你",
+      "praise.settingsLabel": "AI 鼓励方式",
+      "praise.off": "关闭",
+      "praise.text": "文字",
+      "praise.voice": "文字 + 语音",
+      "praise.readAloud": "朗读这句鼓励"
+    },
+    en: {
+      "praise.heading": "AI encouragement: a little praise when you finish a task or make progress",
+      "praise.settingsLabel": "AI encouragement mode",
+      "praise.off": "Off",
+      "praise.text": "Text",
+      "praise.voice": "Text + voice",
+      "praise.readAloud": "Read this encouragement aloud"
+    }
+  };
+  if (window.UpLoopI18n && window.UpLoopI18n.register) window.UpLoopI18n.register(translations);
+  const tr = (key, fallback) => window.UpLoopI18n && window.UpLoopI18n.t ? window.UpLoopI18n.t(key, fallback) : fallback;
   const KEY = "task.praise.mode", MODES = ["off", "text", "voice"], KEEP = 10;
   const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>';
   const recent = [];
@@ -32,7 +52,9 @@
   }
   /** Which corpus pools apply to this event, with weights. The general pool is always there, so the specific ones come up often but not every time. */
   function pools(ev, hour) {
-    const C = B.praiseCorpus || {}, out = [], add = (name, w) => { if (C[name] && C[name].length) out.push([C[name], w]); };
+    const en = window.UpLoopI18n && window.UpLoopI18n.getLang && window.UpLoopI18n.getLang() === "en";
+    const C = en ? (B.praiseCorpusEn || B.praiseCorpus || {}) : (B.praiseCorpus || {});
+    const out = [], add = (name, w) => { if (C[name] && C[name].length) out.push([C[name], w]); };
     if (ev.type === "step") {
       add("step", 3);
       if (ev.k === 1) add("stepFirst", 2);
@@ -187,7 +209,7 @@
     timer = setTimeout(() => hide(), 5200);
     toast = el;
   }
-  const sayButton = (text, inline) => '<button type="button" class="pr-say' + (inline ? " pr-say-inline" : "") + '" data-pr-say data-text="' + esc(text) + '" aria-label="朗读这句鼓励">' + SPEAKER + '</button>';
+  const sayButton = (text, inline) => '<button type="button" class="pr-say' + (inline ? " pr-say-inline" : "") + '" data-pr-say data-text="' + esc(text) + '" aria-label="' + esc(tr("praise.readAloud", "朗读这句鼓励")) + '">' + SPEAKER + '</button>';
 
   /** Called by the app when a step is ticked or a task is finished. Never throws: encouragement must not break the task flow. */
   function notify(ev) {
@@ -215,7 +237,17 @@
   function paint() {
     if (!document.querySelectorAll) return;
     const m = mode();
-    document.querySelectorAll("[data-pr]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.pr === m)));
+    document.querySelectorAll("[data-pr]").forEach(b => {
+      b.setAttribute("aria-checked", String(b.dataset.pr === m));
+      const key = b.dataset.pr === "off" ? "praise.off" : b.dataset.pr === "voice" ? "praise.voice" : "praise.text";
+      const fallback = b.dataset.pr === "off" ? "关闭" : b.dataset.pr === "voice" ? "文字 + 语音" : "文字";
+      b.textContent = tr(key, fallback);
+    });
+    if (!document.querySelector) return;
+    const group = document.querySelector('.pr-seg[role="radiogroup"]');
+    if (group) group.setAttribute("aria-label", tr("praise.settingsLabel", "AI 鼓励方式"));
+    const heading = document.querySelector(".pr-set .module-lead");
+    if (heading) heading.textContent = tr("praise.heading", "AI 鼓励：完成任务或推进一步时夸夸你");
   }
   function onClick(event) {
     const t = event.target;
@@ -226,6 +258,7 @@
     if (pick) { setMode(pick.dataset.pr); if (pick.dataset.pr !== "off") notify({ type: "done", n: 2 }); return; }
     if (t.closest(".pr-toast")) hide();
   }
+  if (window.UpLoopI18n && window.UpLoopI18n.onChange) window.UpLoopI18n.onChange(paint);
   if (typeof document !== "undefined" && document.addEventListener) {
     document.addEventListener("click", onClick);
     document.addEventListener("pointerdown", prime, { once: true, capture: true });

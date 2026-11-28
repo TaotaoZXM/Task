@@ -2,6 +2,7 @@
    explicitly saved links are drawn as relationships. */
 (function () {
   "use strict";
+  var WS_LABEL_KEYS = { home: 'ws.today', todo: 'ws.todo', done: 'ws.done', routine: 'ws.checklist' };
   var tr = (k, f) => (window.UpLoopI18n && window.UpLoopI18n.t) ? window.UpLoopI18n.t(k, f) : f;
   const B = window.Task = window.Task || {};
   const escape = value => B.escape(String(value ?? ""));
@@ -256,7 +257,7 @@
     try { sessionStorage.setItem("task-manage-section", name === "all" ? view : name); } catch {}
     const screen = document.getElementById(name + "Screen");
     screen.prepend(tabs); tabs.hidden = false;
-    tabs.innerHTML = '<header class="ws-bar"><h1>' + tr('nav.task', 'My Tasks') + '</h1><button type="button" class="ws-add" id="wsManageAdd" aria-label="' + tr('common.add', '新增') + '">＋</button></header><nav class="ws-manage-tabs ws-chips" aria-label="管理内容">' + [["home","今天"],["todo","To-do"],["done","Done"],["routine","Checklist"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + (key === cur ? 'page' : 'false') + '" aria-pressed="' + (key === cur) + '">' + tr('ws.' + key, label) + '</button>').join('') + '</nav>';
+    tabs.innerHTML = '<header class="ws-bar"><h1>' + tr('nav.task', 'My Tasks') + '</h1><button type="button" class="ws-add" id="wsManageAdd" aria-label="' + tr('common.add', '新增') + '">＋</button></header><nav class="ws-manage-tabs ws-chips" aria-label="管理内容">' + [["home","今天"],["todo","To-do"],["done","Done"],["routine","Checklist"]].map(([key,label]) => '<button type="button" data-manage="' + key + '" aria-current="' + (key === cur ? 'page' : 'false') + '" aria-pressed="' + (key === cur) + '">' + tr(WS_LABEL_KEYS[key] || ('ws.' + key), label) + '</button>').join('') + '</nav>';
     tabs.querySelectorAll("[data-manage]").forEach(button => button.onclick = () => navigate("manage", button.dataset.manage));
     // One add button per section, in the compact bar; the screens' own headers are hidden by CSS.
     tabs.querySelector("#wsManageAdd").onclick = () => {
