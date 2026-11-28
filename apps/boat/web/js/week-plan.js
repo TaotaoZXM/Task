@@ -45,7 +45,7 @@
         "week.backTodo": "回到待办",
         "week.emptyTitle": "还没有要花几天完成的长任务",
         "week.emptyHint": "单次待办、循环和拆解都还在原来的入口。这里只用来安排一件更大、要分到几天里的事。",
-        "week.meta.today": "长任务 · 第 {n}/{total} 天 · {scenario}",
+        "week.meta.today": "第 {n}/{total} 天 · {scenario}",
         "week.meta.current": "{done}/{total} · {scope} · 当前：{title}（第 {n}/{len} 天）",
         "week.meta.done": "{done}/{total} · {scope} · 全部完成",
         "week.meta.overdue": "{done}/{total} · 已过安排日，还有 {left} 天没勾完",
@@ -57,8 +57,7 @@
         "week.block.dayOf": "第 {n}/{total} 天",
         "week.checkToday": "勾掉今天",
         "week.uncheckToday": "取消今天的勾选",
-        "week.reschedule": "改到哪几天",
-        "week.deleteBlock": "删除这段",
+        "week.deleteBlock": "删除这一段",
         "week.note": "勾选按天算：跨两天的一段要在这两天各勾一次。同一天若有几段，每段都要勾。整件长任务在全部安排日都勾完后，才算完成。",
         "week.todaySlice": "今天这一段",
         "week.allDay": "全天"
@@ -97,7 +96,7 @@
         "week.backTodo": "Back to to-do",
         "week.emptyTitle": "No long task that needs a few days yet",
         "week.emptyHint": "One-off tasks, repeats and breakdowns still use the usual entry. This is only for a bigger piece of work spread across days.",
-        "week.meta.today": "Long task · day {n}/{total} · {scenario}",
+        "week.meta.today": "Day {n}/{total} · {scenario}",
         "week.meta.current": "{done}/{total} · {scope} · Now: {title} (day {n}/{len})",
         "week.meta.done": "{done}/{total} · {scope} · All done",
         "week.meta.overdue": "{done}/{total} · Past the planned days, {left} still open",
@@ -109,7 +108,6 @@
         "week.block.dayOf": "Day {n}/{total}",
         "week.checkToday": "Check off today",
         "week.uncheckToday": "Undo today’s check",
-        "week.reschedule": "Move to other days",
         "week.deleteBlock": "Remove this stretch",
         "week.note": "Progress counts each scheduled day of each stretch. If two stretches share a day, check both. The long task is done when every scheduled day is checked.",
         "week.todaySlice": "Today’s stretch",
@@ -245,7 +243,7 @@
     var weekStart = isYmd(task && task.weekStart) ? task.weekStart : defaultWindowStart({ blocks: blocks, weekStart: task && task.weekStart });
     return {
       id: String(task && task.id || uid("week_")),
-      title: String(task && task.title || "").trim() || tr("week.untitled", "长任务"),
+      title: String(task && task.title || "").trim(),
       scenario: task && task.scenario === "work" ? "work" : "life",
       project: task && task.scenario === "work" ? String(task.project || "") : "",
       weekStart: weekStart,
@@ -470,7 +468,7 @@
           return "<i class=\"" + tickClass(task, day, today) + "\"></i>";
         }).join("");
         card.innerHTML = '<div class="week-plan-card-top"><div><div class="task-title"></div><div class="meta"></div></div><span class="go">›</span></div><div class="week-ticks" aria-hidden="true">' + ticks + "</div>";
-        card.querySelector(".task-title").textContent = task.title;
+        card.querySelector(".task-title").textContent = displayTitle(task);
         card.querySelector(".meta").textContent = parentMeta(task, today);
         card.onclick = function () { openDetail(task.id); };
         section.appendChild(card);
@@ -541,8 +539,8 @@
     main.type = "button";
     main.className = "task-main";
     main.innerHTML = '<span class="task-title"></span><span class="meta"></span>';
-    main.querySelector(".task-title").textContent = block.title;
-    main.querySelector(".meta").textContent = tr("week.meta.today", "长任务 · 第 {n}/{total} 天 · {scenario}")
+    main.querySelector(".task-title").textContent = spanLabel(task, block);
+    main.querySelector(".meta").textContent = tr("week.meta.today", "第 {n}/{total} 天 · {scenario}")
       .replace("{n}", String(n)).replace("{total}", String(total)).replace("{scenario}", scenario);
     main.onclick = function () { openDetail(task.id); };
     row.append(check, main);
@@ -755,9 +753,28 @@
     host.onpointercancel = function () { start = null; };
   }
 
+  function isUntitled(name) {
+    var s = String(name || "").trim();
+    if (!s) return true;
+    return s === tr("week.untitled", "长任务") || s === "长任务" || s === "Long task";
+  }
+
+  function displayTitle(task) {
+    var title = String(task && task.title || "").trim();
+    if (!isUntitled(title)) return title;
+    var blocks = (task && task.blocks) || [];
+    var i, blockTitle;
+    for (i = 0; i < blocks.length; i++) {
+      blockTitle = String(blocks[i].title || "").trim();
+      if (blockTitle && !isUntitled(blockTitle)) return blockTitle;
+    }
+    return "";
+  }
+
   function spanLabel(task, block) {
-    var taskTitle = String(task && task.title || "").trim();
+    var taskTitle = displayTitle(task);
     var blockTitle = String(block && block.title || "").trim();
+    if (isUntitled(blockTitle)) blockTitle = "";
     if (taskTitle && blockTitle && blockTitle !== taskTitle) return taskTitle + " · " + blockTitle;
     return taskTitle || blockTitle;
   }
@@ -803,17 +820,6 @@
     return rows;
   }
 
-  function occupiedDays(windowStart, excludeId) {
-    var set = {};
-    var windowEnd = shiftKey(windowStart, 6);
-    foreignSpans(windowStart, excludeId).forEach(function (row) {
-      var start = row.block.startDay < windowStart ? windowStart : row.block.startDay;
-      var end = row.block.endDay > windowEnd ? windowEnd : row.block.endDay;
-      daysIn(start, end).forEach(function (day) { set[day] = true; });
-    });
-    return set;
-  }
-
   function paintStrip(host, weekStart, opts) {
     opts = opts || {};
     var today = todayKey();
@@ -822,7 +828,6 @@
     if (!host) return;
     host.classList.toggle("is-work", !!(task && task.scenario === "work"));
     host.classList.toggle("is-life", !!(task && task.scenario !== "work"));
-    var occupied = opts.showOthers ? occupiedDays(weekStart, opts.excludeId || "") : {};
     host.innerHTML = weekDays(weekStart).map(function (day) {
       var classes = [];
       if (day === today) classes.push("is-today");
@@ -836,7 +841,6 @@
         if (found.length && day === today && found.some(function (block) { return !block.checks[day]; })) classes.push("is-current");
         if (found.length && !range) classes.push("is-span");
       }
-      if (occupied[day]) classes.push("is-occupied");
       return '<button type="button" data-week-day="' + day + '" class="' + classes.join(" ") + '"><span>' +
         WEEKDAYS[weekdayIndex(day)] + "</span><strong>" + Number(day.slice(-2)) + "</strong></button>";
     }).join("");
@@ -930,25 +934,20 @@
       var cls = "week-block";
       if (isBlockDone(block)) cls += " is-done";
       else if (today >= block.startDay && today <= block.endDay) cls += " is-current";
+      if (movingId === block.id) cls += " is-moving";
       return '<div class="' + cls + '" data-block-id="' + esc(block.id) + '">' +
-        '<div class="week-block-title"></div><div class="week-block-meta"></div>' +
-        '<div class="week-block-tools">' +
-          '<button type="button" data-reschedule="' + esc(block.id) + '">' + esc(tr("week.reschedule", "改到哪几天")) + "</button>" +
-          '<button type="button" class="danger" data-delete-block="' + esc(block.id) + '">' + esc(tr("week.deleteBlock", "删除这段")) + "</button>" +
-        "</div></div>";
+        '<div class="week-block-main"><div class="week-block-title"></div><div class="week-block-meta"></div></div>' +
+        '<button type="button" class="week-block-delete" data-delete-block="' + esc(block.id) + '" aria-label="' + esc(tr("week.deleteBlock", "删除这一段")) + '">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 7h14M10 7V5h4v2M8 7l1 12h6l1-12"/></svg></button></div>';
     }).join("");
     listEl.querySelectorAll(".week-block").forEach(function (node) {
       var block = draft.blocks.filter(function (item) { return item.id === node.getAttribute("data-block-id"); })[0];
       if (!block) return;
-      node.querySelector(".week-block-title").textContent = block.title;
+      node.querySelector(".week-block-title").textContent = spanLabel(draft, block);
       node.querySelector(".week-block-meta").textContent = blockMetaText(block, today);
-    });
-    listEl.querySelectorAll("[data-reschedule]").forEach(function (button) {
-      button.onclick = function () {
-        var id = button.getAttribute("data-reschedule");
-        var block = draft.blocks.filter(function (item) { return item.id === id; })[0];
-        movingId = id;
-        selection = block ? { start: block.startDay, end: block.endDay } : { start: "", end: "" };
+      node.querySelector(".week-block-main").onclick = function () {
+        movingId = block.id;
+        selection = { start: block.startDay, end: block.endDay };
         notice = tr("week.sheet.hint", "先点一天，再点另一天，就能圈住跨几天的一段。窗口可以按天往后滑，一段也可以跨过周末。");
         paintSheet();
       };
@@ -1122,7 +1121,7 @@
         '<button class="sheet-submit" type="button" data-week-adjust>' + esc(tr("week.adjust", "调整安排")) + "</button>" +
         '<button class="sheet-submit primary" type="button" data-week-todo>' + esc(tr("week.backTodo", "回到待办")) + "</button>" +
       "</div>";
-    host.querySelector(".week-plan-title").textContent = task.title;
+    host.querySelector(".week-plan-title").textContent = displayTitle(task);
     host.querySelector("[data-week-detail-meta]").textContent =
       tr("week.detail.progress", "{scenario} · {done}/{total} 天已勾")
         .replace("{scenario}", scenario)
@@ -1154,7 +1153,7 @@
     listEl.querySelectorAll(".week-block").forEach(function (node) {
       var block = task.blocks.filter(function (item) { return item.id === node.getAttribute("data-block-id"); })[0];
       if (!block) return;
-      node.querySelector(".week-block-title").textContent = block.title;
+      node.querySelector(".week-block-title").textContent = spanLabel(task, block);
       var meta = blockMetaText(block, today);
       if (cur && cur.block.id === block.id && today >= block.startDay && today <= block.endDay) {
         if (!block.checks[today] && daysIn(block.startDay, block.endDay).some(function (d) { return d < today && block.checks[d]; })) {

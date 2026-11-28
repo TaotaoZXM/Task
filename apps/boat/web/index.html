@@ -1122,7 +1122,7 @@ const adoptWeekBoardTodos=state=>{
     for(let day=start;day&&day<=end;day=shiftKeyLocal(day,1))checks[day]=false;
     added.push({
       id:String(item.id||('week_'+Date.now()+'_'+added.length)),
-      title:String(item.title||'').trim()||'长任务',
+      title:String(item.title||'').trim(),
       scenario:item.scenario==='work'?'work':'life',
       project:item.scenario==='work'?String(item.project||''):'',
       weekStart,
