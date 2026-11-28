@@ -10,12 +10,14 @@
   if (window.UpLoopI18n && window.UpLoopI18n.register) {
     window.UpLoopI18n.register({
       zh: {
-        "form.depends.none": "选择任务",
+        "form.depends.none": "选择任务（可不选）",
+        "form.depends.clear": "清空选择",
         "form.depends.empty": "还没有可选任务",
         "form.depends.count": "已选 {count} 项"
       },
       en: {
-        "form.depends.none": "Select tasks",
+        "form.depends.none": "Select tasks (optional)",
+        "form.depends.clear": "Clear",
         "form.depends.empty": "No tasks to pick",
         "form.depends.count": "{count} selected"
       }
@@ -60,13 +62,28 @@
         menu.innerHTML = '<div class="depends-empty">' + tr("form.depends.empty", "还没有可选任务") + "</div>";
         return;
       }
-      menu.innerHTML = list.map(function (option, index) {
+      var hasPicked = list.some(function (option) { return option.selected; });
+      var clearRow = hasPicked
+        ? '<button type="button" class="depends-option depends-clear" data-clear>' +
+          '<span class="tick" aria-hidden="true">×</span><span>' + tr("form.depends.clear", "清空选择") + "</span></button>"
+        : "";
+      menu.innerHTML = clearRow + list.map(function (option, index) {
         var on = option.selected;
         return '<button type="button" class="depends-option' + (on ? " is-selected" : "") +
           '" role="option" aria-selected="' + on + '" data-index="' + index + '">' +
           '<span class="tick" aria-hidden="true">' + (on ? "✓" : "") + "</span>" +
           "<span>" + option.textContent + "</span></button>";
       }).join("");
+      var clear = menu.querySelector("[data-clear]");
+      if (clear) {
+        clear.onclick = function (event) {
+          event.preventDefault();
+          options().forEach(function (option) { option.selected = false; });
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+          renderMenu();
+          syncLabel();
+        };
+      }
       Array.prototype.forEach.call(menu.querySelectorAll("[data-index]"), function (button) {
         button.onclick = function (event) {
           event.preventDefault();
