@@ -572,7 +572,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="eventSheet" class="sheet hidden"><div class="sheet-panel"><div class="sheet-head"><div><div class="eyebrow">NEW DONE EVENT</div><h2>记录完成事件</h2></div><button class="close" data-close="eventSheet">×</button></div><form class="form task-entry-form">
     <label>完成内容<input id="newDoneTitle" placeholder="例如：整理完了房间"></label>
     <div class="form-field"><span>场景</span><input type="hidden" id="newDoneScenario" value="life"><div class="choices scenario-choice"><button type="button" class="choice active" data-scenario="life">生活</button><button type="button" class="choice" data-scenario="work">工作</button></div></div>
-    <div class="form-field"><span>循环任务</span><input type="checkbox" id="newDoneRepeatToggle" class="task-loop-state" aria-hidden="true" tabindex="-1"><div class="choices loop-choice" role="radiogroup" aria-label="循环任务"><button type="button" class="choice active" data-loop="false" role="radio" aria-checked="true">不循环</button><button type="button" class="choice" data-loop="true" role="radio" aria-checked="false">循环</button></div></div><label class="task-repeat-days hidden" id="newDoneRepeatField">连续循环天数（含今天）<input id="newDoneRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
     <div class="form-field"><span>完成日期</span><div class="datetime-row"><button type="button" class="deadline-date is-empty" id="newDoneDate">完成日期</button><input type="date" id="newDoneDateInput" class="native-date" tabindex="-1" aria-hidden="true"><input type="time" id="newDoneTime" value="18:00"></div></div>
     <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldEvent">＋ 新增项目</button></div><div id="newProjectFieldEvent" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><div class="task-add-actions is-single"><button class="sheet-submit">加入 Done</button></div>
   </form></div></div>
@@ -1856,9 +1855,6 @@ document.addEventListener('click',event=>{
 document.getElementById('newTodo').onclick=()=>openNewTask('');
 const openDoneForm=()=>{
   if(!requireAccount())return;
-  document.getElementById('newDoneRepeatToggle').checked=false;
-  document.getElementById('newDoneRepeatField').classList.add('hidden');
-  document.getElementById('newDoneRepeatDays').value='7';
   setScenarioChoice('newDoneScenario','life');
   const now=new Date();
   document.getElementById('newDoneDateInput').value=dateKey(now);
@@ -2151,9 +2147,6 @@ document.getElementById('newTodo').onclick=()=>openNewTask('');
 function addDoneEvent(){
   const title=document.getElementById('newDoneTitle').value.trim();
   if(!title)return;
-  const isRepeating=document.getElementById('newDoneRepeatToggle').checked;
-  const repeatDays=Number(document.getElementById('newDoneRepeatDays').value);
-  if(isRepeating&&(!Number.isInteger(repeatDays)||repeatDays<1||repeatDays>365)){document.getElementById('newDoneRepeatDays').focus();return;}
   const difficulty='easy';
   const scenario=document.getElementById('newDoneScenario').value||'life';
   const projectButton=document.querySelector('#eventSheet .project-list .project.active');
@@ -2161,7 +2154,6 @@ function addDoneEvent(){
   const priority='other';
   const date=document.querySelector('#eventSheet input[type="date"]').value;
   const time=document.querySelector('#eventSheet input[type="time"]').value;
-  if(isRepeating&&!taskLimitAllows(0,{startDay:shiftDayKey(date||dateKey(new Date()),1),repeatDays})){document.getElementById('capacityAlert').classList.remove('hidden');return;}
   const completed=date?new Date(date+'T'+(time||'12:00')).getTime():Date.now();
   const display=date?new Date(completed).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'今天';
   const row=document.createElement('div');
@@ -2190,7 +2182,6 @@ function addDoneEvent(){
   renderReviewList();
   renderCal();
   persistAppState();
-  if(isRepeating){repeatTasks.push({id:'repeat_'+Date.now(),title,project,priority,scenario:row.dataset.scenario,reviewRequired:row.dataset.reviewRequired==='true',startDay:shiftDayKey(date||dateKey(new Date()),1),repeatDays});persistAppState();}
   if(window.Task&&typeof window.Task.goPlanHomeIfNeeded==='function')window.Task.goPlanHomeIfNeeded();
 }
 document.querySelector('#eventSheet form').onsubmit=event=>{event.preventDefault();addDoneEvent()};
@@ -2246,7 +2237,6 @@ document.querySelectorAll('.scenario-choice [data-scenario]').forEach(button=>bu
   const setRepeatChoice=(inputId,repeating)=>{const input=document.getElementById(inputId);if(!input)return;input.checked=Boolean(repeating);const group=input.closest('.form-field')?.querySelector('.loop-choice');group?.querySelectorAll('[data-loop]').forEach(button=>{const active=(button.dataset.loop==='true')===input.checked;button.classList.toggle('active',active);button.setAttribute('aria-checked',String(active));});input.dispatchEvent(new Event('change',{bubbles:true}));};
 window.setTaskRepeatChoice=setRepeatChoice;
 document.querySelectorAll('.loop-choice [data-loop]').forEach(button=>button.onclick=()=>setRepeatChoice(button.closest('.form-field').querySelector('input[type="checkbox"]').id,button.dataset.loop==='true'));
-document.getElementById('newDoneRepeatToggle').onchange=event=>{document.getElementById('newDoneRepeatField').classList.toggle('hidden',!event.target.checked);};
 document.getElementById('newTaskRepeatToggle').onchange=event=>{document.getElementById('newTaskRepeatField').classList.toggle('hidden',!event.target.checked);document.getElementById('taskDeadlineField').classList.remove('hidden');};
 
 document.querySelectorAll('.choices:not(.scenario-choice):not(.loop-choice)').forEach(group=>group.querySelectorAll('.choice:not([data-task-difficulty])').forEach(choice=>choice.onclick=()=>{

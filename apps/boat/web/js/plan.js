@@ -80,9 +80,8 @@
   };
 
   function openWeekly() {
-    if (typeof window.showScreen === "function") window.showScreen("todo");
-    if (B.workspace && typeof B.workspace.navigate === "function") B.workspace.navigate("manage", "todo");
-    if (B.weekPlan && typeof B.weekPlan.openCreate === "function") B.weekPlan.openCreate();
+    wantPlanHome();
+    if (B.weekPlan && typeof B.weekPlan.openCreate === "function") B.weekPlan.openCreate({ from: "plan" });
     else if (B.weekPlan && typeof B.weekPlan.open === "function") B.weekPlan.open();
   }
 

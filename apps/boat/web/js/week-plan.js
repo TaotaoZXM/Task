@@ -650,9 +650,9 @@
       "</div>";
     phone.appendChild(sheet);
     sheet.addEventListener("click", function (event) {
-      if (event.target === sheet) closeSheet();
+      if (event.target === sheet) finishSheet();
     });
-    sheet.querySelector("[data-week-close]").onclick = closeSheet;
+    sheet.querySelector("[data-week-close]").onclick = finishSheet;
     sheet.querySelector("[data-week-form]").onsubmit = function (event) {
       event.preventDefault();
       commitDraft();
@@ -994,10 +994,10 @@
     var saveBtn = actions.querySelector("[data-week-save]");
     if (saveBtn) saveBtn.onclick = commitDraft;
     var cancelBtn = actions.querySelector("[data-week-cancel]");
-    if (cancelBtn) cancelBtn.onclick = closeSheet;
+    if (cancelBtn) cancelBtn.onclick = finishSheet;
     var deleteBtn = actions.querySelector("[data-week-delete]");
     if (deleteBtn) deleteBtn.onclick = function () {
-      if (draft && draft.id) { removeTask(draft.id); closeSheet(); listSignature = ""; save(); goTodo(); }
+      if (draft && draft.id) { removeTask(draft.id); closeSheet(); listSignature = ""; save(); finishSheet(); }
     };
   }
 
@@ -1030,9 +1030,23 @@
     closeSheet();
     listSignature = "";
     save();
-    if (isNew) { goPlan(); return; }
+    if (isNew) { finishSheet(); return; }
     goTodo();
     openDetail(saved.id);
+  }
+
+  var sheetReturn = "todo";
+
+  function finishSheet() {
+    var dest = sheetReturn;
+    closeSheet();
+    sheetReturn = "todo";
+    if (dest === "plan") {
+      if (B.planReturn) B.planReturn = false;
+      goPlan();
+      return;
+    }
+    goTodo();
   }
 
   function closeSheet() {
@@ -1045,7 +1059,8 @@
 
   function openCreate(preset) {
     if (typeof window.requireAccount === "function" && !window.requireAccount()) return;
-    goTodo();
+    sheetReturn = (preset && preset.from === "plan") || B.planReturn ? "plan" : "todo";
+    if (sheetReturn !== "plan") goTodo();
     ensureSheet();
     draft = normalizeTask({
       title: (preset && preset.title) || "",
@@ -1068,6 +1083,7 @@
   function openEdit(id) {
     var task = findById(id);
     if (!task) return;
+    sheetReturn = "todo";
     ensureSheet();
     draft = normalizeTask(task);
     draft.weekStart = defaultWindowStart(draft);
