@@ -568,7 +568,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="form-field"><span>场景</span><input type="hidden" id="newDoneScenario" value="life"><div class="choices scenario-choice"><button type="button" class="choice active" data-scenario="life">生活</button><button type="button" class="choice" data-scenario="work">工作</button></div></div>
     <div class="form-field"><span>循环任务</span><input type="checkbox" id="newDoneRepeatToggle" class="task-loop-state" aria-hidden="true" tabindex="-1"><div class="choices loop-choice" role="radiogroup" aria-label="循环任务"><button type="button" class="choice active" data-loop="false" role="radio" aria-checked="true">不循环</button><button type="button" class="choice" data-loop="true" role="radio" aria-checked="false">循环</button></div></div><label class="task-repeat-days hidden" id="newDoneRepeatField">连续循环天数（含今天）<input id="newDoneRepeatDays" type="number" min="1" max="365" step="1" value="7" inputmode="numeric"></label>
     <div class="form-field"><span>完成日期</span><div class="datetime-row"><button type="button" class="deadline-date is-empty" id="newDoneDate">完成日期</button><input type="date" id="newDoneDateInput" class="native-date" tabindex="-1" aria-hidden="true"><input type="time" id="newDoneTime" value="18:00"></div></div>
-    <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldEvent">＋ 新增项目</button></div><div id="newProjectFieldEvent" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><button class="sheet-submit">加入 Done</button>
+    <div class="form-field project-picker hidden"><span>项目</span><input class="project-search" type="search" placeholder="搜索项目" autocomplete="off"><div class="project-list"><button type="button" class="project new-project" data-project-new="newProjectFieldEvent">＋ 新增项目</button></div><div id="newProjectFieldEvent" class="new-project-field hidden"><input placeholder="输入新项目名称"><button type="button" class="project-create">添加</button></div></div><div class="task-add-actions is-single"><button class="sheet-submit">加入 Done</button></div>
   </form></div></div>
   <div id="reviewDialog" class="review-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK REVIEW</div><h2 id="reviewDialogTitle"></h2></div><button class="close" data-close="reviewDialog">×</button></div><p>留下一句话就够了，完成文字输入，即完成这次复盘</p><textarea id="reviewText" maxlength="200" placeholder="这次有什么值得记住的？"></textarea><div class="review-footer"><span><b id="reviewCount">0</b>/200</span><button class="review-done" id="reviewDone" disabled>完成复盘</button></div></div></div>
   <div id="deleteDialog" class="review-dialog hidden"><div class="review-card delete-card"><div class="sheet-head"><div><div class="eyebrow">DELETE</div><h2 data-i18n="delete.title">确认删除</h2></div><button class="close" data-close="deleteDialog" aria-label="关闭删除确认" data-i18n-aria="delete.close">×</button></div><p id="deleteDialogText" data-i18n="delete.lede">删除后无法恢复，确认删除这项内容吗？</p><div class="delete-actions"><button id="deleteCancel" class="delete-cancel" type="button" data-i18n="common.cancel">取消</button><button id="deleteConfirm" class="delete-confirm" type="button" data-i18n="delete.confirm">确认删除</button></div></div></div>
@@ -1860,6 +1860,7 @@ const openDoneForm=()=>{
   document.querySelector('#eventSheet input[type="time"]').value=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   document.getElementById('eventSheet').classList.remove('hidden');
 };
+window.openDoneForm=openDoneForm;
 const doneDateLabel=key=>{if(!key)return'完成日期';const d=new Date(key+'T12:00:00');return(d.getMonth()+1)+'月'+d.getDate()+'日';};
 document.getElementById('newDoneDate').onclick=()=>{const input=document.getElementById('newDoneDateInput');if(input.showPicker){try{input.showPicker();}catch(error){input.focus();}}else input.click();};
 document.getElementById('newDoneDateInput').onchange=event=>{document.getElementById('newDoneDate').textContent=doneDateLabel(event.target.value);document.getElementById('newDoneDate').classList.toggle('is-empty',!event.target.value);};
@@ -2089,6 +2090,7 @@ function addTaskToList(plan=null){
     persistAppState();
     document.getElementById('todoSheet').classList.add('hidden');
     document.getElementById('newTaskTitle').value='';
+  if(window.Task&&typeof window.Task.goPlanHomeIfNeeded==='function')window.Task.goPlanHomeIfNeeded();
     return;
   }
   if(!taskLimitAllows(1)){document.getElementById('capacityAlert').classList.remove('hidden');return;}
@@ -2135,6 +2137,7 @@ function addTaskToList(plan=null){
   updateCounts();
   applyTodoFilters();
   persistAppState();
+  if(window.Task&&typeof window.Task.goPlanHomeIfNeeded==='function')window.Task.goPlanHomeIfNeeded();
 }
 document.querySelector('#todoSheet form').onsubmit=event=>{event.preventDefault();addTaskToList()};
 document.getElementById('newTodo').onclick=()=>openNewTask('');
@@ -2181,6 +2184,7 @@ function addDoneEvent(){
   renderCal();
   persistAppState();
   if(isRepeating){repeatTasks.push({id:'repeat_'+Date.now(),title,project,priority,scenario:row.dataset.scenario,reviewRequired:row.dataset.reviewRequired==='true',startDay:shiftDayKey(date||dateKey(new Date()),1),repeatDays});persistAppState();}
+  if(window.Task&&typeof window.Task.goPlanHomeIfNeeded==='function')window.Task.goPlanHomeIfNeeded();
 }
 document.querySelector('#eventSheet form').onsubmit=event=>{event.preventDefault();addDoneEvent()};
 function bindFilterOption(control,option){

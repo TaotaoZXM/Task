@@ -37,13 +37,13 @@
 .assistant .as-welcome .as-bar { width:100%; }
 .assistant .as-note { min-height:19px; margin:10px 0 0; font-size:12px; line-height:1.55; color:var(--muted); text-align:center; }
 .assistant .as-note.is-error { color:var(--danger-text); }
-.assistant .as-modes { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:20px; }
-.assistant .as-mode { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; gap:1px 10px; align-items:center; padding:13px 14px; border:1px solid var(--line); border-radius:18px; background:var(--surface); text-align:left; transition:border-color .15s ease, transform .1s ease; }
-.assistant .as-mode:hover { border-color:var(--line-active); }
-.assistant .as-mode:active { transform:scale(.98); }
-.assistant .as-mode svg { grid-row:1 / 3; width:26px; height:26px; fill:none; stroke:var(--accent-text); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
-.assistant .as-mode b { font-size:14px; font-weight:600; color:var(--text); }
-.assistant .as-mode small { font-size:11px; line-height:1.4; color:var(--muted); }
+.assistant .as-modes, #planGrid.as-modes { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:20px; }
+.assistant .as-mode, #planGrid .as-mode { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; gap:1px 10px; align-items:center; padding:13px 14px; border:1px solid var(--line); border-radius:18px; background:var(--surface); text-align:left; transition:border-color .15s ease, transform .1s ease; }
+.assistant .as-mode:hover, #planGrid .as-mode:hover { border-color:var(--line-active); }
+.assistant .as-mode:active, #planGrid .as-mode:active { transform:scale(.98); }
+.assistant .as-mode svg, #planGrid .as-mode svg { grid-row:1 / 3; width:26px; height:26px; fill:none; stroke:var(--accent-text); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.assistant .as-mode b, #planGrid .as-mode b { font-size:14px; font-weight:600; color:var(--text); }
+.assistant .as-mode small, #planGrid .as-mode small { font-size:11px; line-height:1.4; color:var(--muted); }
 .assistant .as-try { width:100%; margin-top:24px; }
 .assistant .as-try > span { display:block; margin:0 2px 9px; font-size:12px; color:var(--muted); }
 .assistant .as-chips { display:flex; flex-wrap:wrap; gap:8px; }
@@ -214,14 +214,14 @@
 .assistant .as-welcome .as-hero { align-items:flex-start; gap:20px; margin:4px 0 24px; }
 .assistant .as-welcome .as-hello { font-size:30px; line-height:1.3; letter-spacing:-.025em; text-align:left; }
 .assistant .as-welcome .as-note { text-align:left; margin-left:6px; }
-.assistant .as-modes { gap:10px; margin-top:16px; }
-.assistant .as-mode { grid-template-columns:1fr; grid-template-rows:auto auto auto; align-content:space-between; gap:2px; min-height:108px; padding:14px 16px 15px; border-radius:22px; background:var(--surface-subtle); }
-.assistant .as-mode svg { grid-row:auto; width:30px; height:30px; margin-bottom:16px; stroke:var(--text); }
-.assistant .as-mode b { font-size:15px; }
-.assistant .as-mode small { font-size:12px; }
-.assistant .as-mode.is-primary { border-color:var(--primary); background:var(--primary); }
-.assistant .as-mode.is-primary small { color:var(--text-3); }
-.assistant .as-mode.is-primary:hover { border-color:#c0ea2c; background:#c0ea2c; }
+.assistant .as-modes, #planGrid.as-modes { gap:10px; margin-top:16px; }
+.assistant .as-mode, #planGrid .as-mode { grid-template-columns:1fr; grid-template-rows:auto auto auto; align-content:space-between; gap:2px; min-height:108px; padding:14px 16px 15px; border-radius:22px; background:var(--surface-subtle); }
+.assistant .as-mode svg, #planGrid .as-mode svg { grid-row:auto; width:30px; height:30px; margin-bottom:16px; stroke:var(--text); }
+.assistant .as-mode b, #planGrid .as-mode b { font-size:15px; }
+.assistant .as-mode small, #planGrid .as-mode small { font-size:12px; }
+.assistant .as-mode.is-primary, #planGrid .as-mode.is-primary { border-color:var(--primary); background:var(--primary); }
+.assistant .as-mode.is-primary small, #planGrid .as-mode.is-primary small { color:var(--text-3); }
+.assistant .as-mode.is-primary:hover, #planGrid .as-mode.is-primary:hover { border-color:#c0ea2c; background:#c0ea2c; }
 .assistant .as-try { margin-top:28px; }
 .assistant .as-try > span { margin:0 2px 2px; font-size:13px; font-weight:600; color:var(--text-3); }
 .assistant .as-try .as-chips { flex-direction:column; flex-wrap:nowrap; gap:0; margin:0; padding:0; overflow:visible; }

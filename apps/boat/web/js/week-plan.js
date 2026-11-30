@@ -1025,10 +1025,12 @@
       paintSheet();
       return;
     }
+    var isNew = !findById(draft.id);
     var saved = replaceTask(draft);
     closeSheet();
     listSignature = "";
     save();
+    if (isNew) { goPlan(); return; }
     goTodo();
     openDetail(saved.id);
   }
@@ -1083,6 +1085,9 @@
   function goTodo() {
     if (typeof window.showScreen === "function") window.showScreen("todo");
     if (B.workspace && typeof B.workspace.navigate === "function") B.workspace.navigate("manage", "todo");
+  }
+  function goPlan() {
+    if (typeof window.showScreen === "function") window.showScreen("plan");
   }
 
   function openDetail(id) {

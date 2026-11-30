@@ -217,7 +217,9 @@
       document.querySelector('#todoGroups .group').appendChild(createTodoRow(task));parentId=task.id;
     }
     planDrafts=planDrafts.filter(item=>item.id!==draft.id);updateCounts();
-    mode='task';adjusting=false;status='';persist();render();
+    mode='task';adjusting=false;status='';persist();
+    if(returnTo==='plan'){showScreen('plan');return;}
+    render();
   };
   const dayKeyToday=()=>dateKey(new Date());
   /* A finished checklist is praised by completeTask (tasks) or here (daily routines); every other tick gets a step line. */

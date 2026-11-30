@@ -60,6 +60,25 @@
     { key: "decompose", titleKey: "plan.card.decompose", subKey: "plan.card.decomposeSub", title: "任务拆解", sub: "把大任务拆成小步", num: "05" }
   ];
 
+  var ICONS = {
+    weekly: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="14" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M3.5 10.5h17"/><path d="M8 14.5h3"/></svg>',
+    task: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h3.5"/></svg>',
+    done: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 12l2.7 2.7 5.3-5.6"/></svg>',
+    schedule: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="M4.5 9.5h15M9 4.5v3M15 4.5v3"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01"/></svg>',
+    decompose: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h9M5 17h6"/></svg>'
+  };
+
+  function wantPlanHome() { B.planReturn = true; }
+  function goPlanHome() {
+    B.planReturn = false;
+    if (typeof window.showScreen === "function") window.showScreen("plan");
+  }
+  B.goPlanHomeIfNeeded = function () {
+    if (!B.planReturn) return false;
+    goPlanHome();
+    return true;
+  };
+
   function openWeekly() {
     if (typeof window.showScreen === "function") window.showScreen("todo");
     if (B.workspace && typeof B.workspace.navigate === "function") B.workspace.navigate("manage", "todo");
@@ -68,11 +87,13 @@
   }
 
   function openTask() {
+    wantPlanHome();
     if (typeof window.openTaskForm === "function") window.openTaskForm("");
   }
 
   function openDone() {
-    if (B.assistant && B.assistant.open) B.assistant.open({ mode: "done" });
+    wantPlanHome();
+    if (typeof window.openDoneForm === "function") window.openDoneForm();
   }
 
   function openSchedule() {
@@ -161,15 +182,16 @@
     if (!grid) {
       grid = document.createElement("div");
       grid.id = "planGrid";
-      grid.className = "module-grid";
+      grid.className = "as-modes";
       grid.setAttribute("role", "group");
       grid.setAttribute("aria-label", tr("plan.gridLabel", "计划入口"));
       screen.appendChild(grid);
     }
-    grid.innerHTML = CARDS.map(function (card) {
-      return '<button type="button" class="module-card" data-plan="' + card.key + '">' +
-        '<span>' + card.num + '</span>' +
-        '<strong>' + tr(card.titleKey, card.title) + '</strong>' +
+    grid.className = "as-modes";
+    grid.innerHTML = CARDS.map(function (card, index) {
+      return '<button type="button" class="as-mode' + (index === 0 ? " is-primary" : "") + '" data-plan="' + card.key + '">' +
+        ICONS[card.key] +
+        '<b>' + tr(card.titleKey, card.title) + '</b>' +
         '<small>' + tr(card.subKey, card.sub) + '</small>' +
         '</button>';
     }).join("");
@@ -192,6 +214,10 @@
     window.addEventListener("load", function () { setTimeout(followHash, 400); });
     window.addEventListener("hashchange", followHash);
     if (window.UpLoopI18n && window.UpLoopI18n.onChange) window.UpLoopI18n.onChange(render);
+    ["todoSheet", "eventSheet"].forEach(function (id) {
+      var close = document.querySelector('[data-close="' + id + '"]');
+      if (close) close.addEventListener("click", function () { B.planReturn = false; });
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
