@@ -1,0 +1,259 @@
+/* Plan 首页方案 B：迷你月历 + 本周宽舞台。代币沿用产品与 week-task 完成色。 */
+#planCal {
+  --plan-cal-canvas: #fcfdf8;
+}
+#planCal .cal {
+  margin-top: 14px;
+  padding: 12px 10px 10px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e3ebd1);
+  border-radius: 16px;
+}
+#planCal .cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+#planCal .cal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.03em;
+  color: var(--text, #1e2a12);
+}
+#planCal .cal-nav { display: flex; gap: 4px; }
+#planCal .cal-nav button,
+#planCal .cal-today-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted, #79886a);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+#planCal .cal-nav button:hover,
+#planCal .cal-today-btn:hover {
+  background: var(--accent-soft, #e8fba8);
+  color: var(--on-primary, #1b2809);
+}
+#planCal .cal-today-btn {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+#planCal .cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 10px;
+  color: var(--muted, #79886a);
+  font-size: 11px;
+  text-align: center;
+}
+
+#planCal .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 6px 4px 0;
+  color: var(--text-3, #4c5e36);
+  font-size: 11px;
+}
+#planCal .legend i { display: inline-flex; align-items: center; gap: 5px; font-style: normal; }
+#planCal .swatch {
+  display: inline-block;
+  width: 16px;
+  height: 8px;
+  border-radius: 99px;
+  vertical-align: middle;
+}
+#planCal .swatch.work { background: var(--long-work, #cbf53a); }
+#planCal .swatch.life { background: var(--long-life, #f5e14a); }
+#planCal .swatch.done { background: var(--long-work-done, #9caf4a); }
+#planCal .mark-plus,
+#planCal .mark-check {
+  display: inline-grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  line-height: 0;
+  background: #fff;
+}
+#planCal .mark-plus { box-shadow: inset 0 0 0 1.2px var(--text-2, #344424); }
+#planCal .mark-check { background: var(--text-2, #344424); }
+#planCal .mark-plus svg,
+#planCal .mark-check svg { width: 9px; height: 9px; display: block; }
+
+#planCal .b-mini { margin-top: 6px; }
+#planCal .b-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin-top: 6px;
+}
+#planCal .b-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 0 2px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#planCal .b-cell .num {
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--text, #1e2a12);
+  line-height: 16px;
+}
+#planCal .b-cell.is-out .num { color: var(--disabled, #aebaa0); }
+#planCal .b-cell.is-today .num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary, #cbf53a);
+  color: var(--on-primary, #1b2809);
+  font-weight: 700;
+}
+#planCal .b-cell.is-selected { background: var(--selected, #e8fba8); }
+#planCal .b-cell.is-selected.is-today { background: color-mix(in srgb, var(--primary, #cbf53a) 35%, #fff); }
+#planCal .b-signals { display: flex; align-items: center; gap: 2px; height: 8px; }
+#planCal .b-pips { display: flex; gap: 1px; height: 4px; }
+#planCal .b-pips i { width: 8px; height: 4px; border-radius: 99px; }
+#planCal .b-pips i.work { background: var(--long-work, #cbf53a); }
+#planCal .b-pips i.life { background: var(--long-life, #f5e14a); }
+#planCal .b-pips i.work.is-done { background: var(--long-work-done, #9caf4a); }
+#planCal .b-pips i.life.is-done { background: var(--long-life-done, #d4b62a); }
+
+#planCal .b-week {
+  margin-top: 8px;
+  padding: 8px 8px 6px;
+  background: var(--plan-cal-canvas);
+  border: 1px dashed var(--line-strong, #d3e2b4);
+  border-radius: 12px;
+}
+#planCal .b-week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+  font-size: 12px;
+}
+#planCal .b-week-head strong { font-weight: 650; color: var(--text, #1e2a12); }
+#planCal .b-week-head span { color: var(--muted, #79886a); font-size: 11px; }
+#planCal .b-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+#planCal .b-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 0 4px;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+#planCal .b-week-day small { color: var(--muted, #79886a); font-size: 10px; }
+#planCal .b-week-day b { font-size: 13px; font-weight: 650; color: var(--text, #1e2a12); }
+#planCal .b-week-day.is-today b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary, #cbf53a);
+  color: var(--on-primary, #1b2809);
+}
+#planCal .b-week-day.is-selected { background: var(--selected, #e8fba8); }
+#planCal .b-stage-lanes { display: grid; gap: 5px; margin-top: 6px; min-height: 44px; }
+#planCal .b-stage-lane {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0 4px;
+  height: 22px;
+}
+#planCal .b-span {
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 22px;
+  cursor: pointer;
+}
+#planCal .b-span.is-work { background: var(--long-work, #cbf53a); color: var(--long-work-text, #1b2809); }
+#planCal .b-span.is-life { background: var(--long-life, #f5e14a); color: var(--long-life-text, #2a2408); }
+#planCal .b-span.is-done.is-work { background: var(--long-work-done, #9caf4a); color: #fffdf0; }
+#planCal .b-span.is-done.is-life { background: var(--long-life-done, #d4b62a); color: #fffdf0; }
+#planCal .b-span:not(.is-start) { border-top-left-radius: 4px; border-bottom-left-radius: 4px; margin-left: -2px; }
+#planCal .b-span:not(.is-end) { border-top-right-radius: 4px; border-bottom-right-radius: 4px; margin-right: -2px; }
+#planCal .b-day-events {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 6px;
+  height: 16px;
+}
+#planCal .b-day-events .col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+}
+
+#planCal .b-drawer { margin-top: 10px; }
+#planCal .b-drawer h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text, #1e2a12);
+}
+#planCal .day-list { display: grid; gap: 6px; }
+#planCal .day-sec-label {
+  margin: 8px 0 4px;
+  color: var(--muted, #79886a);
+  font-size: 11px;
+  font-weight: 550;
+}
+#planCal .day-row {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line, #e3ebd1);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+#planCal button.day-row { cursor: pointer; }
+#planCal .day-row .pip { width: 8px; height: 8px; border-radius: 99px; }
+#planCal .day-row .pip.work { background: var(--long-work, #cbf53a); box-shadow: 0 0 0 1px var(--long-work-line, #c7ec63); }
+#planCal .day-row .pip.life { background: var(--long-life, #f5e14a); box-shadow: 0 0 0 1px var(--long-life-line, #e6cd3a); }
+#planCal .day-row strong { display: block; font-size: 13px; font-weight: 650; }
+#planCal .day-row small { display: block; color: var(--muted, #79886a); font-size: 11px; margin-top: 1px; }
+#planCal .day-row .go { color: var(--muted, #79886a); font-size: 14px; }
+#planCal .day-empty { margin: 0; color: var(--muted, #79886a); font-size: 12px; padding: 4px 2px; }

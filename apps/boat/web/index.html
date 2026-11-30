@@ -428,6 +428,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <link rel="stylesheet" href="./css/theme-uploop.css">
 <link rel="stylesheet" href="./css/week-task.css">
 <link rel="stylesheet" href="./css/decompose-b.css">
+<link rel="stylesheet" href="./css/plan-cal.css">
 </head>
 <body>
 <div id="upl-splash" aria-hidden="true"><img src="./icon-192.png" alt="" width="76" height="76" /></div>
@@ -456,6 +457,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
   <section id="planScreen" class="screen work hidden">
     <div class="work-head"><div><div class="eyebrow">PLAN</div><h1 data-i18n="plan.title">Plan</h1></div></div>
+    <div id="planCal" data-plan-cal="b"></div>
   </section>
 
   <section id="startScreen" class="screen start">
@@ -1150,6 +1152,7 @@ function applyAppState(state){
   adoptWeekBoardTodos(state);
   window.weekTasks=Array.isArray(state.weekTasks)?state.weekTasks:[];
   window.Task?.weekPlan?.hydrate?.(window.weekTasks);
+  window.Task?.planCal?.refresh?.();
   repeatTasks=Array.isArray(state.repeatTasks)?state.repeatTasks:[];planDrafts=Array.isArray(state.planDrafts)?state.planDrafts:[];checklists=Array.isArray(state.checklists)?state.checklists:[];checklistProgress=state.checklistProgress&&typeof state.checklistProgress==='object'?state.checklistProgress:{};
   renderedRepeatDay='';
   if(Array.isArray(state.projects)||Array.isArray(state.todo)||Array.isArray(state.done)){
@@ -1267,7 +1270,7 @@ async function saveCloudAppState(force=false){
     try{await save()}catch(error){console.warn('Cloud sync failed',error);throw error}
   }else cloudSyncTimer=setTimeout(()=>{save().catch(error=>console.warn('Cloud sync failed',error))},250);
 }
-function persistAppState(){saveLocalAppState();saveCloudAppState()}
+function persistAppState(){saveLocalAppState();saveCloudAppState();window.Task?.planCal?.refresh?.();}
 async function handleAuthSubmit(event){
   event.preventDefault();
   const email=document.getElementById('authEmail').value.trim();
@@ -2395,6 +2398,7 @@ initAuth();
 </script>
 <script defer src="./js/plan.js"></script>
 <script defer src="./js/week-plan.js"></script>
+<script defer src="./js/plan-cal.js"></script>
 <script defer src="./js/depends-picker.js"></script>
 <script defer src="./js/install-guide.js"></script>
 <script>window.addEventListener('load', function () { if (window.UpLoopInstallGuide) window.UpLoopInstallGuide.mount(); });</script>

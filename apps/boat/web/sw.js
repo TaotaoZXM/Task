@@ -2,15 +2,15 @@
 // cannot shadow new files. Buckets use the "task-" prefix only: CacheStorage
 // is shared per origin, and qingzhou runs on the same host under /taskmanager/,
 // so a blanket "delete every bucket" would wipe the other app's offline cache.
-const CACHE = "task-v71";
+const CACHE = "task-v72";
 const PREFIX = "task-";
 // Resolved from the script URL, so this is "/task/" in production and "/" in dev.
 const BASE = new URL("./", self.location.href).pathname;
 const PRECACHE = [
   "./", "./index.html", "./manifest.json",
-  "./css/opengym.css", "./css/dock.css", "./css/task-hub.css", "./css/subpages.css", "./css/monochrome.css", "./css/workspace.css", "./css/theme-v5.css", "./css/assistant.css", "./css/draw.css", "./css/home.css", "./css/theme-uploop.css", "./css/week-task.css", "./css/decompose-b.css",
+  "./css/opengym.css", "./css/dock.css", "./css/task-hub.css", "./css/subpages.css", "./css/monochrome.css", "./css/workspace.css", "./css/theme-v5.css", "./css/assistant.css", "./css/draw.css", "./css/home.css", "./css/theme-uploop.css", "./css/week-task.css", "./css/decompose-b.css", "./css/plan-cal.css",
   "./js/features.js", "./js/date-picker.js", "./js/date-views.js", "./js/task-properties.js", "./js/decomposition.js", "./js/task-card.js", "./js/onboarding.js", "./js/chat.js", "./js/wellness.js", "./js/records.js",
-  "./js/task-hub.js", "./js/workspace.js", "./js/dock.js", "./js/voice.js", "./js/guide.js", "./js/assistant.js", "./js/draw.js", "./js/home.js", "./js/praise-corpus.js", "./js/praise.js", "./css/praise.css", "./js/plan.js", "./js/week-plan.js",
+  "./js/task-hub.js", "./js/workspace.js", "./js/dock.js", "./js/voice.js", "./js/guide.js", "./js/assistant.js", "./js/draw.js", "./js/home.js", "./js/praise-corpus.js", "./js/praise.js", "./css/praise.css", "./js/plan.js", "./js/week-plan.js", "./js/plan-cal.js",
   "./favicon-32.png", "./apple-touch-icon.png",
   "./icon-192.png", "./icon-512.png", "./icon-1024.png", "./icon-maskable-512.png"
 ];

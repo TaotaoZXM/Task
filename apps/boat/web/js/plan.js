@@ -210,6 +210,7 @@
 
   function init() {
     render();
+    if (B.planCal && typeof B.planCal.mount === "function") B.planCal.mount();
     // auth 初始化完成后再切页，避免被 initAuth() 的默认页覆盖
     window.addEventListener("load", function () { setTimeout(followHash, 400); });
     window.addEventListener("hashchange", followHash);
