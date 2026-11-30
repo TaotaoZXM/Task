@@ -24,13 +24,15 @@
     });
   }
 
-  function init() {
-    var trigger = document.getElementById("dependsTrigger");
-    var menu = document.getElementById("dependsMenu");
-    var value = document.getElementById("dependsValue");
-    var select = document.getElementById("newTaskDepends");
-    var count = document.getElementById("taskDependsCount");
+  function bindField(field) {
+    if (!field || field.dataset.dependsBound === "1") return;
+    var trigger = field.querySelector(".depends-trigger");
+    var menu = field.querySelector(".depends-menu");
+    var value = trigger ? trigger.querySelector("span") : null;
+    var select = field.querySelector("select");
+    var count = field.querySelector(".depends-count");
     if (!trigger || !menu || !select || !value) return;
+    field.dataset.dependsBound = "1";
 
     function options() {
       return Array.prototype.slice.call(select.options);
@@ -134,6 +136,19 @@
     syncLabel();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  function bind(scope) {
+    var root = scope && scope.querySelectorAll ? scope : document;
+    var fields = [];
+    if (root.matches && root.matches(".depends-field")) fields.push(root);
+    if (root.querySelectorAll) {
+      Array.prototype.forEach.call(root.querySelectorAll(".depends-field"), function (field) { fields.push(field); });
+    }
+    fields.forEach(bindField);
+  }
+
+  window.Task = window.Task || {};
+  window.Task.dependsPicker = { bind: bind };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { bind(document); });
+  else bind(document);
 })();

@@ -231,7 +231,10 @@
       weekStart: weekStart,
       deadline: task && task.deadline ? String(task.deadline) : "",
       createdAt: task && task.createdAt ? String(task.createdAt) : new Date().toISOString(),
-      blocks: blocks
+      blocks: blocks,
+      dependsOn: Array.isArray(task && task.dependsOn)
+        ? task.dependsOn.map(function (id) { return String(id || "").trim(); }).filter(function (id) { return id !== ""; })
+        : []
     };
   }
 
@@ -644,11 +647,19 @@
           '<div class="week-block-list" data-week-blocks></div>' +
           '<div class="form-field"><span>' + esc(tr("week.sheet.deadline", "截止时间")) + "</span>" +
             '<input data-week-deadline type="date"></div>' +
+          '<div class="form-field depends-field"><span>' + esc(tr("form.depends.label", "选择前置任务")) + "</span>" +
+            '<div class="depends-control">' +
+              '<button type="button" class="depends-trigger" aria-haspopup="listbox" aria-expanded="false">' +
+                '<span>' + esc(tr("form.depends.none", "选择任务")) + '</span><i aria-hidden="true">⌄</i></button>' +
+              '<div class="depends-menu hidden" role="listbox" aria-multiselectable="true"></div></div>' +
+            '<select data-week-depends multiple hidden aria-hidden="true" tabindex="-1"></select>' +
+            '<small class="depends-count"></small></div>' +
           '<p class="form-error hidden" data-week-error></p>' +
         "</form>" +
         '<div class="task-add-actions" data-week-actions></div>' +
       "</div>";
     phone.appendChild(sheet);
+    if (B.dependsPicker && typeof B.dependsPicker.bind === "function") B.dependsPicker.bind(sheet);
     sheet.addEventListener("click", function (event) {
       if (event.target === sheet) finishSheet();
     });
@@ -914,6 +925,42 @@
     return parts.join(" · ");
   }
 
+  function dependChoices(excludeId) {
+    return Array.prototype.slice.call(document.querySelectorAll("#todoGroups .task-row")).map(function (row) {
+      var button = row.querySelector(".todo-check");
+      if (!button || !button.dataset.taskId) return null;
+      if (button.dataset.taskId === excludeId) return null;
+      var titleEl = row.querySelector(".task-title");
+      var title = button.dataset.title || (titleEl ? titleEl.textContent.trim() : "") || "";
+      return { id: button.dataset.taskId, title: title };
+    }).filter(function (item) { return item; });
+  }
+
+  function fillDepends() {
+    if (!sheet || !draft) return;
+    var select = sheet.querySelector("[data-week-depends]");
+    if (!select) return;
+    if (B.dependsPicker && typeof B.dependsPicker.bind === "function") B.dependsPicker.bind(sheet);
+    var picked = [];
+    if (select.options.length) {
+      picked = Array.prototype.map.call(select.selectedOptions, function (option) { return option.value; });
+    } else if (Array.isArray(draft.dependsOn)) {
+      picked = draft.dependsOn.slice();
+    }
+    var exclude = findById(draft.id) ? draft.id : "";
+    var choices = dependChoices(exclude);
+    select.innerHTML = "";
+    choices.forEach(function (item) {
+      var option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.title;
+      option.selected = picked.indexOf(item.id) !== -1;
+      select.appendChild(option);
+    });
+    draft.dependsOn = Array.prototype.map.call(select.selectedOptions, function (option) { return option.value; });
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   function paintSheet() {
     if (!sheet || !draft) return;
     var editing = Boolean(draft.id && findById(draft.id));
@@ -932,6 +979,7 @@
     fillProjectSelect(sheet.querySelector("[data-week-project]"), draft.scenario === "work" ? (draft.project || "") : "");
     var deadline = sheet.querySelector("[data-week-deadline]");
     if (deadline && deadline !== document.activeElement) deadline.value = draft.deadline ? String(draft.deadline).slice(0, 10) : "";
+    fillDepends();
     var range = selectedRange();
     var excludeId = editing ? draft.id : "";
     paintStrip(sheet.querySelector("[data-week-days]"), draft.weekStart, {
@@ -1009,6 +1057,10 @@
     draft.title = title ? title.value.trim() : draft.title;
     draft.project = project ? project.value.trim() : draft.project;
     draft.deadline = deadline && deadline.value ? deadline.value : "";
+    var depends = sheet.querySelector("[data-week-depends]");
+    if (depends) {
+      draft.dependsOn = Array.prototype.map.call(depends.selectedOptions, function (option) { return option.value; });
+    }
   }
 
   function commitDraft() {
