@@ -101,8 +101,7 @@
   }
 
   function openSchedule() {
-    if (B.workspace && B.workspace.navigate) B.workspace.navigate("manage", "all");
-    else if (typeof window.showScreen === "function") window.showScreen("manage");
+    if (typeof window.showScreen === "function") window.showScreen("schedule");
   }
 
   var picker = null;
@@ -214,7 +213,8 @@
   }
 
   function followHash() {
-    if (window.location.hash === "#plan" && typeof window.showScreen === "function") window.showScreen("plan");
+    if (window.location.hash === "#schedule" && typeof window.showScreen === "function") window.showScreen("schedule");
+    else if (window.location.hash === "#plan" && typeof window.showScreen === "function") window.showScreen("plan");
   }
 
   function init() {

@@ -48,7 +48,7 @@
   ];
 
   var SCREEN_TO_SLOT = {
-    plan: "plan", weekPlan: "manage", start: "ai", todo: "manage", taskHub: "manage", home: "manage", overview: "manage", cal: "manage",
+    plan: "plan", schedule: "plan", weekPlan: "manage", start: "ai", todo: "manage", taskHub: "manage", home: "manage", overview: "manage", cal: "manage",
     idea: "manage", routine: "manage", today: "today",
     // Task hub's Done sub-page still lives on doneScreen -> highlight Task.
     done: "manage",

@@ -48,7 +48,7 @@
     })[0];
     if (!visible) return;
     var id = visible.id.replace(/Screen$/, "");
-    var map = { start: "start", plan: "plan", weekPlan: "plan", manage: "manage", home: "manage", all: "manage", todo: "manage", done: "manage", routine: "manage", today: "today", cal: "today", overview: "plan" };
+    var map = { start: "start", plan: "plan", schedule: "plan", weekPlan: "plan", manage: "manage", home: "manage", all: "manage", todo: "manage", done: "manage", routine: "manage", today: "today", cal: "today", overview: "plan" };
     var active = map[id] || "";
     items.forEach(function (button) {
       var on = button.getAttribute("data-desktop-nav") === active;

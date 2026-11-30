@@ -431,6 +431,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <link rel="stylesheet" href="./css/week-task.css">
 <link rel="stylesheet" href="./css/decompose-b.css">
 <link rel="stylesheet" href="./css/plan-cal.css">
+<link rel="stylesheet" href="./css/schedule-a.css">
 </head>
 <body>
 <div id="upl-splash" aria-hidden="true"><img src="./icon-192.png" alt="" width="76" height="76" /></div>
@@ -464,6 +465,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
   <section id="planDayScreen" class="screen work hidden">
     <div id="planDayBody"></div>
+  </section>
+
+  <section id="scheduleScreen" class="screen work hidden">
+    <div id="schedulePhone" class="schedule-surface" data-surface="phone"></div>
+    <div id="scheduleDense" class="schedule-surface" data-surface="dense"></div>
   </section>
 
   <section id="startScreen" class="screen start">
@@ -583,7 +589,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div id="capacityAlert" class="review-dialog capacity-dialog hidden"><div class="review-card"><div class="sheet-head"><div><div class="eyebrow">TASK LIMIT</div><h2>当前待办已达上限</h2></div><button class="close" data-close="capacityAlert" type="button" aria-label="关闭">×</button></div><p>待办与循环任务当天合计最多 10 项。请完成或整理现有任务后再添加。</p><div class="review-footer capacity-actions"><button class="review-done" id="closeCapacityAlert" type="button">知道了</button></div></div></div>
   <div id="authDialog" class="auth-dialog hidden"><div class="auth-card"><button id="authClose" class="auth-close" type="button" aria-label="关闭账户弹窗" data-i18n-aria="auth.close">×</button><div class="eyebrow">ACCOUNT</div><h2 id="authTitle">登录 UpLoop</h2><p id="authDescription" data-i18n="auth.lede">登录后，任务会在不同浏览器和设备间保持同步</p><form id="authForm" class="auth-form"><label><span data-i18n="auth.email">邮箱</span><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label><span data-i18n="auth.password">密码</span><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="至少 8 位" data-i18n-ph="auth.passwordHint"></label><button id="authSubmit" class="auth-primary" type="submit" data-i18n="auth.submit">登录</button></form><form id="usernameForm" class="auth-form hidden"><label><span data-i18n="auth.username">用户名</span><input id="authUsername" type="text" maxlength="20" required placeholder="怎么称呼你" data-i18n-ph="auth.usernameHint" autocomplete="nickname"></label><button id="usernameSubmit" class="auth-primary" type="submit" data-i18n="auth.finish">完成</button></form><div id="authActions" class="auth-actions"><button id="authModeToggle" class="auth-secondary" type="button" data-i18n="auth.signup">创建新账号</button><button id="resetPassword" class="auth-secondary" type="button" data-i18n="auth.reset">发送密码重置邮件</button></div><p id="authLink" class="auth-link hidden"></p><p id="authStatus" class="auth-status"></p></div></div></div>
 <script>
-const screens={weekPlan:document.getElementById('weekPlanScreen'),plan:document.getElementById('planScreen'),planDay:document.getElementById('planDayScreen'),start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
+const screens={weekPlan:document.getElementById('weekPlanScreen'),plan:document.getElementById('planScreen'),planDay:document.getElementById('planDayScreen'),schedule:document.getElementById('scheduleScreen'),start:document.getElementById('startScreen'),todo:document.getElementById('todoScreen'),idea:document.getElementById('ideaScreen'),done:document.getElementById('doneScreen'),today:document.getElementById('todayScreen'),cal:document.getElementById('calScreen'),modules:document.getElementById('modulesScreen'),wellness:document.getElementById('wellnessScreen'),ledger:document.getElementById('ledgerScreen'),routine:document.getElementById('routineScreen'),me:document.getElementById('meScreen')};
 let overviewLinks=[];
 const navs={chat:document.getElementById('chatNav'),records:document.getElementById('recordsNav'),modules:document.getElementById('modulesNav'),me:document.getElementById('meNav')};
 let expenses=[];
@@ -2432,6 +2438,10 @@ initAuth();
 <script defer src="./js/week-plan.js"></script>
 <script defer src="./js/desktop.js"></script>
 <script defer src="./js/plan-cal.js"></script>
+<script defer src="./js/schedule-data.js"></script>
+<script defer src="./js/schedule-engine.js"></script>
+<script defer src="./js/schedule-ui.js"></script>
+<script defer src="./js/schedule-a.js"></script>
 <script defer src="./js/depends-picker.js"></script>
 <script defer src="./js/install-guide.js"></script>
 <script defer src="./native-bridge.js"></script>
