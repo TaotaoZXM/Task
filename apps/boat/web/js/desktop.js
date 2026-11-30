@@ -23,7 +23,8 @@
 
   function go(screen) {
     if (screen === "manage" && window.Task && window.Task.workspace && typeof window.Task.workspace.navigate === "function") {
-      window.Task.workspace.navigate("manage");
+      // 桌面端直接进时间线（右侧详情栏才有意义），手机端保持默认「今天」
+      window.Task.workspace.navigate("manage", "all", true);
       return;
     }
     if (typeof window.showScreen === "function") window.showScreen(screen);

@@ -116,6 +116,32 @@ body.layout-desktop .screen {
 body.layout-desktop .task-dock,
 body.layout-desktop .bottom-nav { display: none !important; }
 
+
+/* ---------- 桌面端 AI 页：内容居中收窄 ---------- */
+body.layout-desktop #startScreen {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 40px 64px;
+}
+body.layout-desktop #startScreen .as-avatar-xl {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 18px;
+}
+body.layout-desktop #startScreen .as-headline,
+body.layout-desktop #startScreen .as-lead {
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+body.layout-desktop #startScreen .as-bar { max-width: 680px; margin: 24px auto 0; }
+body.layout-desktop #startScreen .as-modes { max-width: 680px; margin: 18px auto 0; }
+body.layout-desktop #startScreen .as-try { max-width: 680px; margin: 24px auto 0; }
+
+/* 桌面端顶栏：品牌已在侧边栏，顶栏只留语言与账户 */
+body.layout-desktop .appbar .brand { display: none; }
+body.layout-desktop .appbar { justify-content: flex-end; }
+
 /* 手机端才有的底部抽屉，在桌面靠右栏/居中弹层处理 */
 body.layout-desktop .sheet-panel {
   max-width: 560px;

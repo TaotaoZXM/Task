@@ -214,7 +214,15 @@
         }).join('') +
         '</div></li>';
     }).join('') + '</ol>' : '<div class="ws-timeline-empty"><strong>' + (query ? '没有匹配的记录' : '这个月还没有记录') + '</strong><span>完成任务、写下灵感或勾完清单后，会按天出现在这里。</span></div>';
-    content.querySelectorAll('[data-timeline-kind]').forEach(button => button.onclick = () => openTimelineItem(button.dataset.timelineKind, button.dataset.timelineDay, button.dataset.timelineId));
+    content.querySelectorAll('[data-timeline-kind]').forEach(button => {
+      const nodeId = button.dataset.timelineKind + ':' + button.dataset.timelineId;
+      button.dataset.node = nodeId;
+      button.onclick = () => {
+        // 桌面端：选中并在右栏展示详情；手机端：保持原有换页行为
+        if (document.body.classList.contains('layout-desktop')) { choose(nodeId); return; }
+        openTimelineItem(button.dataset.timelineKind, button.dataset.timelineDay, button.dataset.timelineId);
+      };
+    });
     content.querySelectorAll('[data-tl-done]').forEach(button => button.onclick = () => {
       const id = button.dataset.tlDone, day = button.dataset.tlDay;
       const row = [...document.querySelectorAll('#todoGroups .task-row')].find(el => (el.querySelector('.todo-check')?.dataset.taskId === id) || (el.dataset.repeatId === id && el.dataset.occurrenceDay === day));

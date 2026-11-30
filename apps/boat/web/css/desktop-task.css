@@ -1,0 +1,474 @@
+/* 桌面端 Task 页：只在 body.layout-desktop（≥1024px）生效，手机端不受影响。
+   取舍一：#allScreen 已有「#wsContent + #wsDetail」DOM，直接 Grid 两栏，详情隐藏时用 :has() 收起右栏。
+   取舍二：#todoScreen 没有 #wsDetail，只做列表排版，不凭空造一个空右栏。
+   取舍三：任务行去掉手机端的卡片/抽屉感，压成 48px 扁平行，hover 淡底、选中左侧 3px 主色条。
+   取舍四：主色只给选中条、新增按钮和「标记完成」，其余用细线、留白和 muted 文字。 */
+
+/* ---------- 页面骨架 ---------- */
+body.layout-desktop #todoScreen.screen,
+body.layout-desktop #allScreen.screen {
+  box-sizing: border-box;
+  color: #1e2a12;
+  background: #fcfdf8;
+}
+
+/* #allScreen：左列表 + 右 340px 详情；详情未打开时自动收成单栏 */
+body.layout-desktop #allScreen.ws-all {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  column-gap: 32px;
+  align-items: start;
+}
+body.layout-desktop #allScreen.ws-all:not(:has(> #wsDetail:not([hidden]))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.layout-desktop #allScreen > #wsManage,
+body.layout-desktop #allScreen > .ws-tools,
+body.layout-desktop #allScreen > #wsRoutineStatus {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+body.layout-desktop #allScreen > #wsContent {
+  grid-column: 1;
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+}
+
+/* 已有 #wsDetail：直接变成右侧 sticky 详情栏，不造 DOM */
+body.layout-desktop #allScreen > #wsDetail {
+  grid-column: 2;
+  align-self: start;
+  position: sticky;
+  top: 84px;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(100dvh - 108px);
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e6ebdd;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(30, 42, 18, .04);
+  color: #1e2a12;
+}
+
+/* ---------- #wsManage：标题 + 新增 + 分区切换 ---------- */
+body.layout-desktop #wsManage { margin: 0 0 20px; }
+body.layout-desktop #wsManage .ws-bar {
+  min-height: 40px;
+  margin: 0 0 14px;
+  gap: 12px;
+}
+body.layout-desktop #wsManage .ws-bar h1 {
+  flex: 1;
+  margin: 0;
+  color: #1e2a12;
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+body.layout-desktop #wsManage .ws-add {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: #cbf53a;
+  color: #1b2809;
+  font-size: 20px;
+  line-height: 1;
+  box-shadow: none;
+}
+body.layout-desktop #wsManage .ws-add:hover {
+  background: #c0ee2d;
+  color: #1b2809;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(30, 42, 18, .10);
+}
+body.layout-desktop #wsManage .ws-add:active { transform: translateY(0) scale(.96); }
+
+body.layout-desktop #wsManage .ws-manage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+body.layout-desktop #wsManage .ws-manage-tabs button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid #e6ebdd;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--muted, #79886a);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+body.layout-desktop #wsManage .ws-manage-tabs button:hover {
+  background: #f4f8e8;
+  border-color: #dbe5c8;
+  color: #1e2a12;
+}
+body.layout-desktop #wsManage .ws-manage-tabs button[aria-current="page"] {
+  background: #cbf53a;
+  border-color: #b9e523;
+  color: #1b2809;
+  font-weight: 600;
+}
+
+/* ---------- #allScreen 工具条 ---------- */
+body.layout-desktop #allScreen .ws-tools { margin: 0 0 18px; }
+body.layout-desktop #allScreen .ws-tools-row { max-width: 720px; }
+body.layout-desktop #allScreen .ws-tools input[type="search"] {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #e6ebdd;
+  border-radius: 12px;
+  background: #fff;
+  color: #1e2a12;
+  font-size: 13px;
+}
+body.layout-desktop #allScreen .ws-tools input[type="search"]::placeholder {
+  color: var(--muted, #79886a);
+}
+body.layout-desktop #allScreen .ws-tools input[type="search"]:focus {
+  border-color: #b9e523;
+  box-shadow: 0 0 0 3px rgba(203, 245, 58, .28);
+  outline: none;
+}
+body.layout-desktop #allScreen .ws-month {
+  padding: 2px;
+  border: 1px solid #e6ebdd;
+  border-radius: 12px;
+  background: #fff;
+}
+body.layout-desktop #allScreen .ws-month button {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #4c5e36;
+}
+body.layout-desktop #allScreen .ws-month button:hover {
+  background: #f4f8e8;
+  color: #1e2a12;
+}
+body.layout-desktop #allScreen .ws-month span {
+  min-width: 54px;
+  color: #1e2a12;
+  font-size: 13px;
+}
+
+/* ---------- #allScreen 时间线：48px 扁平行，不抢详情栏的视觉 ---------- */
+body.layout-desktop #allScreen #wsContent .ws-tl-event {
+  position: relative;
+  min-height: 48px;
+  padding: 0 12px 0 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color .14s ease;
+}
+body.layout-desktop #allScreen #wsContent .ws-tl-event:hover {
+  background: #f4f8e8;
+  border-color: transparent;
+  box-shadow: none;
+}
+body.layout-desktop #allScreen #wsContent .ws-tl-event.is-selected,
+body.layout-desktop #allScreen #wsContent .ws-tl-event:has(> .ws-tl-open.is-selected) {
+  background: #f6fae9;
+  box-shadow: inset 3px 0 0 #cbf53a;
+}
+body.layout-desktop #allScreen #wsContent .ws-tl-events { gap: 2px; }
+body.layout-desktop #allScreen #wsContent .ws-tl-open { gap: 1px; }
+body.layout-desktop #allScreen #wsContent .ws-tl-open strong {
+  color: #1e2a12;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+body.layout-desktop #allScreen #wsContent .ws-tl-open small {
+  color: var(--muted, #79886a);
+  font-size: 11px;
+}
+
+/* ---------- #todoScreen：左侧任务列表（最大 720px） ---------- */
+body.layout-desktop #todoScreen #todoTasksView {
+  width: 100%;
+  max-width: 720px;
+}
+body.layout-desktop #todoScreen #todoTasksView > .filters {
+  margin: 0 0 14px;
+  padding: 0;
+}
+body.layout-desktop #todoScreen .filter-trigger {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #e6ebdd;
+  border-radius: 10px;
+  background: #fff;
+  color: #4c5e36;
+  font-size: 12px;
+}
+body.layout-desktop #todoScreen .filter-trigger:hover {
+  background: #f4f8e8;
+  border-color: #d3e2b4;
+  color: #1e2a12;
+}
+body.layout-desktop #todoScreen .todo-repeat-toggle {
+  color: var(--muted, #79886a);
+  font-size: 12px;
+}
+
+/* 今天的长任务行：保留场景色条，只把手机端间距压成桌面 48px 行 */
+body.layout-desktop #todoScreen #weekTaskGroup .task-row.week-day-row {
+  min-height: 48px;
+  padding: 0 12px 0 18px;
+  border-radius: 14px;
+}
+body.layout-desktop #todoScreen #weekTaskGroup .task-title {
+  color: #1e2a12;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+body.layout-desktop #todoScreen #weekTaskGroup .meta {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+body.layout-desktop #todoScreen #todoGroups { margin-top: 4px; }
+body.layout-desktop #todoScreen #todoGroups .group + .group { margin-top: 22px; }
+body.layout-desktop #todoScreen #todoGroups .group-title {
+  min-height: 28px;
+  margin: 0 0 4px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #79886a);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+body.layout-desktop #todoScreen #todoGroups .group-title small {
+  color: var(--muted, #79886a);
+  font-size: 11px;
+  font-weight: 400;
+  opacity: .7;
+}
+
+/* 行：48px、无边框；hover 淡底；选中左侧 3px 主色条 */
+body.layout-desktop #todoScreen #todoGroups .task-row.swipe-item {
+  position: relative;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color .14s ease;
+}
+body.layout-desktop #todoScreen #todoGroups .task-row .swipe-content {
+  min-height: 48px;
+  padding: 4px 34px 4px 12px;
+  gap: 12px;
+  border-radius: 14px;
+  background: transparent;
+}
+body.layout-desktop #todoScreen #todoGroups .task-row:hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+body.layout-desktop #todoScreen #todoGroups .task-row:hover .swipe-content { background: #f4f8e8; }
+body.layout-desktop #todoScreen #todoGroups .task-row.is-selected .swipe-content { background: #f6fae9; }
+body.layout-desktop #todoScreen #todoGroups .task-row.is-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  z-index: 2;
+  width: 3px;
+  border-radius: 2px;
+  background: #cbf53a;
+}
+body.layout-desktop #todoScreen #todoGroups .task-row .swipe-delete { display: none; }
+
+body.layout-desktop #todoScreen #todoGroups .task-title {
+  color: #1e2a12;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+body.layout-desktop #todoScreen #todoGroups .meta {
+  margin-top: 2px;
+  gap: 8px;
+  color: var(--muted, #79886a);
+  font-size: 11px;
+  line-height: 1.4;
+}
+/* 桌面空间足够：把手机端藏掉的截止信息放回 meta 行，就不再多占一行徽标 */
+body.layout-desktop #todoScreen #todoGroups .meta span:last-child { display: inline; }
+body.layout-desktop #todoScreen #todoGroups .task-due { display: none; }
+
+/* 长任务父行保留自身结构，只把底部抽屉的边框去掉 */
+body.layout-desktop #todoScreen #todoGroups .task-row.has-task-plan { min-height: 56px; }
+body.layout-desktop #todoScreen #todoGroups .task-row.has-task-plan .swipe-content { padding-left: 18px; }
+body.layout-desktop #todoScreen #todoGroups .task-row.is-settled { opacity: .55; }
+body.layout-desktop #todoScreen #todoGroups .check { align-self: center; }
+
+/* ---------- #wsDetail 内部 ---------- */
+body.layout-desktop #wsDetail .ws-detail-head {
+  color: var(--muted, #79886a);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+body.layout-desktop #wsDetail .ws-detail-head button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted, #79886a);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+body.layout-desktop #wsDetail .ws-detail-head button:hover {
+  background: #f4f8e8;
+  color: #1e2a12;
+}
+body.layout-desktop #wsDetail h2 {
+  margin: 12px 0 4px;
+  color: #1e2a12;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+body.layout-desktop #wsDetail > p {
+  margin: 0 0 18px;
+  color: var(--muted, #79886a);
+  font-size: 12px;
+  line-height: 1.5;
+}
+body.layout-desktop #wsDetail h3 {
+  margin: 20px 0 8px;
+  color: var(--muted, #79886a);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+body.layout-desktop #wsDetail .ws-light-button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e3e8d8;
+  border-radius: 10px;
+  background: #fff;
+  color: #344424;
+  font-size: 13px;
+  cursor: pointer;
+}
+body.layout-desktop #wsDetail .ws-light-button:hover {
+  background: #f4f8e8;
+  border-color: #d3e2b4;
+}
+body.layout-desktop #wsDetail [data-complete-node] {
+  border-color: #b9e523;
+  background: #cbf53a;
+  color: #1b2809;
+  font-weight: 600;
+}
+body.layout-desktop #wsDetail [data-complete-node]:hover {
+  border-color: #a8d41c;
+  background: #c0ee2d;
+}
+body.layout-desktop #wsDetail .ws-links > div {
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f6e6;
+  color: #344424;
+  font-size: 12px;
+}
+body.layout-desktop #wsDetail .ws-links button {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+  color: var(--muted, #79886a);
+  font-size: 16px;
+}
+body.layout-desktop #wsDetail .ws-links button:hover {
+  background: #f4f8e8;
+  color: #1e2a12;
+}
+body.layout-desktop #wsDetail .ws-muted {
+  color: var(--muted, #79886a);
+  font-size: 12px;
+  line-height: 1.6;
+}
+body.layout-desktop #wsLinkForm { gap: 10px; margin-top: 14px; }
+body.layout-desktop #wsLinkForm label {
+  color: var(--muted, #79886a);
+  font-size: 11px;
+}
+body.layout-desktop #wsLinkForm select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e6ebdd;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e2a12;
+  font: inherit;
+  font-size: 12px;
+}
+body.layout-desktop #wsDetail select:focus {
+  border-color: #b9e523;
+  box-shadow: 0 0 0 3px rgba(203, 245, 58, .28);
+  outline: none;
+}
+body.layout-desktop #wsLinkStatus {
+  color: var(--muted, #79886a);
+  font-size: 11px;
+}
+
+/* ---------- 焦点与降级 ---------- */
+body.layout-desktop #wsManage button:focus-visible,
+body.layout-desktop #todoScreen #todoGroups button:focus-visible,
+body.layout-desktop #allScreen #wsContent button:focus-visible,
+body.layout-desktop #wsDetail button:focus-visible {
+  outline: 2px solid #87ab20;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.layout-desktop #wsManage .ws-add,
+  body.layout-desktop #wsManage .ws-manage-tabs button,
+  body.layout-desktop #allScreen #wsContent .ws-tl-event,
+  body.layout-desktop #todoScreen #todoGroups .task-row { transition: none; }
+  body.layout-desktop #wsManage .ws-add:hover { transform: none; }
+}
