@@ -1080,6 +1080,7 @@
 
   /* ---------- detail screen ---------- */
   var detailId = "";
+  var detailReturn = "todo";
   var detailViewStart = "";
 
   function goTodo() {
@@ -1090,12 +1091,13 @@
     if (typeof window.showScreen === "function") window.showScreen("plan");
   }
 
-  function openDetail(id) {
+  function openDetail(id, backTo) {
     var task = findById(id);
     if (!task) return;
     task = normalizeTask(task);
     if (detailId !== id || !detailViewStart) detailViewStart = defaultWindowStart(task);
     detailId = id;
+    detailReturn = backTo || "todo";
     if (typeof window.showScreen === "function") window.showScreen("weekPlan");
     renderDetail();
   }
@@ -1166,7 +1168,19 @@
       if (isBlockDone(block)) parts.push(tr("week.block.done", "已完成"));
       node.querySelector(".week-block-meta").textContent = parts.join(" · ");
     });
-    host.querySelector("[data-week-back]").onclick = goTodo;
+    host.querySelector("[data-week-back]").onclick = function () {
+      var dest = detailReturn;
+      detailReturn = "todo";
+      if (dest === "planDay" && B.planCal && typeof B.planCal.reopenDay === "function") {
+        B.planCal.reopenDay();
+        return;
+      }
+      if (dest === "plan") {
+        showScreen("plan");
+        return;
+      }
+      goTodo();
+    };
     host.querySelector("[data-detail-prev]").onclick = function () { shiftDetailView(-1); };
     host.querySelector("[data-detail-next]").onclick = function () { shiftDetailView(1); };
   }

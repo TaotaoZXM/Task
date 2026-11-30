@@ -11,6 +11,7 @@
   var view = { year: 0, month: 0 };
   var wired = false;
   var queued = false;
+  var index = null;
 
   function esc(text) {
     return String(text || "").replace(/[&<>"']/g, function (ch) {
@@ -80,119 +81,104 @@
     var last = new Date(year, month + 1, 0, 12, 0, 0);
     var weeksNeeded = Math.ceil((first.getDay() + last.getDate()) / 7);
     var cells = [];
+    var today = todayKey();
     for (var i = 0; i < weeksNeeded * 7; i++) {
       var d = addDays(start, i);
+      var k = key(d);
       cells.push({
-        key: key(d),
+        key: k,
         date: d.getDate(),
         inMonth: d.getMonth() === month,
-        isToday: key(d) === todayKey(),
+        isToday: k === today,
         weekday: d.getDay()
       });
     }
     return cells;
   }
-
-  function weekTaskList() {
-    var raw = (B.weekPlan && typeof B.weekPlan.serialize === "function")
-      ? B.weekPlan.serialize()
-      : (window.weekTasks || []);
-    return Array.isArray(raw) ? raw : [];
-  }
-  function todoCreated() {
-    return Array.prototype.slice.call(document.querySelectorAll("#todoGroups .task-row")).filter(function (row) {
-      return !row.dataset.repeatId;
-    }).map(function (row) {
-      var title = row.querySelector(".task-title");
-      return {
-        id: row.dataset.taskId || (row.querySelector(".todo-check") && row.querySelector(".todo-check").dataset.taskId) || "",
-        title: title ? title.textContent.trim() : "",
-        scenario: row.dataset.scenario === "work" ? "work" : "life",
-        createdAt: row.dataset.createdAt || ""
-      };
-    });
-  }
-  function doneRows() {
-    return Array.prototype.slice.call(document.querySelectorAll("#doneList .done-row")).map(function (row) {
-      var title = row.querySelector(".done-copy strong");
-      return {
-        id: row.dataset.taskId || "",
-        title: title ? title.textContent.trim() : "",
-        scenario: row.dataset.scenario === "work" ? "work" : "life",
-        completed: row.dataset.completed || "",
-        repeatId: row.dataset.repeatId || "",
-        occurrenceDay: row.dataset.occurrenceDay || ""
-      };
-    });
+  function cssDay(day) {
+    return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(day) : String(day).replace(/[^a-zA-Z0-9_-]/g, "\\$&");
   }
 
-  function blockOnDay(task, day) {
-    var blocks = task.blocks || [];
-    for (var i = 0; i < blocks.length; i++) {
-      var b = blocks[i];
-      if (b.startDay <= day && day <= b.endDay) return b;
-    }
-    return null;
+  function rawWeekTasks() {
+    var list = window.weekTasks;
+    if (!Array.isArray(list)) list = [];
+    return list;
+  }
+  function pushIndex(map, day, item) {
+    if (!day) return;
+    if (!map[day]) map[day] = [];
+    map[day].push(item);
   }
   function isChecked(block, day) {
     return !!(block && block.checks && block.checks[day]);
   }
-  function longsOn(day) {
-    return weekTaskList().filter(function (task) { return !!blockOnDay(task, day); }).map(function (task) {
-      var block = blockOnDay(task, day);
-      var days = daysIn(block.startDay, block.endDay);
-      return {
-        task: task,
-        block: block,
-        index: days.indexOf(day) + 1,
-        len: days.length,
-        checked: isChecked(block, day)
-      };
-    });
-  }
-  function createdOn(day) {
-    var items = [];
-    weekTaskList().forEach(function (task) {
-      if (dayKeyOf(task.createdAt) === day) {
-        items.push({ id: task.id, title: task.title, scenario: task.scenario === "work" ? "work" : "life", kind: "long", taskId: task.id });
+  function rebuildIndex() {
+    var longs = {}, created = {}, completed = {};
+    rawWeekTasks().forEach(function (task) {
+      var scenario = task.scenario === "work" ? "work" : "life";
+      if (task.createdAt) {
+        pushIndex(created, dayKeyOf(task.createdAt), {
+          id: task.id, title: task.title, scenario: scenario, kind: "long", taskId: task.id
+        });
       }
-    });
-    todoCreated().forEach(function (todo) {
-      if (dayKeyOf(todo.createdAt) === day) {
-        items.push({ id: todo.id, title: todo.title, scenario: todo.scenario, kind: "todo" });
-      }
-    });
-    return items;
-  }
-  function completedOn(day) {
-    var items = [];
-    weekTaskList().forEach(function (task) {
       (task.blocks || []).forEach(function (block) {
-        if (isChecked(block, day)) {
-          items.push({
-            id: task.id + ":" + block.id + ":" + day,
-            title: task.title,
-            detail: (block.title ? block.title + " · " : "") + "勾掉这一天",
-            scenario: task.scenario === "work" ? "work" : "life",
-            kind: "long-check",
-            taskId: task.id
+        if (!block.startDay || !block.endDay) return;
+        var days = daysIn(block.startDay, block.endDay);
+        days.forEach(function (day, i) {
+          var checked = isChecked(block, day);
+          pushIndex(longs, day, {
+            task: task, block: block, index: i + 1, len: days.length, checked: checked
           });
-        }
+          if (checked) {
+            pushIndex(completed, day, {
+              id: task.id + ":" + block.id + ":" + day,
+              title: task.title,
+              detail: (block.title ? block.title + " · " : "") + "勾掉这一天",
+              scenario: scenario,
+              kind: "long-check",
+              taskId: task.id
+            });
+          }
+        });
       });
     });
-    doneRows().forEach(function (done) {
-      if (done.repeatId && done.occurrenceDay) {
-        if (done.occurrenceDay === day) {
-          items.push({ id: done.id, title: done.title, detail: "循环打卡", scenario: done.scenario, kind: "repeat" });
-        }
+    Array.prototype.forEach.call(document.querySelectorAll("#todoGroups .task-row"), function (row) {
+      if (row.dataset.repeatId) return;
+      var title = row.querySelector(".task-title");
+      pushIndex(created, dayKeyOf(row.dataset.createdAt || ""), {
+        id: row.dataset.taskId || (row.querySelector(".todo-check") && row.querySelector(".todo-check").dataset.taskId) || "",
+        title: title ? title.textContent.trim() : "",
+        scenario: row.dataset.scenario === "work" ? "work" : "life",
+        kind: "todo"
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#doneList .done-row"), function (row) {
+      var title = row.querySelector(".done-copy strong");
+      var item = {
+        id: row.dataset.taskId || "",
+        title: title ? title.textContent.trim() : "",
+        scenario: row.dataset.scenario === "work" ? "work" : "life"
+      };
+      if (row.dataset.repeatId && row.dataset.occurrenceDay) {
+        item.detail = "循环打卡";
+        item.kind = "repeat";
+        pushIndex(completed, row.dataset.occurrenceDay, item);
         return;
       }
-      if (dayKeyOf(done.completed) === day) {
-        items.push({ id: done.id, title: done.title, detail: "记录完成", scenario: done.scenario, kind: "done" });
-      }
+      item.detail = "记录完成";
+      item.kind = "done";
+      pushIndex(completed, dayKeyOf(row.dataset.completed || ""), item);
     });
-    return items;
+    index = { longs: longs, created: created, completed: completed };
+    return index;
   }
+  function ensureIndex() {
+    return index || rebuildIndex();
+  }
+  function invalidateIndex() { index = null; }
+  function longsOn(day) { return ensureIndex().longs[day] || []; }
+  function createdOn(day) { return ensureIndex().created[day] || []; }
+  function completedOn(day) { return ensureIndex().completed[day] || []; }
 
   function clipToWeek(start, end, weekStart, weekEnd) {
     var s = start < weekStart ? weekStart : start;
@@ -203,7 +189,7 @@
   function packWeekLanes(weekStart) {
     var weekEnd = shiftKey(weekStart, 6);
     var slots = [];
-    weekTaskList().forEach(function (task) {
+    rawWeekTasks().forEach(function (task) {
       (task.blocks || []).forEach(function (block) {
         if (!block.startDay || !block.endDay) return;
         var clip = clipToWeek(block.startDay, block.endDay, weekStart, weekEnd);
@@ -273,10 +259,7 @@
       (slot.continuesLeft ? "" : " is-start") +
       (slot.continuesRight ? "" : " is-end");
   }
-  function barLabel(slot) {
-    if (slot.continuesLeft && slot.span < 2) return slot.title;
-    return slot.title;
-  }
+  function barLabel(slot) { return slot.title; }
 
   function renderLegend() {
     return '<div class="legend" aria-label="图例">' +
@@ -300,12 +283,54 @@
       "</div></div>" +
       '<div class="cal-weekdays">' + WEEKDAYS.map(function (d) { return "<span>" + d + "</span>"; }).join("") + "</div>";
   }
-  function dayListHtml(day) {
+  function weekStageHtml() {
+    var weekStart = sundayOf(selected);
+    var week = weekKeys(weekStart);
+    var packed = packWeekLanes(weekStart);
+    var weekEnd = week[6];
+    var today = todayKey();
+    var ws = fromKey(weekStart), we = fromKey(weekEnd);
+    var html = '<div class="b-week"><div class="b-week-head"><strong>本周 ' +
+      (ws.getMonth() + 1) + "." + ws.getDate() +
+      "–" + (we.getMonth() + 1) + "." + we.getDate() +
+      "</strong><span>跨天条可点</span></div>";
+    html += '<div class="b-week-days">';
+    week.forEach(function (day) {
+      var d = fromKey(day);
+      html += '<button type="button" class="b-week-day' +
+        (day === today ? " is-today" : "") +
+        (day === selected ? " is-selected" : "") +
+        '" data-act="day" data-day="' + day + '"><small>' + WEEKDAYS[d.getDay()] +
+        "</small><b>" + d.getDate() + "</b></button>";
+    });
+    html += "</div>";
+    html += '<div class="b-stage-lanes">';
+    if (!packed.lanes.length) {
+      html += '<p class="day-empty">这周还没有排长任务。</p>';
+    }
+    packed.lanes.forEach(function (lane) {
+      html += '<div class="b-stage-lane">';
+      lane.forEach(function (slot) {
+        html += '<button type="button" class="b-span ' + barClass(slot) +
+          '" style="grid-column:' + slot.startCol + " / span " + slot.span +
+          '" data-act="task" data-task="' + esc(slot.taskId) + '" title="' + esc(slot.title + (slot.blockTitle ? " · " + slot.blockTitle : "")) + '">' +
+          esc(barLabel(slot)) + "</button>";
+      });
+      html += "</div>";
+    });
+    html += "</div>";
+    html += '<div class="b-day-events">';
+    week.forEach(function (day) {
+      html += '<div class="col">' + marksHtml(day) + "</div>";
+    });
+    html += "</div></div>";
+    return html;
+  }
+  function daySectionsHtml(day) {
     var longs = longsOn(day);
     var created = createdOn(day);
     var completed = completedOn(day);
-    var html = "<h3>" + prettyDay(day) + "</h3>";
-    html += '<div class="day-list">';
+    var html = '<div class="day-list">';
     html += '<div class="day-sec-label">进行中的长任务</div>';
     if (!longs.length) html += '<p class="day-empty">这一天没有排长任务。</p>';
     longs.forEach(function (item) {
@@ -350,12 +375,8 @@
   function render() {
     if (!host) return;
     ensureSelection();
-    var today = todayKey();
+    ensureIndex();
     var cells = monthCells(view.year, view.month);
-    var weekStart = sundayOf(selected);
-    var week = weekKeys(weekStart);
-    var packed = packWeekLanes(weekStart);
-    var weekEnd = week[6];
     var html = '<div class="cal scheme-b" data-plan-cal="b">' + renderCalHead() +
       '<div class="b-mini"><div class="b-days">';
     cells.forEach(function (cell) {
@@ -372,67 +393,96 @@
         "</span></button>";
     });
     html += "</div></div>";
-
-    var ws = fromKey(weekStart), we = fromKey(weekEnd);
-    html += '<div class="b-week"><div class="b-week-head"><strong>本周 ' +
-      (ws.getMonth() + 1) + "." + ws.getDate() +
-      "–" + (we.getMonth() + 1) + "." + we.getDate() +
-      "</strong><span>跨天条可点</span></div>";
-    html += '<div class="b-week-days">';
-    week.forEach(function (day) {
-      var d = fromKey(day);
-      html += '<button type="button" class="b-week-day' +
-        (day === today ? " is-today" : "") +
-        (day === selected ? " is-selected" : "") +
-        '" data-act="day" data-day="' + day + '"><small>' + WEEKDAYS[d.getDay()] +
-        "</small><b>" + d.getDate() + "</b></button>";
-    });
-    html += "</div>";
-    html += '<div class="b-stage-lanes">';
-    if (!packed.lanes.length) {
-      html += '<p class="day-empty">这周还没有排长任务。</p>';
-    }
-    packed.lanes.forEach(function (lane) {
-      html += '<div class="b-stage-lane">';
-      lane.forEach(function (slot) {
-        html += '<button type="button" class="b-span ' + barClass(slot) +
-          '" style="grid-column:' + slot.startCol + " / span " + slot.span +
-          '" data-act="task" data-task="' + esc(slot.taskId) + '" title="' + esc(slot.title + (slot.blockTitle ? " · " + slot.blockTitle : "")) + '">' +
-          esc(barLabel(slot)) + "</button>";
-      });
-      html += "</div>";
-    });
-    html += "</div>";
-    html += '<div class="b-day-events">';
-    week.forEach(function (day) {
-      html += '<div class="col">' + marksHtml(day) + "</div>";
-    });
-    html += "</div></div>" + renderLegend() + "</div>";
-    html += '<div class="b-drawer">' + dayListHtml(selected) + "</div>";
+    html += weekStageHtml() + renderLegend() + "</div>";
     host.innerHTML = html;
+  }
+  function renderWeekOnly() {
+    if (!host) return;
+    var week = host.querySelector(".b-week");
+    var html = weekStageHtml();
+    if (week) week.outerHTML = html;
+    else {
+      var legend = host.querySelector(".legend");
+      if (legend) legend.insertAdjacentHTML("beforebegin", html);
+    }
+  }
+  function syncSelection(prev, day) {
+    if (!host) return;
+    if (prev) {
+      Array.prototype.forEach.call(host.querySelectorAll('.b-cell.is-selected, .b-week-day.is-selected'), function (el) {
+        el.classList.remove("is-selected");
+        el.removeAttribute("aria-current");
+      });
+    }
+    Array.prototype.forEach.call(host.querySelectorAll('[data-act="day"][data-day="' + cssDay(day) + '"]'), function (el) {
+      el.classList.add("is-selected");
+      if (el.classList.contains("b-cell")) el.setAttribute("aria-current", "date");
+    });
+  }
+  function syncTodayButton() {
+    if (!host) return;
+    var today = todayKey();
+    var t = fromKey(today);
+    var hide = selected === today && view.year === t.getFullYear() && view.month === t.getMonth();
+    var nav = host.querySelector(".cal-nav");
+    if (!nav) return;
+    var btn = nav.querySelector(".cal-today-btn");
+    if (hide && btn) btn.remove();
+    if (!hide && !btn) {
+      nav.insertAdjacentHTML("afterbegin", '<button type="button" class="cal-today-btn" data-act="today">今天</button>');
+    }
+  }
+
+  function dayPageHtml(day) {
+    return '<div class="work-head is-back">' +
+      '<button class="back" type="button" data-plan-day-back aria-label="返回">‹</button>' +
+      "<div><h1>" + esc(prettyDay(day)) + "</h1></div></div>" +
+      '<div class="plan-day-scroll">' + daySectionsHtml(day) + "</div>";
+  }
+  function paintDayPage(day) {
+    var body = document.getElementById("planDayBody");
+    if (!body) return;
+    ensureIndex();
+    body.innerHTML = dayPageHtml(day);
+  }
+  function openDayPage(day) {
+    paintDayPage(day);
+    if (typeof window.showScreen === "function") window.showScreen("planDay");
+  }
+  function reopenDay() {
+    if (!selected) selected = todayKey();
+    openDayPage(selected);
   }
 
   function goDay(day) {
     var d = fromKey(day);
     if (!d) return;
+    var prev = selected;
+    var prevWeek = prev ? sundayOf(prev) : "";
+    var prevMonth = view.year + "-" + view.month;
     selected = day;
     view.year = d.getFullYear();
     view.month = d.getMonth();
-    render();
+    var monthChanged = (view.year + "-" + view.month) !== prevMonth;
+    if (monthChanged || !host || !host.querySelector(".b-days")) {
+      render();
+    } else {
+      syncTodayButton();
+      if (sundayOf(day) !== prevWeek) renderWeekOnly();
+      else syncSelection(prev, day);
+    }
+    openDayPage(day);
   }
-  function goToday() {
-    var today = todayKey();
-    goDay(today);
-  }
+  function goToday() { goDay(todayKey()); }
   function shiftMonth(delta) {
     var d = new Date(view.year, view.month + delta, 1, 12, 0, 0);
     view.year = d.getFullYear();
     view.month = d.getMonth();
     render();
   }
-  function openTask(id) {
+  function openTask(id, fromDay) {
     if (!id || !B.weekPlan || typeof B.weekPlan.openDetail !== "function") return;
-    B.weekPlan.openDetail(id);
+    B.weekPlan.openDetail(id, fromDay ? "planDay" : "plan");
   }
 
   function onClick(event) {
@@ -443,14 +493,27 @@
     else if (act === "prev") shiftMonth(-1);
     else if (act === "next") shiftMonth(1);
     else if (act === "today") goToday();
-    else if (act === "task") openTask(btn.getAttribute("data-task"));
+    else if (act === "task") openTask(btn.getAttribute("data-task"), false);
+  }
+  function onDayPageClick(event) {
+    if (event.target.closest("[data-plan-day-back]")) {
+      if (typeof window.showScreen === "function") window.showScreen("plan");
+      return;
+    }
+    var btn = event.target.closest("[data-act='task']");
+    if (btn) openTask(btn.getAttribute("data-task"), true);
   }
 
   function bindObservers() {
     if (wired) return;
     wired = true;
     host.addEventListener("click", onClick);
-    document.addEventListener("task-navigation", refresh);
+    var dayBody = document.getElementById("planDayBody");
+    if (dayBody) dayBody.addEventListener("click", onDayPageClick);
+    document.addEventListener("task-navigation", function () {
+      var plan = document.getElementById("planScreen");
+      if (plan && !plan.classList.contains("hidden") && host && !host.querySelector(".b-days")) render();
+    });
     if (B.event && B.event.addEventListener) {
       B.event.addEventListener("auth", refresh);
       B.event.addEventListener("task-record", refresh);
@@ -463,7 +526,7 @@
     });
     ["todoGroups", "doneList", "weekTaskGroup"].forEach(function (id) {
       var el = document.getElementById(id);
-      if (el) obs.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-completed", "data-created-at", "class"] });
+      if (el) obs.observe(el, { childList: true, subtree: true });
     });
   }
 
@@ -491,15 +554,18 @@
     render();
   }
   function refresh() {
+    invalidateIndex();
+    var dayScreen = document.getElementById("planDayScreen");
+    if (dayScreen && !dayScreen.classList.contains("hidden") && selected) paintDayPage(selected);
     if (!host || !host.isConnected) {
       host = document.getElementById("planCal");
       if (!host) return;
     }
-    if (document.getElementById("planScreen") && document.getElementById("planScreen").classList.contains("hidden")) return;
-    render();
+    var plan = document.getElementById("planScreen");
+    if (plan && !plan.classList.contains("hidden")) render();
   }
 
-  B.planCal = { mount: mount, refresh: refresh };
+  B.planCal = { mount: mount, refresh: refresh, reopenDay: reopenDay };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 })();
