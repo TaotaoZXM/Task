@@ -1,10 +1,8 @@
 /* Square task cards on a user-controlled circular track. */
-body:has(#overviewScreen:not(.hidden)){padding:0;background:var(--surface-subtle)}
-.phone:has(#overviewScreen:not(.hidden)){width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;background:var(--surface-subtle)}
-.phone:has(#overviewScreen:not(.hidden)) .appbar{height:56px;padding:0 clamp(20px,4vw,64px);background:var(--surface-subtle);border-bottom:1px solid var(--line)}
+/* 抽卡界面保持在手机外框内，与 App 其它页面一致（不再全屏铺开） */
+body:has(#overviewScreen:not(.hidden)){background:var(--surface-subtle)}
 .phone #overviewScreen{padding:0 20px calc(94px + env(safe-area-inset-bottom,0px));background:var(--surface-subtle);overflow-x:hidden}
-.phone:has(#overviewScreen:not(.hidden)) .task-dock{width:min(430px,calc(100% - 28px));left:50%;right:auto;transform:translateX(-50%);bottom:12px}
-.phone:has(#overviewScreen:not(.hidden)) .task-dock-pill{height:64px;background:#ffffffed;border:1px solid var(--line);box-shadow:0 4px 18px var(--text)0a}
+
 .draw{--square:160px;--radius:390px;max-width:1080px;min-height:calc(100dvh - 150px);margin:auto;padding:18px 0 0;display:flex;flex-direction:column;color:var(--text)}
 .draw,.draw *,.dr-flying,.dr-flying *{box-sizing:border-box}
 .draw button{font:inherit;cursor:pointer;color:inherit;-webkit-appearance:none;appearance:none}
@@ -77,3 +75,15 @@ body:has(#overviewScreen:not(.hidden)){padding:0;background:var(--surface-subtle
 .draw .dr-important{position:absolute;right:4px;top:4px;width:24px;height:24px;padding:0;border:0;background:transparent;color:var(--muted);font-size:16px;z-index:3}
 .draw .dr-important[aria-pressed=true]{color:var(--accent-text)}
 .draw .dr-chosen .dr-important{right:28px}
+
+/* 手机外框内的抽卡版式：统一用移动端尺寸 */
+.phone .draw{--square:clamp(104px,36vw,150px);--radius:clamp(220px,80vw,300px);max-width:none;min-height:0;padding:12px 0 8px}
+.phone .draw .dr-intro{margin:10px 0 16px}
+.phone .draw .dr-lead{font-size:22px}
+.phone .draw .dr-selected{width:100%;max-width:100%;gap:8px}
+.phone .draw .dr-slot{flex:1 1 0;border-radius:12px}
+.phone .draw .dr-chosen{border-radius:12px}
+.phone .draw .dr-chosen .dr-face{padding:11px 9px}
+.phone .draw .dr-chosen .dr-title{font-size:12px;-webkit-line-clamp:3;line-height:1.35}
+.phone .draw .dr-chosen .dr-meta{font-size:8px;line-height:1.4;max-height:40%}
+.phone .draw .dr-stage{min-height:200px;margin:14px -6px 0}

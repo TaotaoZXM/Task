@@ -65,11 +65,6 @@
   let root, body, scheduled = false;
     const head = now => '<header class="hm-head"><h1>周' + WEEK[now.getDay()] + " " + (now.getMonth() + 1) + " 月 " + now.getDate() + " 日</h1></header>";
   const tile = (cls, label, body, right) => '<section class="hm-tile ' + cls + '" aria-label="' + label + '"><div class="hm-th"><b>' + label + "</b>" + (right ? "<span>" + right + "</span>" : "") + "</div>" + body + "</section>";
-  function pullHtml(picked) {
-    const n = picked.length;
-    return '<button type="button" class="hm-tile hm-pull hm-wide" data-hm="pull" aria-label="进入抽牌"><div class="hm-fan" aria-hidden="true">' + [0, 1, 2].map(i => '<div class="hm-mc' + (i < n ? " on" : "") + '"></div>').join("") +
-      "</div><div><strong>抽三件事<span>›</span></strong><small" + (n && n < 3 ? ' class="pend"' : "") + ">" + (n === 0 ? "今天还没抽，点开开始" : n < 3 ? "已抽 " + n + " 件，还能再抽 " + (3 - n) + " 件" : "已抽满，做完一件再抽") + "</small></div></button>";
-  }
   function todoHtml(s, now) {
     const rows = s.buckets.today.slice(0, 3).map(n => {
       const minute = dueMinute(n), late = isLate(n, now);
@@ -85,7 +80,7 @@
     const now = new Date(), user = account();
     if (!user) { body.innerHTML = head(now) + '<div class="hm-grid">' + tile("hm-wide", "今天", '<p class="hm-why">登录后，这里会汇总你今天的任务。</p><div class="hm-acts"><button type="button" class="hm-btn pri" data-hm="signin">登录</button></div>') + "</div>"; return; }
     const s = summarize(B.workspace?.nodes?.() || [], now), picked = pulled(s.open);
-    body.innerHTML = head(now) + '<div class="hm-grid">' + todoHtml(s, now) + doneHtml(s) + pullHtml(picked) + "</div>";
+    body.innerHTML = head(now) + '<div class="hm-grid">' + todoHtml(s, now) + doneHtml(s) + "</div>";
   }
   function go(key) {
     window.showScreen?.("todo");
