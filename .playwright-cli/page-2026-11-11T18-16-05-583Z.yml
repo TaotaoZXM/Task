@@ -1,0 +1,29 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]: Task
+    - button "admin" [ref=f1e5] [cursor=pointer]
+  - text: ⌄ ⌄ ⌄ ✓ ✓ ✓ ✓
+  - generic [ref=f1e199]:
+    - generic [ref=f1e200]:
+      - button "返回" [ref=f1e201] [cursor=pointer]: ‹
+      - strong [ref=f1e202]: 任务清单
+      - generic [ref=f1e203]: 0/1
+    - heading "是什么" [level=1] [ref=f1e204]
+    - paragraph [ref=f1e205]: Checklist · 1 步 · 预计 10 分钟主动操作
+    - complementary [ref=f1e206]:
+      - strong [ref=f1e207]: 最晚开始日 · 2026.11.11
+      - generic [ref=f1e208]: 估算：每天最多安排半天，按顺序执行；未含未知审批或预约时限。
+      - generic [ref=f1e209]: 按当前估算已晚于最晚开始日，建议现在开始或调整截止日。
+    - status
+    - generic [ref=f1e211]:
+      - heading "01 · 开始行动" [level=2] [ref=f1e212]
+      - article [ref=f1e213]:
+        - generic [ref=f1e214]:
+          - button "完成整理桌面" [ref=f1e215] [cursor=pointer]: ○
+          - button "整理桌面 10 分钟 · 今天就能做" [ref=f1e216] [cursor=pointer]:
+            - strong [ref=f1e217]: 整理桌面
+            - generic [ref=f1e218]: 10 分钟 · 今天就能做
+    - generic [ref=f1e219]:
+      - button "调整 · 再拆细" [ref=f1e220] [cursor=pointer]
+      - button "＋ 添加一步" [ref=f1e221] [cursor=pointer]
+      - button "换个拆法" [ref=f1e222] [cursor=pointer]

@@ -70,7 +70,7 @@
 .plan-head > strong { text-align:center; font-size:17px; font-weight:600; }
 .plan-head.is-view > strong { text-align:left; font-size:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .plan-head button[data-back] { width:36px; height:36px; border:0; background:transparent; color:var(--text-2); font-size:28px; line-height:1; cursor:pointer; }
-.plan-pill { padding:6px 14px; border:0; border-radius:99px; background:var(--line-soft); color:var(--text-3); font:inherit; font-size:12px; cursor:pointer; }
+.plan-pill { padding:6px 14px; border:0; border-radius:99px; background:#eefbc9; color:var(--text-2); font:inherit; font-size:12px; cursor:pointer; }
 .plan-pill[aria-expanded=true] { background:var(--accent-soft); color:var(--accent-text); }
 .plan-count { font-family:Georgia,"Songti SC",serif; font-size:20px; color:var(--text-3); }
 .plan-menu { display:flex; justify-content:flex-end; gap:8px; margin:-8px 0 12px; }
@@ -89,7 +89,8 @@
 .plan-stage h2 { margin:20px 0 8px; font-size:14px; font-weight:600; color:var(--text); }
 .plan-num { font-family:Georgia,"Songti SC",serif; font-weight:700; color:var(--text-3); }
 .plan-row { display:flex; align-items:center; gap:12px; min-height:52px; margin:8px 0; padding:8px 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--text); }
-.plan-row.is-current { border-color:transparent; background:#e8fba8; }
+.plan-row.is-current { position:relative; overflow:hidden; border-color:transparent; background:#e8fba8; }
+.plan-row.is-current::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--primary); border-radius:14px 0 0 14px; }
 .plan-circle { flex:none; position:relative; width:26px; height:26px; padding:0; border:2px solid #cfcfcf; border-radius:50%; background:transparent; box-sizing:border-box; }
 .plan-row.is-current .plan-circle { border-color:var(--primary); }
 button.plan-circle:not(:disabled) { cursor:pointer; }

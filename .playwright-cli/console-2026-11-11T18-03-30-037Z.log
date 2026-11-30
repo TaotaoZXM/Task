@@ -1,0 +1,8 @@
+[  341143ms] ReferenceError: adjusting is not defined
+    at Object.resume (http://127.0.0.1:8900/task/js/decomposition.js:55:142)
+    at button.onclick (http://127.0.0.1:8900/task/js/records.js:354:242)
+[  497384ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://127.0.0.1:8900/task/api/state:1
+[  497385ms] [WARNING] Cloud sync failed Error: task_limit
+    at api (http://127.0.0.1:8900/task/:1142:17)
+    at async save (http://127.0.0.1:8900/task/:1177:20) @ http://127.0.0.1:8900/task/:1210
+[  782817ms] [ERROR] Failed to load resource: the server responded with a status of 409 (Conflict) @ http://127.0.0.1:8900/task/api/state:1

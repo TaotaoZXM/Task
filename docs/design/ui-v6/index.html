@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task 界面 v6：手机与小方屏</title>
+<style>
+:root{color-scheme:light;--page:#e9e9e9;--canvas:#f5f5f5;--surface:#fff;--subtle:#fafafa;--selected:#f0f0f0;--line:#e5e5e5;--line-strong:#dedede;--text:#262626;--text-2:#525252;--muted:#737373;--disabled:#a3a3a3;--primary:#2a4b8d;--primary-bg:#2a4b8d;--on-primary:#fff;--accent-text:#233f78;--accent-soft:#edf2fa;--accent-line:#c9d6ec;--focus:#2a4b8d;--danger:#b4364b;--glow:none;--petal:#c4475b;--core:#e9c46a;--shadow:0 3px 12px rgba(0,0,0,.06);--aura:none;--serif:"Songti SC","Source Han Serif SC","Noto Serif SC",STSong,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+[data-theme=dark]{color-scheme:dark;--page:#050506;--canvas:#0a0a0c;--surface:#141416;--subtle:#1a1a1d;--selected:#26262b;--line:#2a2a2f;--line-strong:#34343a;--text:#ededed;--text-2:#d4d4d4;--muted:#8f8f8f;--disabled:#5c5c5c;--primary:#8aa0f0;--primary-bg:linear-gradient(135deg,#8aa0f0,#7fd0e3);--on-primary:#0a0a0c;--accent-text:#b9c7fb;--accent-soft:rgba(138,160,240,.14);--accent-line:rgba(138,160,240,.38);--focus:#7fd0e3;--danger:#e5707f;--glow:0 0 0 1px rgba(138,160,240,.32),0 0 20px rgba(138,160,240,.3);--petal:#e5707f;--shadow:0 3px 14px rgba(0,0,0,.45);--aura:radial-gradient(90% 50% at 100% 0%,rgba(70,98,210,.32),transparent 65%),radial-gradient(70% 40% at 0% 100%,rgba(127,208,227,.1),transparent 70%)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--text);font:14px/1.5 var(--sans);min-height:100vh;padding:32px 20px 48px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.top{max-width:880px;margin:0 auto 28px;display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font:600 28px/1.2 var(--serif);letter-spacing:.02em}
+.top p{margin-top:6px;max-width:34em;color:var(--muted)}
+.tools{display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--selected)}
+.seg button{padding:5px 14px;border-radius:9px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.ghost{padding:6px 12px;border-radius:10px;color:var(--muted);border:1px solid var(--line-strong)}
+.stage{display:flex;gap:48px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+figure{display:grid;gap:12px;justify-items:center}
+figcaption{color:var(--muted);font-size:13px;display:flex;gap:12px;align-items:center;min-height:28px}
+.phone{position:relative;width:390px;height:760px;border-radius:40px;background:var(--canvas);border:1px solid var(--line-strong);box-shadow:0 18px 50px rgba(0,0,0,.12);overflow:hidden}
+.phone::before{content:"";position:absolute;inset:0;background:var(--aura);pointer-events:none}
+.view{position:absolute;inset:0 0 72px;padding:30px 20px 0;display:none;flex-direction:column;overflow:hidden}
+.view.on{display:flex}
+.vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.vh h2{font:600 26px/1.2 var(--serif);letter-spacing:.02em}
+.vh span{color:var(--muted);font-size:13px}
+.dock{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;align-items:center;gap:4px;padding:0 12px;background:var(--surface);border-top:1px solid var(--line)}
+.nav{flex:1;display:grid;justify-items:center;gap:2px;padding:7px 0;border-radius:14px;font-size:11px;color:var(--muted)}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav[aria-current=page]{color:var(--accent-text);background:var(--accent-soft)}
+.ai-btn{flex:none;width:48px;height:48px;border-radius:50%;background:var(--primary-bg);display:grid;place-items:center;margin-left:6px}
+.ai-btn[aria-current=page]{box-shadow:0 0 0 3px var(--accent-line),var(--glow)}
+.av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--primary-bg);flex:none}
+.av.sm{width:28px;height:28px}.av.sm svg{width:20px;height:20px}
+.btn{height:46px;padding:0 22px;border-radius:14px;background:var(--surface);border:1px solid var(--line-strong)}
+.btn.pri{background:var(--primary-bg);color:var(--on-primary);border-color:transparent;box-shadow:var(--glow);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.arrow{width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);background:var(--surface);font-size:18px;color:var(--text-2)}
+.arrow:disabled{opacity:.35;cursor:default}
+.card{position:relative;width:120px;height:180px;color:var(--text);border-radius:16px;background:var(--surface);border:1px solid var(--line-strong);padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;box-shadow:var(--shadow)}
+.card .sc{font-size:11px;color:var(--muted)}
+.card .tt{font:600 15px/1.4 var(--serif);flex:1;overflow:hidden;overflow-wrap:anywhere}
+.card .meta{font-size:11px;line-height:1.5;color:var(--muted)}
+.card .fl{display:flex;gap:2px;min-height:12px;flex-wrap:wrap}
+.card .fl svg{width:12px;height:12px}
+.card.done .tt{color:var(--disabled);text-decoration:line-through}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.slot{position:relative;aspect-ratio:2/3;border-radius:16px;border:1px dashed var(--line-strong);display:grid;place-items:center;font:24px var(--serif);color:var(--disabled)}
+.slot .card{position:absolute;inset:0;width:100%;height:100%;padding:10px}
+.slot.full{border-color:transparent}
+.slot.full .card{border-color:var(--accent-line);box-shadow:var(--glow),var(--shadow)}
+.slot .x{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:16px;z-index:2}
+.slot .x:hover{background:var(--selected)}
+.hint{margin:10px 2px 0;font-size:13px;color:var(--muted);min-height:20px}
+.deck{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:pan-y;outline-offset:-2px}
+.deck .card{position:absolute;bottom:14px;left:calc(50% - 60px);transform-origin:50% 330px;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s;cursor:pointer}
+.deck .empty{position:absolute;inset:0;display:grid;place-content:center;gap:12px;justify-items:center;text-align:center;color:var(--muted);padding:0 30px}
+.ctrl{display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 0 14px}
+.tl{flex:1;overflow:auto;margin:0 -4px;padding:0 4px 16px}
+.day{font-size:13px;color:var(--muted);margin:16px 0 4px}
+.tr{display:grid;grid-template-columns:44px 16px 1fr;gap:8px;width:100%;text-align:left;padding:8px 0;align-items:start}
+.tr time{font:13px/24px var(--sans);font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.rail{position:relative;height:100%;display:grid;justify-items:center}
+.rail i{width:16px;height:16px;margin-top:4px;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--surface);display:grid;place-items:center;font:700 10px/1 var(--sans);color:transparent}
+.tr.done .rail i{background:var(--primary-bg);border-color:transparent;color:var(--on-primary)}
+.tr .tx{font:600 15px/1.5 var(--serif)}
+.tr.done .tx{color:var(--disabled);text-decoration:line-through}
+.tr small{display:block;font-size:12px;color:var(--muted);font-family:var(--sans);font-weight:400}
+.tr small b{font-weight:400;color:var(--accent-text)}
+.gap{margin-left:52px;padding-left:16px;font-size:11px;color:var(--disabled);border-left:1px solid var(--line-strong);line-height:1.8}
+.gap{margin-left:59px;padding:2px 0 2px 16px;font-size:11px;color:var(--disabled);border-left:1px solid var(--line-strong);line-height:1.8}
+.chat{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:6px 0 14px}
+.msg{display:flex;gap:8px;align-items:flex-start;max-width:92%}
+.msg.me{align-self:flex-end;max-width:80%}
+.bub{padding:10px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.me .bub{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0 36px}
+.opt{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line-strong);background:var(--surface)}
+.opt:hover{border-color:var(--accent-line);color:var(--accent-text)}
+.opts.used{opacity:.45;pointer-events:none}
+.plan{margin-left:36px;padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--accent-line);box-shadow:var(--glow);display:grid;gap:4px}
+.plan strong{font:600 17px/1.4 var(--serif)}
+.plan span{font-size:13px;color:var(--muted)}
+.plan .row{display:flex;gap:8px;margin-top:10px}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
+.prog i{height:3px;border-radius:2px;background:var(--selected);transition:background .3s,box-shadow .3s}
+.prog i.f{background:var(--primary-bg);box-shadow:var(--glow)}
+.inbar{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 16px;margin-bottom:14px;border-radius:26px;background:var(--surface);border:1px solid var(--line-strong)}
+.inbar input{flex:1;min-width:0;height:40px;border:0;background:none;color:var(--text);font:16px var(--sans);outline:none}
+.inbar:focus-within{border-color:var(--accent-line);box-shadow:0 0 0 4px var(--accent-soft)}
+.inbar button{width:40px;height:40px;border-radius:50%;background:var(--primary-bg);color:var(--on-primary);font-size:18px}
+.welcome{flex:1;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center}
+.welcome .av{width:76px;height:76px;box-shadow:var(--glow)}.welcome .av svg{width:52px;height:52px}
+.welcome h3{font:600 24px/1.4 var(--serif)}
+.welcome .opts{margin:6px 0 0;justify-content:center}
+.sum{font:600 24px/1.5 var(--serif);margin:4px 0 6px}
+.sum2{color:var(--muted);margin-bottom:12px}
+.bar{height:4px;border-radius:4px;background:var(--selected);overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--primary-bg);box-shadow:var(--glow);transition:width .3s}
+.dev{position:relative;width:368px;height:448px;border-radius:52px;overflow:hidden;background:var(--surface);box-shadow:0 18px 50px rgba(0,0,0,.22)}
+.scr{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:var(--surface);font-family:var(--sans)}
+.scr::before{content:"";position:absolute;inset:0;background:var(--aura)}
+.scr>*{position:absolute}
+.d-card{left:0;top:0;width:368px;height:448px}
+.d-card>*{position:absolute}
+.d-sc{left:32px;top:24px;font-size:16px;color:var(--muted)}
+.d-tt{left:32px;top:58px;width:304px;font:500 25px/1.35 var(--sans);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.d-due{left:32px;top:140px;font-size:16px;color:var(--muted)}
+.d-due.hot{color:var(--accent-text)}
+.d-fl{left:32px;top:196px;width:304px;font-size:16px;color:var(--text-2)}
+.d-row{left:32px;top:226px;width:304px;display:flex;flex-wrap:wrap;gap:3px}
+.d-row svg{width:26px;height:26px}
+.d-stx{right:32px;top:140px;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.d-steps{left:32px;top:172px;width:304px;height:4px;border-radius:4px;background:var(--selected);overflow:hidden}
+.d-steps i{display:block;height:100%;background:var(--primary-bg);box-shadow:var(--glow)}
+.d-btns{left:32px;top:318px;width:304px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.d-btn{height:60px;border-radius:16px;border:1px solid var(--line-strong);background:var(--subtle);font-size:16px}
+.d-btn.pri{background:var(--primary-bg);color:var(--on-primary);border-color:transparent;box-shadow:var(--glow);font-weight:600}
+.d-btn:disabled{opacity:.35}
+.d-dots{left:0;right:0;top:394px;display:flex;gap:7px;justify-content:center}
+.d-dots i{width:7px;height:7px;border-radius:50%;background:var(--line-strong)}
+.d-dots i.on{background:var(--primary-bg);box-shadow:var(--glow)}
+.d-hint{left:0;right:0;top:408px;text-align:center;font-size:14px;color:var(--disabled)}
+.d-center{left:32px;width:304px;text-align:center}
+.d-arc{left:82px;top:142px;width:204px;height:204px}
+.d-clock{left:84px;width:200px;top:220px;text-align:center;font:300 48px/1 var(--sans);font-variant-numeric:tabular-nums}
+.d-bar{left:32px;top:366px;width:304px;display:flex;gap:12px}
+.d-bar button{flex:1;height:52px;border-radius:16px;border:1px solid var(--line-strong);background:var(--subtle);font-size:16px}
+.d-bar .pri{background:var(--primary-bg);color:var(--on-primary);border-color:transparent;box-shadow:var(--glow);font-weight:600}
+.d-empty{left:32px;right:32px;top:150px;text-align:center;color:var(--muted)}
+.d-empty b{display:block;font:600 22px var(--serif);color:var(--text);margin-bottom:8px}
+.dnav{display:flex;gap:10px}
+[hidden]{display:none!important}
+.btn.sm{height:36px;padding:0 14px;font-size:13px;border-radius:12px}
+.d-empty b{font-family:var(--sans);font-weight:500}
+.d-focus-t{top:58px;font:500 25px/1.35 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-focus-s{top:100px;font-size:16px;color:var(--muted)}
+.d-cap{left:79px;width:210px;top:292px;text-align:center;font-size:14px;color:var(--muted)}
+.toast{position:absolute;left:20px;right:20px;bottom:84px;padding:10px 14px;border-radius:14px;background:var(--text);color:var(--canvas);font-size:13px;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:5}
+.toast.on{opacity:1;transform:none}
+@keyframes pop{from{opacity:0;transform:translateY(90px) scale(.7)}to{opacity:1;transform:none}}
+.slot .card{animation:pop .45s cubic-bezier(.2,.8,.2,1)}
+.lh{display:flex;align-items:center;gap:4px}
+.back{width:40px;height:40px;margin-left:-12px;border-radius:50%;font-size:26px;line-height:1;color:var(--text-2)}
+.back:hover{background:var(--selected)}
+.home{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;gap:10px;align-content:start;margin:0 -6px;padding:2px 6px 18px}
+.tile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0;text-align:left}
+.tile.w2{grid-column:1/-1}
+.th{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.th b{font:600 15px/1.4 var(--serif);color:var(--text)}
+.hero{border-radius:22px;border-color:var(--accent-line);box-shadow:var(--glow);padding:16px 16px 16px 22px;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--primary-bg)}
+.hero h3{font:600 24px/1.4 var(--serif);margin:2px 0 6px;overflow-wrap:anywhere}
+.why{font-size:13px;color:var(--muted)}
+.why.late{color:var(--danger)}
+.acts{display:flex;gap:8px;margin-top:14px;align-items:center}
+.others{margin-top:14px;padding-top:4px;border-top:1px solid var(--line);display:grid}
+.mini{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;width:100%;min-height:44px;text-align:left;border-radius:10px;color:var(--text)}
+.mini i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-strong);display:grid;place-items:center;font:700 10px/1 var(--sans);font-style:normal;color:transparent}
+.mini.done i{background:var(--primary-bg);border-color:transparent;color:var(--on-primary)}
+.mini .mt{font:500 14px/1.4 var(--serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .md{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mini.done .mt{color:var(--disabled);text-decoration:line-through}
+.mini:disabled{cursor:default}
+.mini:not(:disabled):hover .mt{color:var(--accent-text)}
+.acts .btn{flex:1;padding:0 12px}
+.acts .btn.pri{flex:2}
+.acts .arrow{flex:none;border-radius:14px;height:46px;font-size:16px}
+.tag{padding:2px 8px;border-radius:99px;background:var(--selected);color:var(--text-2);font-size:12px}
+.hf{display:flex;gap:16px;align-items:center}
+.ringbox{position:relative;width:84px;height:84px;flex:none;display:grid;place-items:center}
+.ringbox svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ringbox circle{fill:none;stroke-width:1.8}
+.ringbox .bgc{stroke:var(--line-strong)}
+.ringbox .fg{stroke:var(--primary);stroke-linecap:round;transition:stroke-dashoffset .3s}
+.ringbox em{font:300 20px var(--sans);font-style:normal;font-variant-numeric:tabular-nums}
+.rt{display:grid;justify-items:center;align-content:space-between;min-height:158px}
+.rt>.th{justify-self:stretch}
+.rt .ringbox em{font:600 22px var(--serif)}
+.pullt{display:grid;align-content:space-between;min-height:158px;cursor:pointer;color:var(--text)}
+.pullt:hover{border-color:var(--accent-line)}
+.fan{display:flex;justify-content:center;padding:6px 0 2px}
+.mc{width:36px;aspect-ratio:2/3;border-radius:8px;border:1px dashed var(--line-strong);margin-left:-8px;display:grid;place-items:center;font-size:13px;color:transparent;background:var(--canvas)}
+.mc:first-child{margin-left:0;transform:rotate(-9deg)}
+.mc:nth-child(2){transform:translateY(-4px)}
+.mc:nth-child(3){transform:rotate(9deg)}
+.mc.on{border:1px solid var(--accent-line);background:var(--surface);box-shadow:var(--shadow)}
+.mc.ok{background:var(--primary-bg);border-color:transparent;color:var(--on-primary)}
+.pullt strong{font:600 17px/1.4 var(--serif);display:flex;justify-content:space-between}
+.pullt strong span{color:var(--disabled);font-weight:400}
+.pullt small{display:block;font-size:12px;color:var(--muted)}
+.pullt small.pend{color:var(--accent-text)}
+.trk{position:relative;height:104px;margin:0 2px;--a:30px}
+.trk .ln,.trk .gone{position:absolute;left:var(--a);top:50px;height:2px;border-radius:2px}
+.trk .ln{right:var(--a);background:var(--line-strong)}
+.trk .gone{width:calc((100% - var(--a)*2)*var(--p));background:var(--primary-bg)}
+.trk .tk{position:absolute;top:46px;width:1px;height:10px;margin-left:-.5px;background:var(--line-strong);left:calc(var(--a) + (100% - var(--a)*2)*var(--p))}
+.trk .end{position:absolute;top:43px;font-size:11px;color:var(--disabled)}
+.trk .dot{position:absolute;top:42px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:2px solid var(--primary);left:calc(var(--a) + (100% - var(--a)*2)*var(--p));display:grid;place-items:center;font-size:10px;line-height:1;color:var(--on-primary)}
+.trk .dot.dn{background:var(--primary-bg);border-color:transparent}
+.trk .now{position:absolute;top:36px;width:2px;height:30px;margin-left:-1px;background:var(--primary-bg);box-shadow:var(--glow);left:calc(var(--a) + (100% - var(--a)*2)*var(--p))}
+.trk .lb{position:absolute;display:grid;justify-items:center;transform:translateX(-50%);font-size:11px;line-height:1.35;color:var(--muted);left:calc(var(--a) + (100% - var(--a)*2)*var(--p))}
+.trk .lb span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk .lb span+span{color:var(--text);font-family:var(--serif)}
+.trk .lb.up{top:6px}.trk .lb.dw{top:68px}
+.trk .lb.dn span+span{color:var(--disabled)}
+.big{font:600 28px/1.2 var(--serif)}
+.big small{font:400 13px var(--sans);color:var(--muted);margin-left:4px}
+.stat{display:grid;gap:6px}
+.stat .lab{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.stat svg{width:14px;height:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border-radius:99px;background:var(--selected);font-size:13px;max-width:100%}
+.chip i{font-style:normal;color:var(--primary);font-size:12px}
+.todo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tcell{display:grid;gap:3px;align-content:start;min-width:0;padding:10px;border-radius:14px;background:var(--subtle);border:1px solid var(--line);text-align:left;color:var(--text)}
+.tcell:hover{border-color:var(--accent-line)}
+.tcell.first{background:var(--accent-soft);border-color:var(--accent-line)}
+.tcell .lab{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted)}
+.tcell .lab em{font-style:normal;color:var(--danger)}
+.tcell .n{font:600 26px/1.15 var(--serif)}
+.tcell .n small{font:400 12px var(--sans);color:var(--muted);margin-left:2px}
+.tcell .tm{font-size:11px;min-height:1.4em;color:var(--accent-text);font-variant-numeric:tabular-nums}
+.tcell .nx{font-size:12px;line-height:1.45;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.note{max-width:880px;margin:36px auto 0;color:var(--muted);font-size:13px;display:grid;gap:6px}
+.note b{color:var(--text-2);font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.phone,.dev{flex:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="fl" viewBox="-1 -1 2 2"><g fill="var(--petal)"><circle cx="0" cy="-.52" r=".4"/><circle cx=".4946" cy="-.1607" r=".4"/><circle cx=".3056" cy=".4207" r=".4"/><circle cx="-.3056" cy=".4207" r=".4"/><circle cx="-.4946" cy="-.1607" r=".4"/></g><circle r=".22" fill="var(--core)"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 3l1.8 7.2L21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-1.8z" fill="var(--on-primary)"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div>
+    <h1>Task 界面 v6</h1>
+    <p>首页是看板：当下推荐、今日进度、时间轴、待办和完成情况。抽牌从首页的入口进入，抽到的牌立刻成为当下推荐；做完一件可以继续抽，也可以放回再换。</p>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="主题"><button id="tLight" aria-pressed="true">浅色</button><button id="tDark" aria-pressed="false">深色</button></div>
+    <button class="ghost" id="reset">重置示例</button>
+  </div>
+</header>
+
+<main class="stage">
+  <figure>
+    <div class="phone" id="phone">
+      <section class="view on" id="v-home" aria-label="首页">
+        <div class="vh"><h2>今天</h2><span>周四 11 月 19 日</span></div>
+        <div class="home" id="home"></div>
+      </section>
+      <section class="view" id="v-pull" aria-label="抽牌">
+        <div class="vh"><div class="lh"><button class="back" data-go="home" aria-label="返回首页">‹</button><h2>抽牌</h2></div><button class="btn pri sm" data-go="home">回首页</button></div>
+        <div class="slots" id="slots"></div>
+        <p class="hint" id="hint" role="status"></p>
+        <div class="deck" id="deck" tabindex="0" aria-label="任务牌堆。左右方向键浏览，回车抽取"></div>
+        <div class="ctrl"><button class="arrow" id="prev" aria-label="上一张">‹</button><button class="btn pri" id="draw">抽这张</button><button class="arrow" id="next" aria-label="下一张">›</button></div>
+      </section>
+      <section class="view" id="v-tasks" aria-label="任务">
+        <div class="vh"><h2>任务</h2><button class="btn sm" id="addTask">＋ 新任务</button></div>
+        <div class="tl" id="tl"></div>
+      </section>
+      <section class="view" id="v-recap" aria-label="回顾">
+        <div class="vh"><h2>回顾</h2><span>周四 11 月 19 日</span></div>
+        <div class="tl" id="recap"></div>
+      </section>
+      <section class="view" id="v-ai" aria-label="AI 助手">
+        <div class="prog" id="prog" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="welcome" id="welcome">
+          <span class="av"><svg width="52" height="52"><use href="#star"/></svg></span>
+          <h3>今天想做点什么？</h3>
+          <div class="opts"><button class="opt" id="wTask">新建任务</button><button class="opt" id="wDone">记录完成</button></div>
+        </div>
+        <div class="chat" id="chat" hidden></div>
+        <form class="inbar" id="inbar"><input id="inp" placeholder="一句话说出要做的事" autocomplete="off" aria-label="输入"><button type="submit" aria-label="发送">↑</button></form>
+      </section>
+      <div class="toast" id="toast" role="status"></div>
+      <nav class="dock" aria-label="主导航">
+        <button class="nav" data-view="home" aria-current="page"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="5" rx="2"/><rect x="13" y="11" width="7" height="9" rx="2"/><rect x="4" y="15" width="7" height="5" rx="2"/></svg>首页</button>
+        <button class="nav" data-view="tasks"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r="1"/><circle cx="4.8" cy="12" r="1"/><circle cx="4.8" cy="17" r="1"/></svg>任务</button>
+        <button class="nav" data-view="recap"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>回顾</button>
+        <button class="ai-btn" data-view="ai" aria-label="AI 助手"><svg width="26" height="26"><use href="#star"/></svg></button>
+      </nav>
+    </div>
+    <figcaption>手机应用</figcaption>
+  </figure>
+
+  <figure>
+    <div class="dev"><div class="scr" id="scr"></div></div>
+    <figcaption>
+      <div class="dnav"><button class="arrow" id="dprev" aria-label="上一张任务卡">‹</button><button class="arrow" id="dnext" aria-label="下一张任务卡">›</button></div>
+      <button class="ghost" id="ff">快进 1 分钟</button>
+    </figcaption>
+    <figcaption id="dstate">小方屏 368×448，触摸，左右滑动换卡</figcaption>
+  </figure>
+</main>
+
+<div class="note">
+  <p><b>首页不重复任务页。</b>任务页是按日期排的完整清单。首页只放汇总：当下推荐（抽到的牌）、今日进度和待办（看全部任务，和抽牌无关）、今天的时间轴、已完成的事。时间轴上的“现在”固定为 14:20，仅用于演示。</p>
+  <p><b>卡面是同一个对象。</b>手机上抽出的牌和小方屏上的任务卡用同一套信息：场景、截止时间、步骤进度、小红花。没填的属性不显示。</p>
+  <p><b>小方屏铺满整个画面。</b>368×448 无外框，圆角按约 52px 估算，文字和按钮都留在圆角安全区内。圆角半径是设计假定，不是面板规格，量到实际值后改一个数即可。字体沿用固件的 16 和 25 号，小红花按 flower.c，专注默认 25:00，到时间只提示结束。</p>
+  <p><b>演示用的简化。</b>AI 引导按场景、截止、几点前、步骤四问；工作项目和循环没有画。快进按钮只为演示专注结束，设备上没有。</p>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const FL='<svg aria-hidden="true"><use href="#fl"/></svg>';
+const FOCUS=1500;
+const seed=()=>({nextId:8,rec:0,picked:[1,2],pulled:0,cur:0,flowersToday:2,focusSec:1500,
+ dev:{idx:0,screen:'cards',rem:FOCUS,endAt:0,focusId:0},
+ tasks:[
+  {id:1,title:'完成产品演示准备',scene:'工作',day:0,at:1080,steps:[2,5],flowers:3,done:false},
+  {id:2,title:'整理本周会议记录',scene:'工作',day:0,at:1200,steps:null,flowers:0,done:false},
+  {id:3,title:'安排下周计划',scene:'生活',day:null,at:null,steps:null,flowers:1,done:false},
+  {id:4,title:'给绿植浇水',scene:'生活',day:1,at:540,steps:null,flowers:0,done:false},
+  {id:5,title:'写周报初稿',scene:'工作',day:1,at:720,steps:[0,3],flowers:0,done:false},
+  {id:6,title:'散步十五分钟',scene:'生活',day:null,at:null,steps:null,flowers:8,done:false},
+  {id:7,title:'回复客户邮件',scene:'工作',day:0,at:630,steps:null,flowers:2,done:true}]});
+let S=seed();
+const T=id=>S.tasks.find(t=>t.id===id);
+const pad=n=>String(n).padStart(2,'0');
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const DAYS=['今天','明天'];
+const dueShort=t=>t.day==null?'':DAYS[t.day]+(t.at!=null?' '+hm(t.at):'');
+const dueText=t=>t.day==null?'':dueShort(t)+' 截止';
+const gapText=m=>{const h=Math.floor(m/60),r=m%60;return h===0?r+' 分钟':r===0?h+' 小时':h+' 小时 '+r+' 分'};
+const avail=()=>S.tasks.filter(t=>!t.done&&!S.picked.includes(t.id));
+let toastTimer;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function cardEl(t){
+ const c=el('div','card'+(t.done?' done':''));c.dataset.id=t.id;
+ c.append(el('div','sc',t.scene),el('div','tt',t.title));
+ const meta=el('div','meta');
+ [dueShort(t),t.steps?'步骤 '+t.steps[0]+'/'+t.steps[1]:''].filter(Boolean).forEach(x=>meta.append(el('div',null,x)));
+ const f=el('div','fl');f.innerHTML=FL.repeat(Math.min(t.flowers,5));
+ c.append(meta,f);return c;
+}
+function renderSlots(){
+ const box=$('#slots'),prev=new Set([...box.querySelectorAll('.card')].map(c=>c.dataset.id));
+ box.textContent='';
+ for(let i=0;i<3;i++){
+  const id=S.picked[i],s=el('div','slot'+(id?' full':''));
+  if(id){
+   const t=T(id),c=cardEl(t);if(prev.has(String(id)))c.style.animation='none';s.append(c);
+   const x=el('button','x','×');x.setAttribute('aria-label','放回：'+t.title);
+   x.onclick=()=>{S.picked.splice(i,1);S.cur=Math.max(0,avail().findIndex(a=>a.id===id));renderAll()};
+   s.append(x);
+  }else s.textContent='＋';
+  box.append(s);
+ }
+}
+const deckEls=new Map();
+function renderDeck(){
+ const deck=$('#deck'),list=avail(),keep=new Set(list.map(t=>t.id));
+ if(S.cur>=list.length)S.cur=Math.max(0,list.length-1);
+ for(const [id,e] of deckEls)if(!keep.has(id)){e.remove();deckEls.delete(id)}
+ deck.querySelector('.empty')?.remove();
+ list.forEach((t,i)=>{
+  let e=deckEls.get(t.id);
+  if(!e){e=cardEl(t);deckEls.set(t.id,e);deck.append(e)}
+  else e.replaceChildren(...cardEl(t).childNodes);
+  const o=i-S.cur,far=Math.abs(o)>2;
+  e.style.transform='rotate('+o*13+'deg)';e.style.zIndex=10-Math.abs(o);
+  e.style.opacity=far?0:1;e.style.pointerEvents=far?'none':'';
+ });
+ if(!list.length){const em=el('div','empty');em.append(el('b',null,'牌堆空了'),el('span',null,'待办都已抽出或完成。去任务页新建一件。'));deck.append(em)}
+}
+function renderHint(){
+ const n=S.picked.length,left=avail().length;
+ $('#hint').textContent=n===0?'从牌堆里抽最多三件，抽到的会直接放在首页。':n<3?(left?'已选 '+n+' 件，还可以再抽 '+(3-n)+' 件。':'已选 '+n+' 件，没有更多待办可抽。'):'已抽满三件。做完一件或点 × 放回后，可以再抽。';
+ $('#draw').disabled=n>=3||!left;$('#prev').disabled=S.cur<=0;$('#next').disabled=S.cur>=left-1;
+}
+function draw(id){
+ if(S.picked.length>=3)return;
+ const t=id?T(id):avail()[S.cur];if(!t)return;
+ S.picked.push(t.id);renderAll();
+}
+function renderTasks(){
+ const box=$('#tl');box.textContent='';
+ const groups=[[0,'今天'],[1,'明天'],[null,'未设日期']];
+ groups.forEach(([d,name])=>{
+  const rows=S.tasks.filter(t=>t.day===d).sort((a,b)=>(a.at??9999)-(b.at??9999));
+  if(!rows.length)return;
+  box.append(el('div','day',name));
+  rows.forEach((t,i)=>{
+   const prev=rows[i-1];
+   if(prev&&prev.at!=null&&t.at!=null&&t.at>prev.at)box.append(el('div','gap','间隔 '+gapText(t.at-prev.at)));
+   const r=el('button','tr'+(t.done?' done':''));r.setAttribute('aria-pressed',String(t.done));
+   r.append(el('time',null,t.at!=null?hm(t.at):''));
+   const rail=el('span','rail');rail.append(el('i',null,'✓'));r.append(rail);
+   const tx=el('span','tx',t.title);
+   const sm=el('small');sm.append(document.createTextNode(t.scene));
+   if(t.steps)sm.append(document.createTextNode('  步骤 '+t.steps[0]+'/'+t.steps[1]));
+   if(S.picked.includes(t.id)){const b=el('b',null,'  当下推荐');sm.append(b)}
+   tx.append(sm);r.append(tx);
+   r.onclick=()=>{setDone(t,!t.done)};
+   box.append(r);
+  });
+ });
+}
+function setDone(t,v){
+ const was=v&&S.picked.includes(t.id);if(was)S.pulled++;
+ t.done=v;if(v){t.steps&&(t.steps[0]=t.steps[1]);S.picked=S.picked.filter(x=>x!==t.id)}
+ if(!v&&S.dev.focusId===t.id)resetFocus();
+ renderAll();toast(v?'已完成：'+t.title+(was?'，可以再抽一件':''):'已重开：'+t.title);
+}
+function renderRecap(){
+ const box=$('#recap');box.textContent='';
+ const done=S.tasks.filter(t=>t.done),fl=S.flowersToday;
+ const s=el('div','sum',done.length+' 件完成，'+fl+' 朵小红花');box.append(s);
+ box.append(el('p','sum2','小方屏上点「进展」会加一朵。专注 '+Math.round(S.focusSec/60)+' 分钟。'));
+ const total=S.tasks.length;const bar=el('div','bar');const i=el('i');i.style.width=(done.length/total*100)+'%';bar.append(i);box.append(bar);
+ if(!done.length)box.append(el('p','hint','今天还没有完成的事。'));
+ done.forEach(t=>{const r=el('div','tr done');r.append(el('time',null,''),(()=>{const k=el('span','rail');k.append(el('i',null,'✓'));return k})());const tx=el('span','tx',t.title);const sm=el('small',null,t.scene+(t.flowers?'  '+t.flowers+' 朵':''));tx.append(sm);r.append(tx);box.append(r)});
+}
+/* ---- AI 引导 ---- */
+let ai=null;
+const aiSteps=['场景','日期','时间','步骤'];
+function chatAdd(who,text){
+ const m=el('div','msg'+(who==='me'?' me':''));
+ if(who==='ai'){const a=el('span','av sm');a.innerHTML='<svg width="20" height="20"><use href="#star"/></svg>';m.append(a)}
+ m.append(el('div','bub',text));$('#chat').append(m);scrollChat();return m;
+}
+function scrollChat(){const c=$('#chat');c.scrollTop=c.scrollHeight}
+function ask(question,options,onPick){
+ chatAdd('ai',question);
+ const o=el('div','opts');
+ options.forEach(x=>{const b=el('button','opt',x);b.onclick=()=>{o.classList.add('used');chatAdd('me',x);onPick(x)};o.append(b)});
+ $('#chat').append(o);scrollChat();
+}
+function progress(n){document.querySelectorAll('#prog i').forEach((i,k)=>i.classList.toggle('f',k<n))}
+function startAI(mode,title){
+ $('#welcome').hidden=true;$('#chat').hidden=false;$('#chat').textContent='';
+ ai={mode,title,scene:null,day:null,at:null};progress(0);
+ if(mode==='done'){chatAdd('ai','记下来了：'+title+'。放进回顾。');
+  const t={id:S.nextId++,title,scene:'生活',day:0,at:null,steps:null,flowers:0,done:true};S.tasks.push(t);renderAll();progress(4);return}
+ progress(1);
+ ask('「'+title+'」属于哪个场景？',['工作','生活'],s=>{ai.scene=s;progress(2);
+  ask('什么时候要做完？',['今天','明天','不设日期'],d=>{ai.day=d==='今天'?0:d==='明天'?1:null;
+   if(ai.day==null){progress(3);return steps()}
+   ask('几点前？',['12:00','18:00','21:00','不限'],h=>{ai.at=h==='不限'?null:+h.slice(0,2)*60;progress(3);steps()})})});
+}
+function steps(){
+ ask('要拆成步骤吗？',['拆成步骤','直接建任务'],c=>{
+  const split=c==='拆成步骤';
+  const t={id:S.nextId++,title:ai.title,scene:ai.scene,day:ai.day,at:ai.at,steps:split?[0,3]:null,flowers:0,done:false};
+  S.tasks.push(t);progress(4);renderAll();
+  const p=el('div','plan');p.append(el('strong',null,t.title),el('span',null,[t.scene,dueText(t)||'未设日期',split?'3 个步骤':''].filter(Boolean).join('，')));
+  const row=el('div','row');const b=el('button','btn pri sm','加入抽牌');b.onclick=()=>{go('pull');renderAll()};row.append(b);p.append(row);
+  chatAdd('ai','已创建。');$('#chat').append(p);scrollChat();
+ });
+}
+$('#wTask').onclick=()=>{$('#inp').focus();toast('输入一句话，例如：给客户发报价')};
+$('#wDone').onclick=()=>{ai={mode:'done'};$('#inp').focus();$('#inp').placeholder='刚完成了什么？';toast('输入刚完成的事')};
+$('#inbar').onsubmit=e=>{e.preventDefault();const v=$('#inp').value.trim();if(!v)return;$('#inp').value='';
+ const mode=ai&&ai.mode==='done'&&$('#chat').hidden?'done':'task';
+ $('#inp').placeholder='一句话说出要做的事';
+ if($('#chat').hidden){$('#welcome').hidden=true;$('#chat').hidden=false;$('#chat').textContent=''}
+ chatAdd('me',v);startAI(mode,v);
+};
+$('#addTask').onclick=()=>{go('ai');$('#inp').focus()};
+/* ---- 小方屏 ---- */
+const D=()=>{const seen=new Set(),out=[],add=t=>{if(t&&!seen.has(t.id)){seen.add(t.id);out.push(t)}};S.picked.map(T).filter(t=>t&&!t.done).forEach(add);S.tasks.filter(t=>t.day===0&&!t.done).sort((a,b)=>dueKey(a)-dueKey(b)).forEach(add);S.tasks.filter(t=>t.done).forEach(add);return out};
+const now=()=>Date.now();
+function resetFocus(){S.dev.screen='cards';S.dev.rem=FOCUS;S.dev.endAt=0;S.dev.focusId=0}
+function dtext(parent,cls,text){const e=el('div',cls,text);parent.append(e);return e}
+function dbtn(parent,label,cls,fn,disabled){const b=el('button',cls,label);if(disabled)b.disabled=true;b.onclick=fn;parent.append(b);return b}
+let arcEl,clockEl;
+function renderDevice(){
+ renderHome();   /* 首页看板和小方屏读同一份状态，设备状态变化时一起重画 */
+ const scr=$('#scr');scr.textContent='';arcEl=clockEl=null;
+ const list=D();
+ if(S.dev.idx>=list.length)S.dev.idx=Math.max(0,list.length-1);
+ const d=S.dev;
+ if(d.screen==='cards'){
+  if(!list.length){const e=el('div','d-empty');e.append(el('b',null,'还没有任务'),el('span',null,'在手机上抽牌并确认，任务会出现在这里。'));scr.append(e);setDeviceNav(0);return}
+  const t=list[d.idx],c=el('div','d-card');scr.append(c);
+  dtext(c,'d-sc',t.scene);
+  const tt=dtext(c,'d-tt',t.title);
+  dtext(c,'d-due'+(t.done?' hot':''),t.done?'已完成':(dueText(t)||'')).hidden=!t.done&&!dueText(t);
+  if(t.steps){dtext(c,'d-stx','步骤 '+t.steps[0]+'/'+t.steps[1]);const sb=el('div','d-steps'),si=el('i');si.style.width=(t.steps[0]/t.steps[1]*100)+'%';sb.append(si);c.append(sb)}
+  dtext(c,'d-fl','小红花 '+t.flowers+' 朵');
+  const row=el('div','d-row');row.innerHTML=FL.repeat(Math.min(t.flowers,20));if(t.done)row.style.opacity='.4';c.append(row);
+  const bt=el('div','d-btns');c.append(bt);
+  dbtn(bt,'专注','d-btn pri',()=>{d.screen='run';d.focusId=t.id;d.rem=FOCUS;d.endAt=now()+FOCUS*1000;renderDevice()},t.done);
+  dbtn(bt,'进展','d-btn',()=>{if(t.flowers<99){t.flowers++;S.flowersToday++}renderAll()},t.done);
+  dbtn(bt,t.done?'重开':'完成','d-btn',()=>setDone(t,!t.done));
+  const dots=el('div','d-dots');list.forEach((_,i)=>dots.append(el('i',i===d.idx?'on':'')));scr.append(dots);
+  dtext(scr,'d-hint',list.length>1?'左右滑动，查看其他任务':'');
+  setDeviceNav(list.length);return;
+ }
+ const t=T(d.focusId);
+ const title=dtext(scr,'d-center d-focus-t',t.title);
+ dtext(scr,'d-center d-focus-s',t.scene);
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('class','d-arc');svg.setAttribute('viewBox','0 0 204 204');svg.style.position='absolute';
+ svg.innerHTML='<circle cx="102" cy="102" r="100" fill="none" stroke="var(--line-strong)" stroke-width="3"/><circle id="arc" cx="102" cy="102" r="100" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" transform="rotate(-90 102 102)" stroke-dasharray="628.3" style="filter:drop-shadow(var(--arcglow,0 0 0 transparent))"/>';
+ scr.append(svg);arcEl=svg.querySelector('#arc');
+ clockEl=dtext(scr,'d-clock','');
+ const cap=d.screen==='run'?'专注中':d.screen==='pause'?'已暂停':'本次专注已结束';
+ dtext(scr,'d-cap',cap);
+ const bar=el('div','d-bar');scr.append(bar);
+ if(d.screen==='end')dbtn(bar,'返回任务卡','',()=>{resetFocus();renderDevice()});
+ else{
+  if(d.screen==='run')dbtn(bar,'暂停','',()=>{d.rem=remain();d.screen='pause';renderDevice()});
+  else dbtn(bar,'继续','pri',()=>{d.endAt=now()+d.rem*1000;d.screen='run';renderDevice()});
+  dbtn(bar,'结束专注','',()=>finishFocus());
+ }
+ paintClock();setDeviceNav(0);
+}
+function remain(){const d=S.dev;return d.screen==='run'?Math.max(0,Math.ceil((d.endAt-now())/1000)):d.rem}
+function finishFocus(){const d=S.dev;S.focusSec+=FOCUS-remain();d.rem=0;d.screen='end';renderAll()}
+function paintClock(){
+ if(!clockEl)return;const r=remain(),txt=pad(Math.floor(r/60))+':'+pad(r%60);
+ clockEl.textContent=txt;
+ arcEl.setAttribute('stroke-dashoffset',String(628.3*(1-r/FOCUS)));
+ const hc=document.getElementById('hclock');if(hc)hc.textContent=txt;
+}
+function setDeviceNav(n){$('#dprev').disabled=!(S.dev.screen==='cards'&&S.dev.idx>0);$('#dnext').disabled=!(S.dev.screen==='cards'&&S.dev.idx<n-1);
+ $('#dstate').textContent=S.dev.screen==='cards'?(n?'小方屏 368×448。第 '+(S.dev.idx+1)+' / '+n+' 张':'小方屏 368×448'):'专注计时，到时间只提示，不自动完成'}
+setInterval(()=>{if(S.dev.screen==='run'){if(remain()<=0)finishFocus();else paintClock()}},250);
+$('#ff').onclick=()=>{const d=S.dev;if(d.screen==='run'){d.endAt-=60000;if(remain()<=0)finishFocus();else paintClock()}else if(d.screen==='pause'){d.rem=Math.max(0,d.rem-60);if(d.rem===0)finishFocus();else paintClock()}else toast('先点「开始专注」')};
+const dmove=k=>{const n=D().length;if(S.dev.screen!=='cards')return;S.dev.idx=Math.min(n-1,Math.max(0,S.dev.idx+k));renderDevice()};
+$('#dprev').onclick=()=>dmove(-1);$('#dnext').onclick=()=>dmove(1);
+let sx=null;
+$('#scr').addEventListener('pointerdown',e=>{sx=e.clientX});
+$('#scr').addEventListener('pointerup',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>50)dmove(e.clientX<sx?1:-1);sx=null});
+/* ---- 手机牌堆交互 ---- */
+let px=null,moved=false;
+const deck=$('#deck');
+deck.addEventListener('pointerdown',e=>{px=e.clientX;moved=false});
+deck.addEventListener('pointerup',e=>{if(px!=null&&Math.abs(e.clientX-px)>40){moved=true;S.cur=Math.min(avail().length-1,Math.max(0,S.cur+(e.clientX<px?1:-1)));renderAll()}px=null});
+deck.addEventListener('click',e=>{if(moved){moved=false;return}const c=e.target.closest('.card');if(!c)return;const i=avail().findIndex(t=>t.id===+c.dataset.id);if(i===S.cur)draw();else if(i>=0){S.cur=i;renderAll()}});
+deck.addEventListener('keydown',e=>{const n=avail().length;if(e.key==='ArrowLeft'){S.cur=Math.max(0,S.cur-1);renderAll()}else if(e.key==='ArrowRight'){S.cur=Math.min(n-1,S.cur+1);renderAll()}else if(e.key==='Enter'){draw()}});
+$('#prev').onclick=()=>{S.cur=Math.max(0,S.cur-1);renderAll()};
+$('#next').onclick=()=>{S.cur=Math.min(avail().length-1,S.cur+1);renderAll()};
+$('#draw').onclick=()=>draw();
+/* ---- 首页看板：只放汇总，完整清单留在任务页 ---- */
+const NOW=860;   /* 演示用，固定为 14:20 */
+const dueKey=t=>(t.day??9)*2000+(t.at??1500);
+function candidates(){const list=S.picked.map(T).filter(t=>t&&!t.done);return{list,trio:list}}
+function whyOf(t){
+ if(t.day===0&&t.at!=null){const d=t.at-NOW;return d>0?{text:hm(t.at)+' 截止，还有 '+gapText(d),late:false}:{text:'已逾期 '+gapText(Math.max(1,-d))+'，原定 '+hm(t.at),late:true}}
+ if(t.day===0)return{text:'今天内完成',late:false};
+ return{text:dueText(t),late:false};
+}
+function startFocus(t){
+ const d=S.dev;d.idx=Math.max(0,D().findIndex(x=>x.id===t.id));d.screen='run';d.focusId=t.id;d.rem=FOCUS;d.endAt=now()+FOCUS*1000;
+ renderAll();toast('开始专注 25 分钟');
+}
+function putBack(t){S.picked=S.picked.filter(x=>x!==t.id);S.rec=0;renderAll();toast('已放回牌堆')}
+function tileHead(title,right){const h=el('div','th');h.append(el('b',null,title));if(right!=null)h.append(el('span',null,right));return h}
+function renderHome(){
+ const box=$('#home');if(!box)return;box.textContent='';
+ const d=S.dev,focusing=d.screen!=='cards'&&d.focusId&&T(d.focusId);
+ const {list,trio}=candidates();
+ if(S.rec>=list.length)S.rec=0;
+ const t=focusing?T(d.focusId):list[S.rec]||null;
+
+ /* 当下推荐 */
+ const hero=el('section','tile w2 hero');hero.setAttribute('aria-label','当下推荐');
+ const hh=el('div','th');
+ hh.append(el('span','tag',focusing?(d.screen==='end'?'专注结束':d.screen==='pause'?'已暂停':'专注中'):'当下推荐'));
+ hero.append(hh);
+ if(t){
+  hero.append(el('h3',null,t.title));
+  if(focusing){const c=el('div','big');c.id='hclock';c.textContent=pad(Math.floor(remain()/60))+':'+pad(remain()%60);hero.append(c)}
+  else{const w=whyOf(t),parts=[w.text,t.steps?'步骤 '+t.steps[0]+'/'+t.steps[1]:''].filter(Boolean).join('，');
+   if(parts)hero.append(el('p','why'+(w.late?' late':''),parts))}
+  const acts=el('div','acts');
+  if(focusing&&d.screen==='end'){const b=el('button','btn pri','回到推荐');b.onclick=()=>{resetFocus();renderAll()};acts.append(b)}
+  else if(focusing){
+   const b1=el('button','btn pri',d.screen==='run'?'暂停':'继续');
+   b1.onclick=()=>{if(d.screen==='run'){d.rem=remain();d.screen='pause'}else{d.endAt=now()+d.rem*1000;d.screen='run'}renderAll()};
+   const b2=el('button','btn','结束专注');b2.onclick=()=>finishFocus();acts.append(b1,b2);
+  }else{
+   const b1=el('button','btn pri','开始专注');b1.onclick=()=>startFocus(t);
+   const b2=el('button','btn','完成');b2.onclick=()=>setDone(t,true);acts.append(b1,b2);
+   const b3=el('button','btn','放回');b3.onclick=()=>putBack(t);acts.append(b3);
+  }
+  hero.append(acts);
+  if(trio.length>1){
+   const ol=el('div','others');
+   trio.forEach(x=>{
+    if(x===t)return;
+    const b=el('button','mini'+(x.done?' done':''));b.type='button';
+    b.append(el('i',null,'✓'),el('span','mt',x.title),el('span','md',x.done?'已完成':dueShort(x)));
+    if(x.done||focusing)b.disabled=true;else b.onclick=()=>{S.rec=list.indexOf(x);renderHome()};
+    ol.append(b);
+   });
+   hero.append(ol);
+  }
+ }else{
+  hero.append(el('h3',null,S.pulled?'这几件做完了':'抽三件事，开始今天'),el('p','why',S.pulled?'再抽几件，接着做。':'抽到的牌会放在这里，做完一件还可以继续抽。'));
+  const acts=el('div','acts');const b1=el('button','btn pri',S.pulled?'再抽几件':'去抽牌');b1.onclick=()=>go('pull');const b2=el('button','btn','新任务');b2.onclick=()=>go('ai');acts.append(b1,b2);hero.append(acts);
+ }
+ box.append(hero);
+
+ /* 今日进度 */
+ const total=new Set([...S.tasks.filter(x=>x.day===0).map(x=>x.id),...S.tasks.filter(x=>x.done).map(x=>x.id)]).size;
+ const nd=S.tasks.filter(x=>x.done).length,left=S.tasks.filter(x=>x.day===0&&!x.done).length,p=total?nd/total:0;
+ const rt=el('section','tile rt');rt.setAttribute('aria-label','今日进度');rt.append(tileHead('今日进度'));
+ const rb=el('div','ringbox');
+ rb.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bgc" cx="18" cy="18" r="16"/><circle class="fg" cx="18" cy="18" r="16" stroke-dasharray="100.53" stroke-dashoffset="'+(100.53*(1-p)).toFixed(2)+'"/></svg>';
+ rb.append(el('em',null,nd+'/'+total));rt.append(rb,el('span','why','今天共 '+total+' 件，'+(left?'还剩 '+left+' 件':'都做完了')));
+ box.append(rt);
+
+ /* 抽牌入口 */
+ const np=S.picked.length;
+ const pt=el('button','tile pullt');pt.type='button';pt.setAttribute('aria-label','进入抽牌');
+ const fan=el('div','fan');fan.setAttribute('aria-hidden','true');
+ for(let i=0;i<3;i++)fan.append(el('div','mc'+(S.picked[i]?' on ok':'')));
+ const wrap=el('div'),st=el('strong','','抽三件事');st.append(el('span',null,'›'));
+ wrap.append(st,el('small',np&&np<3?'pend':'',np===0?'今天还没抽，点开开始':np<3?'已抽 '+np+' 件，还能再抽 '+(3-np)+' 件':'已抽满，做完一件再抽'));
+ pt.append(fan,wrap);pt.onclick=()=>go('pull');box.append(pt);
+
+ /* 今天的时间轴 */
+ const A=480,B=1320,P=m=>Math.min(1,Math.max(0,(m-A)/(B-A)));
+ const rows=S.tasks.filter(x=>x.day===0&&x.at!=null).sort((a,b)=>a.at-b.at);
+ const tl=el('section','tile w2');tl.setAttribute('aria-label','今天的时间');tl.append(tileHead('今天的时间','现在 '+hm(NOW)));
+ const trk=el('div','trk');trk.setAttribute('role','img');
+ trk.setAttribute('aria-label',rows.length?rows.map(x=>hm(x.at)+' '+x.title+(x.done?'，已完成':'')).join('；'):'今天没有定时的任务');
+ const at=(c,pv,html)=>{const e=el('div',c);e.style.setProperty('--p',pv);if(html)e.append(...html);return e};
+ trk.append(el('i','ln'),at('gone',P(NOW)));
+ const e1=el('span','end','08:00');e1.style.left='0';const e2=el('span','end','22:00');e2.style.right='0';trk.append(e1,e2);
+ trk.append(at('now',P(NOW)));
+ const nl=at('lb dw',P(NOW),[el('span',null,'现在')]);nl.firstChild.style.color='var(--accent-text)';trk.append(nl);
+ rows.forEach((x,i)=>{
+  const late=!x.done&&x.at<NOW,dot=at('dot'+(x.done?' dn':''),P(x.at));
+  if(x.done)dot.textContent='✓';if(late)dot.style.borderColor='var(--danger)';
+  trk.append(dot,at('lb '+(i%2?'dw':'up')+(x.done?' dn':''),P(x.at),[el('span',null,hm(x.at)),el('span',null,x.title)]));
+ });
+ tl.append(trk);
+ if(!rows.length)tl.append(el('p','why','今天没有定了时间的任务。'));
+ box.append(tl);
+
+ /* 待办：三格汇总，只给件数和最近一件，不列清单 */
+ const open=S.tasks.filter(x=>!x.done);
+ const td=el('section','tile w2');td.setAttribute('aria-label','待办');td.append(tileHead('待办','共 '+open.length+' 件'));
+ const grid=el('div','todo');
+ [[0,'今天'],[1,'明天'],[null,'未设日期']].forEach(([dd,name],i)=>{
+  const rows=open.filter(x=>x.day===dd).sort((a,b)=>dueKey(a)-dueKey(b)),nx=rows[0];
+  const late=dd===0?rows.filter(x=>x.at!=null&&x.at<NOW).length:0;
+  const c=el('button','tcell'+(i===0?' first':''));c.type='button';
+  c.setAttribute('aria-label',name+' '+rows.length+' 件待办'+(nx?'，最近一件 '+(nx.at!=null?hm(nx.at)+' ':'')+nx.title:'')+'，打开任务页');
+  const lab=el('span','lab');lab.append(el('span',null,name));if(late)lab.append(el('em',null,'逾期 '+late));
+  const num=el('span','n',String(rows.length));num.append(el('small',null,'件'));
+  c.append(lab,num,el('span','tm',nx&&nx.at!=null?hm(nx.at):''),el('span','nx',nx?nx.title:(dd===0?'今天清空了':'没有')));
+  c.onclick=()=>jumpTasks(name);grid.append(c);
+ });
+ td.append(grid);box.append(td);
+
+ /* 今天完成 */
+ const dn=S.tasks.filter(x=>x.done),dt=el('section','tile w2');dt.setAttribute('aria-label','今天完成');dt.append(tileHead('今天完成',dn.length+' 件'));
+ if(dn.length){const ch=el('div','chips');dn.forEach(x=>{const c=el('span','chip');c.append(el('i',null,'✓'),document.createTextNode(x.title));ch.append(c)});dt.append(ch)}
+ else dt.append(el('p','why','完成的任务会出现在这里。'));
+ box.append(dt);
+
+ /* 专注与小红花 */
+ const s1=el('section','tile stat'),l1=el('div','lab','专注'),b1=el('div','big',String(Math.round(S.focusSec/60)));b1.append(el('small',null,'分钟'));s1.append(l1,b1);
+ const s2=el('section','tile stat'),l2=el('div','lab');l2.innerHTML=FL+'<span>今天的小红花</span>';const b2=el('div','big',String(S.flowersToday));b2.append(el('small',null,'朵'));s2.append(l2,b2);
+ box.append(s1,s2);
+}
+/* ---- 导航、主题、重置 ---- */
+function go(v){
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>go(b.dataset.view));
+function theme(t){document.documentElement.dataset.theme=t;$('#tLight').setAttribute('aria-pressed',String(t==='light'));$('#tDark').setAttribute('aria-pressed',String(t==='dark'))}
+$('#tLight').onclick=()=>theme('light');$('#tDark').onclick=()=>theme('dark');
+$('#reset').onclick=()=>{S=seed();deckEls.forEach(e=>e.remove());deckEls.clear();ai=null;$('#chat').hidden=true;$('#chat').textContent='';$('#welcome').hidden=false;progress(0);go('home');renderAll();toast('已重置为示例')};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function jumpTasks(name){go('tasks');const h=[...document.querySelectorAll('#tl .day')].find(x=>x.textContent===name);if(h)h.scrollIntoView({block:'start'})}
+function renderAll(){renderSlots();renderDeck();renderHint();renderTasks();renderRecap();renderDevice()}
+renderAll();
+function fit(){const w=document.documentElement.clientWidth-40;document.querySelectorAll('.phone,.dev').forEach(e=>{const dev=e.classList.contains('dev'),base=dev?1.25:1,full=dev?368:390;e.style.zoom=String(Math.min(base,Math.max(.5,w/full)))})}
+addEventListener('resize',fit);fit();
+</script>

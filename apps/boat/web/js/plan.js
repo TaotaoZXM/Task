@@ -20,6 +20,8 @@
         "plan.card.scheduleSub": "看时间线，安排到哪天",
         "plan.card.decompose": "任务拆解",
         "plan.card.decomposeSub": "把大任务拆成小步",
+        "plan.card.pull": "抽三件事",
+        "plan.card.pullSub": "抽三张牌，选出先做的三件",
         "plan.gridLabel": "计划入口",
         "plan.pick.title": "选一个任务来拆解",
         "plan.pick.lede": "拆成可以一步步完成的小任务。",
@@ -40,6 +42,8 @@
         "plan.card.scheduleSub": "Open the timeline and pick a day",
         "plan.card.decompose": "Break it down",
         "plan.card.decomposeSub": "Split a big task into small steps",
+        "plan.card.pull": "Draw three",
+        "plan.card.pullSub": "Pick three from your tasks and start",
         "plan.gridLabel": "Plan entry points",
         "plan.pick.title": "Pick a task to break down",
         "plan.pick.lede": "Turn it into small steps you can finish.",
@@ -57,7 +61,8 @@
     { key: "task", titleKey: "plan.card.task", subKey: "plan.card.taskSub", title: "新建任务", sub: "说一句，AI 帮你理清", num: "02" },
     { key: "done", titleKey: "plan.card.done", subKey: "plan.card.doneSub", title: "记录完成", sub: "做完的事，补一笔", num: "03" },
     { key: "schedule", titleKey: "plan.card.schedule", subKey: "plan.card.scheduleSub", title: "任务排期", sub: "看时间线，安排到哪天", num: "04" },
-    { key: "decompose", titleKey: "plan.card.decompose", subKey: "plan.card.decomposeSub", title: "任务拆解", sub: "把大任务拆成小步", num: "05" }
+    { key: "decompose", titleKey: "plan.card.decompose", subKey: "plan.card.decomposeSub", title: "任务拆解", sub: "把大任务拆成小步", num: "05" },
+    { key: "pull", titleKey: "plan.card.pull", subKey: "plan.card.pullSub", title: "抽三件事", sub: "抽三张牌，选出先做的三件", num: "06" }
   ];
 
   var ICONS = {
@@ -172,7 +177,12 @@
     if (first) first.focus();
   }
 
-  var ACTIONS = { weekly: openWeekly, task: openTask, done: openDone, schedule: openSchedule, decompose: openPicker };
+  function openPull() {
+    if (B.workspace && typeof B.workspace.navigate === "function") B.workspace.navigate("overview");
+    else if (typeof window.showScreen === "function") window.showScreen("overview");
+  }
+
+  var ACTIONS = { weekly: openWeekly, task: openTask, done: openDone, schedule: openSchedule, decompose: openPicker, pull: openPull };
 
   function render() {
     var screen = document.getElementById("planScreen");

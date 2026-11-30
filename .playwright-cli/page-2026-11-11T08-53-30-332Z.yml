@@ -1,0 +1,57 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]: Task
+    - button "admin" [ref=f1e5] [cursor=pointer]
+  - text: ⌄ ⌄ ⌄ › ✓ ✓ ✓ ✓
+  - generic [ref=f1e6]:
+    - generic [ref=f1e7]:
+      - heading "Overview" [level=1] [ref=f1e9]
+      - button "＋ 新增" [ref=f1e10] [cursor=pointer]
+    - paragraph [ref=f1e11]: 1 tasks · 0 ideas · 2 checklists
+    - generic [ref=f1e12]:
+      - searchbox "搜索全景" [ref=f1e13]
+      - combobox "筛选内容" [ref=f1e14]:
+        - option "全部内容" [selected]
+        - option "Tasks"
+        - option "Ideas"
+        - option "Checklist"
+      - generic [ref=f1e15]:
+        - checkbox "Done" [ref=f1e16]
+        - generic [ref=f1e17]: Done
+    - status
+    - group "关系图，拖动空白平移，使用缩放按钮查看节点" [ref=f1e19]:
+      - generic [ref=f1e20]:
+        - generic [ref=f1e21]: Tasks1
+        - generic [ref=f1e22]: Ideas0
+        - generic [ref=f1e23]: Checklist2
+        - button "办理日本签证 未分类" [ref=f1e24] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f1e25]: □
+          - generic [ref=f1e26]:
+            - strong [ref=f1e27]: 办理日本签证
+            - generic [ref=f1e28]: 未分类
+        - button "晨间护肤 今天已完成" [ref=f1e29] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f1e30]: ↻
+          - generic [ref=f1e31]:
+            - strong [ref=f1e32]: 晨间护肤
+            - generic [ref=f1e33]: 今天已完成
+        - button "睡前整理桌面 今天未完成" [ref=f1e34] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f1e35]: ↻
+          - generic [ref=f1e36]:
+            - strong [ref=f1e37]: 睡前整理桌面
+            - generic [ref=f1e38]: 今天未完成
+      - group "全景显示方式" [ref=f1e39]:
+        - button "Map 关系图" [pressed] [ref=f1e40] [cursor=pointer]: Map
+        - button "List 列表" [ref=f1e41] [cursor=pointer]: List
+        - button "Timeline 时间线" [ref=f1e42] [cursor=pointer]: Timeline
+      - group "地图缩放" [ref=f1e43]:
+        - button "缩小" [ref=f1e44] [cursor=pointer]: −
+        - button "适合画布" [ref=f1e45] [cursor=pointer]: 适合
+        - button "放大" [ref=f1e46] [cursor=pointer]: ＋
+  - generic:
+    - button "和 AI 对话" [ref=f1e47] [cursor=pointer]:
+      - generic [ref=f1e48]: AI
+    - navigation "主导航" [ref=f1e49]:
+      - button "Overview" [ref=f1e50] [cursor=pointer]
+      - button "Manage" [ref=f1e60] [cursor=pointer]:
+        - generic [ref=f1e67]: "1"
+      - button "Today" [ref=f1e68] [cursor=pointer]

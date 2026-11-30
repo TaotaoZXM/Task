@@ -1,0 +1,13 @@
+# Target labels
+ bootloader
+# Source files and their labels
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/CMakeFiles/bootloader
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/CMakeFiles/bootloader.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/CMakeFiles/bootloader-complete.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/bootloader-prefix/src/bootloader-stamp/bootloader-build.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/bootloader-prefix/src/bootloader-stamp/bootloader-configure.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/bootloader-prefix/src/bootloader-stamp/bootloader-download.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/bootloader-prefix/src/bootloader-stamp/bootloader-install.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/bootloader-prefix/src/bootloader-stamp/bootloader-mkdir.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/bootloader-prefix/src/bootloader-stamp/bootloader-patch.rule
+/Users/xiaoming/Projects/Task/firmware/screen-test/build/bootloader-prefix/src/bootloader-stamp/bootloader-update.rule
