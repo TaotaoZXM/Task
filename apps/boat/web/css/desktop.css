@@ -1,0 +1,128 @@
+/* 桌面端外壳版式：≥1024px 生效（body.layout-desktop）。
+   只负责骨架——侧边栏、主区、宽度约束；页面内部的重新排版见 desktop-plan.css。 */
+
+body.layout-desktop {
+  margin: 0;
+  background: #fcfdf8;
+  color: #1e2a12;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ---------- 左侧导航 ---------- */
+.app-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100dvh;
+  padding: 26px 18px 20px;
+  background: #fff;
+  border-right: 1px solid #e8ece0;
+}
+
+.aside-brand {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  color: #1e2a12;
+  padding: 0 10px;
+}
+
+.aside-nav { display: grid; gap: 4px; }
+
+.aside-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #4c5e36;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.aside-item i { font-style: normal; font-size: 15px; opacity: .7; }
+.aside-item:hover { background: #f3f7e6; color: #1e2a12; }
+.aside-item.is-active {
+  background: #e8fba8;
+  color: #1b2809;
+  font-weight: 600;
+}
+.aside-item.is-active i { opacity: 1; }
+
+.aside-foot { margin-top: auto; }
+.aside-account {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #e3e8d8;
+  border-radius: 12px;
+  background: #fff;
+  color: #4c5e36;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.aside-account:hover { background: #f6f9ec; color: #1e2a12; }
+
+/* ---------- 主内容区 ---------- */
+body.layout-desktop .app-main {
+  min-width: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  background: #fcfdf8;
+}
+
+/* 手机外框在桌面变成整块画布 */
+body.layout-desktop .phone {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-top: 0;
+  background: #fcfdf8;
+  overflow: visible;
+}
+
+body.layout-desktop .appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 56px;
+  padding: 0 40px;
+  background: rgba(252, 253, 248, .92);
+  border-bottom: 1px solid #e8ece0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+body.layout-desktop .screen {
+  padding: 28px 40px 48px;
+  max-width: 1180px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* 桌面不用底部 dock（侧边栏替代） */
+body.layout-desktop .task-dock,
+body.layout-desktop .bottom-nav { display: none !important; }
+
+/* 手机端才有的底部抽屉，在桌面靠右栏/居中弹层处理 */
+body.layout-desktop .sheet-panel {
+  max-width: 560px;
+  margin: 0 auto;
+  border-radius: 16px 16px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.layout-desktop * { transition: none !important; }
+}

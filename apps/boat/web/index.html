@@ -25,6 +25,8 @@ window.btUrl = function (path) {
 </style>
 <link rel="manifest" href="./manifest.json" />
 <link rel="stylesheet" href="./css/install-guide.css" />
+<link rel="stylesheet" href="./css/desktop.css" />
+<link rel="stylesheet" href="./css/desktop-plan.css" />
 <style>
 .appbar-actions{display:flex;align-items:center;gap:10px}
 .lang-toggle{position:relative;z-index:1;min-width:30px;padding:3px 8px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.02em;-webkit-appearance:none;appearance:none}
@@ -2428,9 +2430,11 @@ initAuth();
 </script>
 <script defer src="./js/plan.js"></script>
 <script defer src="./js/week-plan.js"></script>
+<script defer src="./js/desktop.js"></script>
 <script defer src="./js/plan-cal.js"></script>
 <script defer src="./js/depends-picker.js"></script>
 <script defer src="./js/install-guide.js"></script>
+<script defer src="./native-bridge.js"></script>
 <script>window.addEventListener('load', function () { if (window.UpLoopInstallGuide) window.UpLoopInstallGuide.mount(); });</script>
 </body>
 </html>

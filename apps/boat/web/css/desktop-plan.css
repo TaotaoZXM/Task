@@ -1,0 +1,134 @@
+/* 桌面端 Plan 页排版：只在 body.layout-desktop（≥1024px）下生效，手机端不受影响。
+   实际 DOM：.work-head → #planCal（日历）→ #planGrid.as-modes（6 张 .as-mode 卡）。
+   取舍一：左栏「标题 + 3×2 卡片」，右栏 sticky 日历，形成主/辅两栏，避免日历把卡片挤成单列。
+   取舍二：3 列 × 2 行 + grid-auto-rows:1fr 保证两行等高，卡片内部纵向左对齐。
+   取舍三：hover 只做 1px 上浮、边框加深与极轻阴影；主色仅用于第一张卡与键盘焦点环。 */
+
+body.layout-desktop #planScreen.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "head cal"
+    "grid cal";
+  align-items: start;
+  gap: 24px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 40px 48px;
+  background: #fcfdf8;
+  color: #1e2a12;
+}
+
+/* ---------- 标题区 ---------- */
+body.layout-desktop #planScreen .work-head {
+  grid-area: head;
+  margin: 0;
+  align-items: flex-end;
+}
+body.layout-desktop #planScreen .work-head .eyebrow {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+body.layout-desktop #planScreen .work-head h1 {
+  margin: 6px 0 0;
+  color: #1e2a12;
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.05em;
+}
+
+/* ---------- 右栏日历 ---------- */
+body.layout-desktop #planScreen #planCal {
+  grid-area: cal;
+  position: sticky;
+  top: 84px;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid #e6ebdd;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(30, 42, 18, .04);
+}
+
+/* ---------- 3 × 2 模块网格 ---------- */
+body.layout-desktop #planScreen #planGrid.as-modes {
+  grid-area: grid;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+  margin: 0;
+  width: 100%;
+}
+
+body.layout-desktop #planScreen #planGrid .as-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 158px;
+  height: 100%;
+  margin: 0;
+  padding: 20px 22px;
+  text-align: left;
+  color: #1e2a12;
+  background: #fff;
+  border: 1px solid #e6ebdd;
+  border-radius: 15px;
+  box-shadow: 0 1px 2px rgba(30, 42, 18, .04);
+  font: inherit;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+body.layout-desktop #planScreen #planGrid .as-mode b {
+  display: block;
+  color: #1e2a12;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+body.layout-desktop #planScreen #planGrid .as-mode small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+body.layout-desktop #planScreen #planGrid .as-mode:hover {
+  transform: translateY(-1px);
+  border-color: #c9d7b0;
+  box-shadow: 0 4px 14px rgba(30, 42, 18, .08);
+}
+body.layout-desktop #planScreen #planGrid .as-mode:focus-visible {
+  outline: 2px solid #cbf53a;
+  outline-offset: 2px;
+  border-color: #b9d770;
+}
+
+/* 第一张主色卡：桌面保持品牌绿，文字用深墨 */
+body.layout-desktop #planScreen #planGrid .as-mode.is-primary {
+  background: #cbf53a;
+  border-color: #b9e523;
+  color: #1b2809;
+}
+body.layout-desktop #planScreen #planGrid .as-mode.is-primary small { color: #3c4a1c; }
+body.layout-desktop #planScreen #planGrid .as-mode.is-primary:hover {
+  background: #b9e523;
+  border-color: #a8d41c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.layout-desktop #planScreen #planGrid .as-mode { transition: none; }
+  body.layout-desktop #planScreen #planGrid .as-mode:hover { transform: none; }
+}
