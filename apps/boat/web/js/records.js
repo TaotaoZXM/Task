@@ -214,17 +214,36 @@
     const progress = state.checklistProgress || {};
     const D = B.decomposition;
     const daily = items.map(item => ({ kind: "routine", id: item.id, title: item.title, scenario: item.scenario, plan: D.routineToPlan(item, progress[item.id + "|" + routineDay] || []), source: item }));
+    const doneSet = new Set((state.done || []).filter(item => item && item.repeatId).map(item => item.repeatId + "|" + item.occurrenceDay));
+    const repeats = [];
+    (state.repeatTasks || []).forEach(rule => {
+      if (!rule || !rule.id || !rule.startDay) return;
+      const total = Number(rule.repeatDays);
+      if (!Number.isInteger(total) || total < 1) return;
+      for (let index = 0; index < total; index++) {
+        const occurrence = shift(rule.startDay, index);
+        if (occurrence !== routineDay) continue;
+        const occurrenceDone = doneSet.has(rule.id + "|" + occurrence);
+        let plan = null;
+        const source = rule.occurrencePlans && rule.occurrencePlans[occurrence] ? rule.occurrencePlans[occurrence] : rule.plan;
+        if (source) {
+          try { plan = JSON.parse(JSON.stringify(source)); } catch { plan = source; }
+        }
+        repeats.push({ kind: "repeat", id: rule.id, title: rule.title, scenario: rule.scenario, plan: plan || { stages: [] }, occurrenceDone: occurrenceDone, source: rule });
+      }
+    });
     const tasks = [...(state.todo || []), ...(state.done || [])].filter(item => item?.plan).map(item => ({ kind: "task", id: item.id, title: item.title, scenario: item.scenario, plan: item.plan }));
     const drafts = (state.planDrafts || []).map(item => ({ kind: "draft", id: item.id, title: item.title, scenario: item.task?.scenario, plan: item.plan }));
-    const all = [...daily, ...tasks, ...drafts];
-    const finished = all.filter(item => D.isComplete(item.plan)).length;
+    const all = [...daily, ...repeats, ...tasks, ...drafts];
+    const finished = all.filter(item => item.occurrenceDone || D.isComplete(item.plan)).length;
     const card = item => {
       const steps = D.steps(item.plan), done = steps.filter(step => step.done).length, next = steps.find(step => !step.done);
-      const line = item.kind === "draft" ? "草稿 · " + steps.length + " 步 · 待开始" : steps.length ? done + "/" + steps.length + (next ? " · 当前：" + next.title : " · 全部完成") : "还没有步骤";
-      const tag = item.kind === "routine" ? "每日" : item.kind === "task" ? "任务" : "草稿";
-      return '<button type="button" class="checklist-card' + (steps.length && !next ? " is-complete" : "") + (item.kind === "draft" ? " is-draft" : "") + '" data-checklist-open="' + item.kind + ":" + escape(item.id) + '">' +
+      const complete = item.occurrenceDone || (steps.length && !next);
+      const line = item.kind === "draft" ? "草稿 · " + steps.length + " 步 · 待开始" : item.occurrenceDone ? "已完成" : steps.length ? done + "/" + steps.length + (next ? " · 当前：" + next.title : " · 全部完成") : "还没有步骤";
+      const tag = item.kind === "routine" ? "每日" : item.kind === "repeat" ? "循环" : item.kind === "task" ? "任务" : "草稿";
+      return '<button type="button" class="checklist-card' + (complete ? " is-complete" : "") + (item.kind === "draft" ? " is-draft" : "") + '" data-checklist-open="' + item.kind + ":" + escape(item.id) + '">' +
  '<span class="checklist-card-copy"><strong>' + escape(item.title) + '</strong><small>' + escape(tag + ' · ' + line) + '</small>' +
-        (item.kind === "draft" ? "" : '<span class="plan-card-progress"><i style="width:' + (steps.length ? Math.round(done / steps.length * 100) : 0) + '%"></i></span>') +
+        (item.kind === "draft" ? "" : '<span class="plan-card-progress"><i style="width:' + (item.occurrenceDone ? 100 : steps.length ? Math.round(done / steps.length * 100) : 0) + '%"></i></span>') +
         '</span>' + B.kindIcon(item.kind === "task" ? "task" : "routine") + '<span class="checklist-card-open" aria-hidden="true">›</span></button>';
     };
     body.innerHTML =
@@ -244,6 +263,11 @@
         if (!entry) return;
         if (kind === "routine") D.openRoutine(entry.source, routineDay);
         else if (kind === "draft") { const draft = (readAppState().planDrafts || []).find(item => item.id === id); if (draft) D.resume(draft); }
+        else if (kind === "repeat") {
+          if (typeof renderRecurringTasks === "function") renderRecurringTasks();
+          const row = [...document.querySelectorAll("#todoGroups .repeat-instance, #doneList .done-row")].find(item => item.dataset.repeatId === id && item.dataset.occurrenceDay === routineDay);
+          if (row) D.open(row);
+        }
         else { const row = [...document.querySelectorAll('#todoGroups .task-row,#doneList .done-row')].find(item => (item.dataset.taskId || item.querySelector('.todo-check')?.dataset.taskId) === id); if (row) D.open(row); }
       };
     });
