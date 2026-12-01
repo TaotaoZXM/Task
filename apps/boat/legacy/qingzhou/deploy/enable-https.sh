@@ -5,7 +5,7 @@
 #
 # Requires the current port-80 site config (ACME webroot at /var/www/certbot)
 # and this repo's deploy/nginx-qingzhou.conf. DNS A records for both names
-# must already point at 121.41.63.67.
+# must already point at <your-server-ip>.
 #
 # Optional: CERTBOT_EMAIL=you@example.com
 set -euo pipefail
@@ -22,7 +22,7 @@ fi
 CONF_DST="/etc/nginx/conf.d/qingzhou.conf"
 WEBROOT="/var/www/certbot"
 LIVE="/etc/letsencrypt/live/myqingzhou.com"
-EXPECTED_IP="121.41.63.67"
+EXPECTED_IP="<your-server-ip>"
 
 if [ ! -f "$CONF_SRC" ]; then
   echo "缺少 $CONF_SRC。先把这个版本同步到 /opt/qingzhou。" >&2
@@ -178,4 +178,4 @@ if ! certbot renew --dry-run; then
 fi
 
 echo "HTTPS 已启用: https://myqingzhou.com/taskmanager/ 和 https://www.myqingzhou.com/taskmanager/"
-echo "域名的 / 会跳到 /taskmanager/。IP 仍走 HTTP，页面仍在 http://121.41.63.67/ ，也可以打开 http://121.41.63.67/taskmanager/"
+echo "域名的 / 会跳到 /taskmanager/。IP 仍走 HTTP，页面仍在 http://<your-server-ip>/ ，也可以打开 http://<your-server-ip>/taskmanager/"

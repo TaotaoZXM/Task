@@ -171,13 +171,13 @@ sudo setsebool -P httpd_can_network_connect 1
 
 ## 7. 配置 Nginx
 
-现网 `/etc/nginx/conf.d/qingzhou.conf` 只监听 80，`server_name` 同时有 `121.41.63.67`、`myqingzhou.com`、`www.myqingzhou.com`，`/.well-known/acme-challenge/` 指向 `/var/www/certbot`。443 那段还注释着，证书目录 `/etc/letsencrypt` 还不存在。安全组已经放行 80 和 443。
+现网 `/etc/nginx/conf.d/qingzhou.conf` 只监听 80，`server_name` 同时有 `<your-server-ip>`、`myqingzhou.com`、`www.myqingzhou.com`，`/.well-known/acme-challenge/` 指向 `/var/www/certbot`。443 那段还注释着，证书目录 `/etc/letsencrypt` 还不存在。安全组已经放行 80 和 443。
 
 仓库里的 `deploy/nginx-qingzhou.conf` 是证书签发之后的配置。证书文件还不在时不要把它拷进 `conf.d`，`nginx -t` 会因为找不到 PEM 失败。启用步骤在第 8 节。
 
 启用之后 Nginx 会做这些事：
 
-- `http://121.41.63.67/` 继续走 HTTP，不跳转，页面仍在 `/`。同一个地址也可以打开 `http://121.41.63.67/taskmanager/`（没有末尾斜杠时会补上）
+- `http://<your-server-ip>/` 继续走 HTTP，不跳转，页面仍在 `/`。同一个地址也可以打开 `http://<your-server-ip>/taskmanager/`（没有末尾斜杠时会补上）
 - `myqingzhou.com` 和 `www.myqingzhou.com` 的 80 端口只留下 ACME 校验，其余 301 到同一主机的 HTTPS，路径和查询字符串保留
 - 443 终止 TLS，证书路径是 `/etc/letsencrypt/live/myqingzhou.com/fullchain.pem` 和 `privkey.pem`（这本证书同时覆盖 www）
 - 正式页面在 `/taskmanager/`。`/taskmanager` 会 301 到 `/taskmanager/`，查询字符串保留。这个前缀下的文件来自网站根目录 `/opt/qingzhou`；找不到的路径回退到 `index.html`，所以深链刷新仍是这一份页面
@@ -189,7 +189,7 @@ sudo setsebool -P httpd_can_network_connect 1
 
 ## 8. 开启 HTTPS
 
-PWA 需要 HTTPS。`myqingzhou.com` 和 `www.myqingzhou.com` 的 A 记录都要指到 `121.41.63.67`。如果有指到别处的 AAAA，先删掉，否则证书校验可能走到别的机器。记录还没生效时，下面的脚本会在申请证书之前退出，不会改 Nginx。
+PWA 需要 HTTPS。`myqingzhou.com` 和 `www.myqingzhou.com` 的 A 记录都要指到 `<your-server-ip>`。如果有指到别处的 AAAA，先删掉，否则证书校验可能走到别的机器。记录还没生效时，下面的脚本会在申请证书之前退出，不会改 Nginx。
 
 先把包含 `deploy/enable-https.sh` 和 `deploy/nginx-qingzhou.conf` 的版本放到 `/opt/qingzhou`。然后在阿里云 ECS「发送命令」（云助手 RunCommand）里用 root 执行，或者登录后执行同一条：
 
@@ -207,7 +207,7 @@ sudo CERTBOT_EMAIL=you@example.com bash /opt/qingzhou/deploy/enable-https.sh
 
 1. 没有 certbot 就安装。Ubuntu：`apt-get install -y certbot`。Alibaba Cloud Linux：`dnf install -y certbot`，源里没有则先 `epel-release` 再装。
 2. 建立 `/var/www/certbot`，并向本机 80 发带 `Host: myqingzhou.com` 和 `Host: www.myqingzhou.com` 的校验请求，确认现网 webroot 还在。
-3. 确认两个域名的 A 记录包含 `121.41.63.67`。
+3. 确认两个域名的 A 记录包含 `<your-server-ip>`。
 4. 用 webroot 申请证书，不使用 nginx 插件，所以 certbot 不会改站点文件：
 
 ```bash
@@ -230,7 +230,7 @@ sudo certbot certonly \
 7. 写入 `/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh`（内容是 `systemctl reload nginx`）。有 `certbot.timer` 就 `systemctl enable --now certbot.timer`；没有则写 `/etc/cron.d/qingzhou-certbot`，每天 03:00 和 15:00 执行 `certbot renew --quiet --deploy-hook "systemctl reload nginx"`。
 8. `certbot renew --dry-run`。演练失败时，HTTPS 配置已经加载，脚本以非 0 退出，方便在云助手里看到续期还没通。
 
-Cookie 不要改环境变量。保持 `COOKIE_SECURE` 不设置。Nginx 在 443 上把 `X-Forwarded-Proto` 设为 `https`，API 的 `trust proxy` 为 1，登录和退出的 `Set-Cookie` 会带 `Secure`，并保留原来的 `HttpOnly` 和 `SameSite=Lax`。`http://121.41.63.67/` 的 `X-Forwarded-Proto` 是 `http`，Cookie 不带 `Secure`，过渡期还能登录。不要写 `COOKIE_SECURE=1`，否则 IP 上的登录态存不住。改完不需要为 Cookie 重启 API；已在跑的进程本来就会看这个头。
+Cookie 不要改环境变量。保持 `COOKIE_SECURE` 不设置。Nginx 在 443 上把 `X-Forwarded-Proto` 设为 `https`，API 的 `trust proxy` 为 1，登录和退出的 `Set-Cookie` 会带 `Secure`，并保留原来的 `HttpOnly` 和 `SameSite=Lax`。`http://<your-server-ip>/` 的 `X-Forwarded-Proto` 是 `http`，Cookie 不带 `Secure`，过渡期还能登录。不要写 `COOKIE_SECURE=1`，否则 IP 上的登录态存不住。改完不需要为 Cookie 重启 API；已在跑的进程本来就会看这个头。
 
 用浏览器确认：
 
@@ -238,7 +238,7 @@ Cookie 不要改环境变量。保持 `COOKIE_SECURE` 不设置。Nginx 在 443 
 - `https://myqingzhou.com/` 和 `https://www.myqingzhou.com/` 跳到同一主机的 `/taskmanager/`
 - `https://myqingzhou.com/?login=1` 跳到 `/taskmanager/?login=1`
 - `http://myqingzhou.com/` 和 `http://www.myqingzhou.com/` 先到 HTTPS，再进入 `/taskmanager/`
-- `http://121.41.63.67/` 仍然是 HTTP，地址留在 `/`，可以登录
+- `http://<your-server-ip>/` 仍然是 HTTP，地址留在 `/`，可以登录
 
 ## 9. 更新
 
